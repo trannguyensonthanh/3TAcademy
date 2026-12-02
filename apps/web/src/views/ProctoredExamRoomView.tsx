@@ -13,11 +13,21 @@ import {
   UserCheck,
   Eye,
   Video,
+  Mic,
+  RefreshCw,
 } from 'lucide-react';
 import { useAcademy } from '../context/AcademyContext';
 import { AvatarWithFallback } from '../components/BotanicalStickers';
+import { FaceEnrollmentModal } from '../components/FaceEnrollmentModal';
 import { assessmentApi, StudentSafePromptConfigItem } from '../services/assessment.api';
+import { buildApiWebSocketUrl } from '../services/apiClient';
 import { useAsyncData } from '../hooks/useAsyncData';
+import {
+  BrowserFaceLandmarkerHandle,
+  BrowserTemporalProctorEngine,
+  extractEdgeTelemetryFromFaces,
+  loadBrowserFaceLandmarker,
+} from '../utils/proctoringTemporalEngine';
 
 type ProctoringState = 'NORMAL' | 'WARNING' | 'ALERT';
 
@@ -30,6 +40,42 @@ const FALLBACK_EXAM_QUESTION: StudentSafePromptConfigItem = {
   skillName: 'Kiến thức tổng hợp toàn khóa',
   slideLabel: 'Tài liệu ôn tập',
 };
+
+function encodePcmFloat32ToWavBase64(samples: Float32Array, sampleRate: number): string {
+  const numSamples = samples.length;
+  const buffer = new ArrayBuffer(44 + numSamples * 2);
+  const view = new DataView(buffer);
+  const writeStr = (offset: number, str: string) => {
+    for (let i = 0; i < str.length; i += 1) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + numSamples * 2, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, numSamples * 2, true);
+  let offset = 44;
+  for (let i = 0; i < numSamples; i += 1) {
+    const s = Math.max(-1, Math.min(1, samples[i] || 0));
+    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    offset += 2;
+  }
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for (let i = 0; i < bytes.byteLength; i += 1) {
+    binary += String.fromCharCode(bytes[i]!);
+  }
+  return `data:audio/wav;base64,${btoa(binary)}`;
+}
 
 export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ assessmentId }) => {
   const {
@@ -71,16 +117,47 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
   const streamRef = useRef<MediaStream | null>(null);
   const checkinVideoRef = useRef<HTMLVideoElement | null>(null);
   const proctorVideoRef = useRef<HTMLVideoElement | null>(null);
+  const baselinePoseRef = useRef<{ yawDeg: number; pitchDeg: number }>({ yawDeg: 0, pitchDeg: 0 });
   const [webcamActive, setWebcamActive] = useState<boolean>(false);
+  const [micActive, setMicActive] = useState<boolean>(false);
   const [webcamNotice, setWebcamNotice] = useState<string | null>(null);
+  const [enrollModalOpen, setEnrollModalOpen] = useState<boolean>(false);
+  const [enrolledFaceOverride, setEnrolledFaceOverride] = useState<{
+    hasReferenceFace: boolean;
+    faceReferenceUrl: string;
+  } | null>(null);
+  const [checkinVerify, setCheckinVerify] = useState<{
+    status: 'IDLE' | 'VERIFYING' | 'VERIFIED' | 'MISMATCH';
+    matchPercent?: number;
+    message?: string;
+  }>({ status: 'IDLE' });
+  const [deviceCheckInfo, setDeviceCheckInfo] = useState<{
+    resolutionLabel: string;
+    edgeEngineReady: boolean;
+  } | null>(null);
+  const landmarkerRef = useRef<BrowserFaceLandmarkerHandle | null>(null);
   const [cvTelemetry, setCvTelemetry] = useState<{
+    transportMode: 'V2B_WS_BINARY' | 'V2A_HYBRID_REST';
+    clientFps: number;
     detector: string;
     yoloActive: boolean;
     faceCount: number;
     yawDeg: number;
     pitchDeg: number;
+    identityMatchPercent?: number;
+    gazeLabel?: string;
+    activeTracksCount: number;
+    vlmCallsUsed: number;
     latencyMs: number;
   } | null>(null);
+
+  const hasProfileFace =
+    enrolledFaceOverride?.hasReferenceFace ??
+    Boolean(examPayload?.proctoringIdentity?.hasReferenceFace);
+  const profileFaceUrl =
+    enrolledFaceOverride?.faceReferenceUrl ||
+    examPayload?.proctoringIdentity?.faceReferenceUrl ||
+    '';
 
   // 25 Multiple Choice Questions (A, B, C, D) — starts empty so student selects answers
   const [currentIdx, setCurrentIdx] = useState<number>(0);
@@ -100,9 +177,13 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
     }
   }, [webcamActive, step]);
 
-  // Clean up camera stream on unmount
+  // Clean up camera stream & Edge MediaPipe handle on unmount
   useEffect(() => {
     return () => {
+      if (landmarkerRef.current) {
+        landmarkerRef.current.close();
+        landmarkerRef.current = null;
+      }
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((track) => track.stop());
       }
@@ -123,9 +204,11 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
     }
   }, [examPayload?.timeLimitMinutes]);
 
-  // Real browser visibilitychange / window blur / fullscreenchange proctoring telemetry
+  // Real browser visibilitychange / debounced window blur / fullscreenchange proctoring telemetry
   useEffect(() => {
     if (step !== 'EXAM_ACTIVE') return;
+    let blurTimer: number | null = null;
+
     const handleVisibilityChange = () => {
       if (document.hidden) {
         void handleTriggerProctorState('ALERT', 'TAB_HIDDEN');
@@ -134,7 +217,19 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
       }
     };
     const handleWindowBlur = () => {
-      void handleTriggerProctorState('WARNING', 'LOOK_AWAY');
+      // Lọc bỏ thông báo hệ điều hành thoáng qua (< 2.5s); tách bạch rõ sự kiện rời tiêu điểm cửa sổ với lỗi Camera
+      if (blurTimer !== null) window.clearTimeout(blurTimer);
+      blurTimer = window.setTimeout(() => {
+        if (!document.hasFocus()) {
+          void handleTriggerProctorState('WARNING', 'WINDOW_FOCUS_LOST');
+        }
+      }, 2500);
+    };
+    const handleWindowFocus = () => {
+      if (blurTimer !== null) {
+        window.clearTimeout(blurTimer);
+        blurTimer = null;
+      }
     };
     const handleFullscreenChange = () => {
       if (!document.fullscreenElement) {
@@ -143,82 +238,463 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('blur', handleWindowBlur);
+    window.addEventListener('focus', handleWindowFocus);
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     return () => {
+      if (blurTimer !== null) window.clearTimeout(blurTimer);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('blur', handleWindowBlur);
+      window.removeEventListener('focus', handleWindowFocus);
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
     };
   }, [step, assessmentId]);
 
-  // Real-time Two-Tier Computer Vision Proctoring (MediaPipe/YuNet + SolvePnP + YOLOv8n ONNX + Gemini Vision)
+  // V2B Binary WebSocket Stream (4 FPS GPU + Continuous Track-ID + VLM Gray-Zone)
+  // Tự động rơi êm về V2A (Edge MediaPipe 10 FPS + REST Snapshot) nếu mạng chặn WebSocket.
   useEffect(() => {
     if (step !== 'EXAM_ACTIVE' || !webcamActive) return;
     let cancelled = false;
+    let uploadInFlight = false;
+    let wsConnected = false;
+    let wsFrameInFlight = false;
+    let wsTargetIntervalMs = 800; // Mặc định 1.25 FPS nhẹ nhàng khi ngồi bình thường; tự tăng lên 3.5 FPS khi có nghi vấn
+    let lastWsFrameSentMs = 0;
+    let lastLogKey = '';
+    let lastLogAtMs = 0;
+    let activeWs: WebSocket | null = null;
+    let reconnectTimer: number | null = null;
 
-    const captureAndAnalyzeFrame = async () => {
-      const videoEl = proctorVideoRef.current;
-      if (!videoEl || videoEl.readyState < 2 || videoEl.videoWidth === 0) return;
+    const temporalEngine = new BrowserTemporalProctorEngine();
+    const startEpochMs = performance.now();
+    const captureCanvas = document.createElement('canvas');
+    captureCanvas.width = 640;
+    captureCanvas.height = 480;
 
-      const canvas = document.createElement('canvas');
-      canvas.width = 320;
-      canvas.height = 240;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
-      const imageBase64 = canvas.toDataURL('image/jpeg', 0.68);
+    const pushLogDedup = (
+      stateVal: ProctoringState,
+      eventKey: string,
+      textVal: string,
+      forceRecord = false
+    ) => {
+      const nowMs = Date.now();
+      if (!forceRecord && eventKey === lastLogKey && nowMs - lastLogAtMs < 8000) {
+        return;
+      }
+      lastLogKey = eventKey;
+      lastLogAtMs = nowMs;
+      const stamp = new Date().toTimeString().slice(0, 8);
+      setProctorLogs((prev) => [{ time: stamp, state: stateVal, text: textVal }, ...prev]);
+    };
 
+    const connectV2bWebSocket = () => {
+      if (cancelled || typeof WebSocket === 'undefined') return;
       try {
-        const res = await assessmentApi.analyzeProctoringSnapshot(assessmentId, imageBase64);
-        if (cancelled) return;
-        setCvTelemetry({
-          detector: res.detectorTier1 || 'OPENCV_SOLVEPNP',
-          yoloActive: Boolean(res.yoloObjectDetectorActive),
-          faceCount: res.faceCount ?? 1,
-          yawDeg: res.headPose?.yawDeg ?? 0,
-          pitchDeg: res.headPose?.pitchDeg ?? 0,
-          latencyMs: res.latencyMs ?? 0,
-        });
-        setProctoringState(res.state || 'NORMAL');
-        if (res.state !== 'NORMAL') {
-          const stamp = new Date().toTimeString().slice(0, 8);
-          setProctorLogs((prev) => [
-            { time: stamp, state: res.state, text: res.message },
-            ...prev,
-          ]);
-        }
+        const bYaw = baselinePoseRef.current.yawDeg.toFixed(1);
+        const bPitch = baselinePoseRef.current.pitchDeg.toFixed(1);
+        const wsUrl = buildApiWebSocketUrl(
+          `/assessments/${encodeURIComponent(assessmentId)}/proctoring-ws?baseline_yaw=${encodeURIComponent(bYaw)}&baseline_pitch=${encodeURIComponent(bPitch)}`
+        );
+        const ws = new WebSocket(wsUrl);
+        ws.binaryType = 'arraybuffer';
+        activeWs = ws;
+
+        ws.onopen = () => {
+          if (cancelled) {
+            ws.close();
+            return;
+          }
+          wsConnected = true;
+          wsFrameInFlight = false;
+          // Giải phóng MediaPipe WebGL trên trình duyệt ngay khi kênh V2B Server đã thông suốt để tránh ngốn kép GPU/RAM
+          if (landmarkerRef.current) {
+            landmarkerRef.current.close();
+            landmarkerRef.current = null;
+          }
+        };
+
+        ws.onmessage = (ev) => {
+          wsFrameInFlight = false;
+          if (cancelled || typeof ev.data !== 'string') return;
+          try {
+            const msg = JSON.parse(ev.data) as {
+              state?: ProctoringState;
+              eventType?: string;
+              message?: string;
+              detectorTier1?: string;
+              yoloModel?: string;
+              faceCount?: number;
+              headPose?: { yawDeg?: number; pitchDeg?: number };
+              identityMatchPercent?: number;
+              activeTracks?: unknown[];
+              vlmCallsUsed?: number;
+              latencyMs?: number;
+              recommendedClientFps?: number;
+              recorded?: boolean;
+            };
+
+            const recFps = Number(msg.recommendedClientFps || 4);
+            if (recFps > 0) {
+              wsTargetIntervalMs = Math.max(220, Math.min(1000, Math.round(1000 / recFps)));
+            }
+
+            const uiState: ProctoringState =
+              msg.state === 'ALERT' || msg.state === 'WARNING' ? msg.state : 'NORMAL';
+            setProctoringState(uiState);
+            setCvTelemetry((prev) => ({
+              transportMode: 'V2B_WS_BINARY',
+              clientFps: recFps > 0 ? recFps : 4,
+              detector: msg.detectorTier1 || prev?.detector || 'MP478_GPU_YOLO11',
+              yoloActive: Boolean(msg.yoloModel || true),
+              faceCount: msg.faceCount ?? prev?.faceCount ?? 1,
+              yawDeg: Math.round(Number(msg.headPose?.yawDeg ?? prev?.yawDeg ?? 0)),
+              pitchDeg: Math.round(Number(msg.headPose?.pitchDeg ?? prev?.pitchDeg ?? 0)),
+              identityMatchPercent:
+                typeof msg.identityMatchPercent === 'number'
+                  ? msg.identityMatchPercent
+                  : prev?.identityMatchPercent,
+              gazeLabel: prev?.gazeLabel,
+              activeTracksCount: Array.isArray(msg.activeTracks) ? msg.activeTracks.length : 0,
+              vlmCallsUsed: Number(msg.vlmCallsUsed ?? prev?.vlmCallsUsed ?? 0),
+              latencyMs: Math.round(Number(msg.latencyMs ?? 0)),
+            }));
+
+            if (msg.recorded || uiState !== 'NORMAL') {
+              pushLogDedup(
+                uiState,
+                String(msg.eventType || uiState),
+                msg.message || 'Cảnh báo từ luồng giám sát thời gian thực V2B.',
+                Boolean(msg.recorded)
+              );
+            }
+          } catch {
+            // Bỏ qua gói tin phi chuẩn
+          }
+        };
+
+        ws.onclose = (ev) => {
+          wsConnected = false;
+          wsFrameInFlight = false;
+          activeWs = null;
+          if (!cancelled && ev.code !== 4401 && ev.code !== 4403 && ev.code !== 4404) {
+            reconnectTimer = window.setTimeout(connectV2bWebSocket, 8000);
+          }
+        };
+
+        ws.onerror = () => {
+          wsConnected = false;
+          wsFrameInFlight = false;
+        };
       } catch {
-        // Ignore transient network hiccups so exam experience stays uninterrupted
+        wsConnected = false;
       }
     };
 
-    const initialTimer = window.setTimeout(() => {
-      void captureAndAnalyzeFrame();
-    }, 2500);
-    const intervalId = window.setInterval(() => {
-      void captureAndAnalyzeFrame();
+    connectV2bWebSocket();
+
+    // Vòng lặp bơm khung hình JPEG nhị phân (~22KB) sang kênh V2B theo tốc độ điều tiết động của GPU Server
+    const wsFramePumpId = window.setInterval(() => {
+      if (cancelled || !wsConnected || !activeWs || activeWs.readyState !== WebSocket.OPEN) {
+        return;
+      }
+      const nowMs = performance.now();
+      if (wsFrameInFlight || nowMs - lastWsFrameSentMs < wsTargetIntervalMs) {
+        return;
+      }
+      if (activeWs.bufferedAmount > 65536) {
+        return;
+      }
+      const videoEl = proctorVideoRef.current;
+      if (!videoEl || videoEl.readyState < 2 || videoEl.videoWidth === 0) return;
+      const ctx = captureCanvas.getContext('2d');
+      if (!ctx) return;
+
+      wsFrameInFlight = true;
+      lastWsFrameSentMs = nowMs;
+      ctx.drawImage(videoEl, 0, 0, captureCanvas.width, captureCanvas.height);
+      captureCanvas.toBlob(
+        (blob) => {
+          if (!blob || cancelled || !activeWs || activeWs.readyState !== WebSocket.OPEN) {
+            wsFrameInFlight = false;
+            return;
+          }
+          activeWs.send(blob);
+        },
+        'image/jpeg',
+        0.72
+      );
+    }, 200);
+
+    const uploadHighResServerSnapshot = async (offsetSec: number) => {
+      if (wsConnected || uploadInFlight || cancelled) return;
+      const videoEl = proctorVideoRef.current;
+      if (!videoEl || videoEl.readyState < 2 || videoEl.videoWidth === 0) return;
+
+      const ctx = captureCanvas.getContext('2d');
+      if (!ctx) return;
+      uploadInFlight = true;
+      ctx.drawImage(videoEl, 0, 0, captureCanvas.width, captureCanvas.height);
+      const imageBase64 = captureCanvas.toDataURL('image/jpeg', 0.82);
+
+      try {
+        const res = await assessmentApi.analyzeProctoringSnapshot(
+          assessmentId,
+          imageBase64,
+          Math.max(0, Math.round(offsetSec))
+        );
+        if (cancelled || wsConnected) return;
+        setCvTelemetry((prev) => ({
+          transportMode: 'V2A_HYBRID_REST',
+          clientFps: 1,
+          detector: res.detectorTier1 || prev?.detector || 'HYBRID_EDGE_YOLO',
+          yoloActive: Boolean(res.yoloObjectDetectorActive),
+          faceCount: res.faceCount ?? prev?.faceCount ?? 1,
+          yawDeg: prev?.yawDeg ?? res.headPose?.yawDeg ?? 0,
+          pitchDeg: prev?.pitchDeg ?? res.headPose?.pitchDeg ?? 0,
+          gazeLabel: prev?.gazeLabel,
+          activeTracksCount: 0,
+          vlmCallsUsed: prev?.vlmCallsUsed ?? 0,
+          latencyMs: res.latencyMs ?? 0,
+        }));
+        if (res.state !== 'NORMAL') {
+          setProctoringState(res.state);
+          pushLogDedup(res.state, res.eventType || res.state, res.message, res.recorded);
+        }
+      } catch {
+        // Giữ phiên làm bài liền mạch khi mạng chập chờn tạm thời
+      } finally {
+        uploadInFlight = false;
+      }
+    };
+
+    // Tuyến dự phòng V2A (chỉ kích hoạt khi WebSocket V2B chưa kết nối hoặc bị tường lửa chặn)
+    const edgeLoopId = window.setInterval(() => {
+      if (cancelled || wsConnected) return;
+      const videoEl = proctorVideoRef.current;
+      if (!videoEl || videoEl.readyState < 2 || videoEl.videoWidth === 0) return;
+      const elapsedSec = (performance.now() - startEpochMs) / 1000;
+
+      const landmarker = landmarkerRef.current;
+      if (landmarker) {
+        try {
+          const detection = landmarker.detectForVideo(videoEl, performance.now());
+          const edgeTel = extractEdgeTelemetryFromFaces(detection.faceLandmarks || []);
+          const decision = temporalEngine.step(elapsedSec, edgeTel);
+
+          setCvTelemetry((prev) => ({
+            transportMode: 'V2A_HYBRID_REST',
+            clientFps: 10,
+            detector: 'EDGE_MEDIAPIPE_IRIS + YOLO',
+            yoloActive: prev?.yoloActive ?? true,
+            faceCount: edgeTel.faceCount,
+            yawDeg: edgeTel.yawDeg,
+            pitchDeg: edgeTel.pitchDeg,
+            gazeLabel: edgeTel.gazeLabel,
+            activeTracksCount: 0,
+            vlmCallsUsed: prev?.vlmCallsUsed ?? 0,
+            latencyMs: prev?.latencyMs ?? 0,
+          }));
+          setProctoringState(decision.uiState);
+
+          if (decision.shouldReportEdgeStrike) {
+            pushLogDedup(decision.uiState, decision.eventType, decision.messageVi, true);
+            void assessmentApi
+              .reportProctoringEvent(assessmentId, decision.eventType, decision.messageVi)
+              .catch(() => undefined);
+          }
+
+          if (decision.shouldUploadServerSnapshot) {
+            void uploadHighResServerSnapshot(elapsedSec);
+          }
+          return;
+        } catch {
+          // Tự động rơi xuống nhánh Server snapshot nếu WebGL context gián đoạn
+        }
+      }
+    }, 120);
+
+    const fallbackIntervalId = window.setInterval(() => {
+      if (!wsConnected && !landmarkerRef.current) {
+        const elapsedSec = (performance.now() - startEpochMs) / 1000;
+        void uploadHighResServerSnapshot(elapsedSec);
+      }
     }, 15000);
+
+    const initialTimer = window.setTimeout(() => {
+      if (!wsConnected) {
+        void uploadHighResServerSnapshot(2);
+      }
+    }, 2800);
 
     return () => {
       cancelled = true;
+      if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
+      if (activeWs) {
+        try {
+          activeWs.close();
+        } catch {
+          // ignore
+        }
+      }
       window.clearTimeout(initialTimer);
-      window.clearInterval(intervalId);
+      window.clearInterval(wsFramePumpId);
+      window.clearInterval(edgeLoopId);
+      window.clearInterval(fallbackIntervalId);
     };
   }, [step, webcamActive, assessmentId]);
 
+  // Giám sát âm thanh phòng thi nhẹ nhàng (WebAudio 16kHz -> chỉ gửi Silero VAD khi năng lượng tiếng nói liên tục >= 2s)
+  useEffect(() => {
+    if (step !== 'EXAM_ACTIVE' || !micActive || !streamRef.current) return;
+    const audioTracks = streamRef.current.getAudioTracks();
+    if (audioTracks.length === 0 || typeof AudioContext === 'undefined') return;
+
+    let cancelled = false;
+    let audioUploadInFlight = false;
+    let lastAudioSentAtMs = 0;
+    let voicedStreakWindows = 0;
+    const targetRate = 16000;
+    const ringCapacity = targetRate * 4; // Giữ vòng đệm 4 giây gần nhất (~256KB RAM)
+    const ringBuffer = new Float32Array(ringCapacity);
+    let writePos = 0;
+    let filledSamples = 0;
+
+    let audioCtx: AudioContext | null = null;
+    let processor: ScriptProcessorNode | null = null;
+    let sourceNode: MediaStreamAudioSourceNode | null = null;
+
+    try {
+      audioCtx = new AudioContext({ sampleRate: targetRate });
+      const micOnlyStream = new MediaStream(audioTracks);
+      sourceNode = audioCtx.createMediaStreamSource(micOnlyStream);
+      processor = audioCtx.createScriptProcessor(4096, 1, 1);
+      const actualRate = audioCtx.sampleRate || targetRate;
+
+      processor.onaudioprocess = (ev) => {
+        if (cancelled) return;
+        const input = ev.inputBuffer.getChannelData(0);
+        let sumSq = 0;
+        const stepRatio = Math.max(1, Math.round(actualRate / targetRate));
+        for (let i = 0; i < input.length; i += stepRatio) {
+          const v = input[i] || 0;
+          sumSq += v * v;
+          ringBuffer[writePos] = v;
+          writePos = (writePos + 1) % ringCapacity;
+          if (filledSamples < ringCapacity) filledSamples += 1;
+        }
+        const count = Math.max(1, Math.floor(input.length / stepRatio));
+        const rms = Math.sqrt(sumSq / count);
+        const db = 20 * Math.log10(Math.max(1e-6, rms));
+
+        if (db > -37) {
+          voicedStreakWindows += 1;
+        } else {
+          voicedStreakWindows = Math.max(0, voicedStreakWindows - 1);
+        }
+
+        const nowMs = Date.now();
+        // ~9 cửa sổ 4096 mẫu (~2.3s âm thanh liên tục) + giãn cách 22s giữa 2 lần xác minh
+        if (
+          voicedStreakWindows >= 9 &&
+          filledSamples >= targetRate * 3 &&
+          !audioUploadInFlight &&
+          nowMs - lastAudioSentAtMs > 22000
+        ) {
+          voicedStreakWindows = 0;
+          audioUploadInFlight = true;
+          lastAudioSentAtMs = nowMs;
+
+          const clipLen = Math.min(filledSamples, Math.round(targetRate * 3.5));
+          const ordered = new Float32Array(clipLen);
+          let readIdx = (writePos - clipLen + ringCapacity) % ringCapacity;
+          for (let k = 0; k < clipLen; k += 1) {
+            ordered[k] = ringBuffer[readIdx] || 0;
+            readIdx = (readIdx + 1) % ringCapacity;
+          }
+
+          const wavBase64 = encodePcmFloat32ToWavBase64(ordered, targetRate);
+          void assessmentApi
+            .analyzeProctoringAudio(assessmentId, wavBase64, undefined, '.wav')
+            .then((res) => {
+              if (!cancelled && res.speechDetected) {
+                setProctoringState('WARNING');
+                const stamp = new Date().toTimeString().slice(0, 8);
+                setProctorLogs((prev) => [
+                  { time: stamp, state: 'WARNING', text: res.messageVi },
+                  ...prev,
+                ]);
+              }
+            })
+            .catch(() => undefined)
+            .finally(() => {
+              audioUploadInFlight = false;
+            });
+        }
+      };
+
+      sourceNode.connect(processor);
+      processor.connect(audioCtx.destination);
+    } catch {
+      // Giữ ca thi mượt mà nếu trình duyệt hạn chế AudioContext
+    }
+
+    return () => {
+      cancelled = true;
+      try {
+        processor?.disconnect();
+        sourceNode?.disconnect();
+        void audioCtx?.close();
+      } catch {
+        // ignore
+      }
+    };
+  }, [step, micActive, assessmentId]);
+
   const handleEnableRealWebcam = async () => {
+    setSubmitError(null);
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
       setWebcamNotice(
-        'Trình duyệt hiện tại không có thiết bị Camera vật lý, hệ thống đã bật chế độ khung hình an toàn cho bạn.'
+        'Trình duyệt hiện tại không có thiết bị Camera vật lý, hệ thống đã bật chế độ kiểm tra dự phòng.'
       );
+      if (hasProfileFace) {
+        setFaceCaptured(true);
+      }
       return;
     }
     try {
-      const mediaStream = await navigator.mediaDevices.getUserMedia({ video: true });
+      let mediaStream: MediaStream;
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 15 } },
+          audio: { echoCancellation: true, noiseSuppression: true },
+        });
+        setMicActive(mediaStream.getAudioTracks().length > 0);
+      } catch {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 15 } },
+        });
+        setMicActive(false);
+      }
       streamRef.current = mediaStream;
       setWebcamActive(true);
-      setFaceCaptured(true);
-      setWebcamNotice('Đã kết nối Webcam thật trên trình duyệt của bạn thành công!');
+
+      const trackSettings = mediaStream.getVideoTracks()[0]?.getSettings();
+      const resLabel =
+        trackSettings?.width && trackSettings?.height
+          ? `${trackSettings.width}×${trackSettings.height}`
+          : '640×480 HD';
+
+      if (!landmarkerRef.current) {
+        landmarkerRef.current = await loadBrowserFaceLandmarker();
+      }
+      setDeviceCheckInfo({
+        resolutionLabel: resLabel,
+        edgeEngineReady: Boolean(landmarkerRef.current),
+      });
+      setWebcamNotice(
+        hasProfileFace
+          ? 'Camera đã sẵn sàng. Hãy nhìn thẳng vào màn hình và bấm "Xác thực khuôn mặt" bên cạnh.'
+          : 'Camera đã bật. Bạn cần đăng ký Khuôn mặt mẫu trước khi xác thực vào phòng thi.'
+      );
       if (checkinVideoRef.current) {
         checkinVideoRef.current.srcObject = mediaStream;
       }
@@ -227,8 +703,63 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
       }
     } catch {
       setWebcamNotice(
-        'Trình duyệt chưa cấp quyền Camera hoặc đang chạy trên máy không có Webcam — Hệ thống đã chuyển sang khung hình đồng hành an toàn.'
+        'Chưa cấp quyền Camera hoặc thiết bị không có Webcam. Vui lòng kiểm tra quyền trình duyệt.'
       );
+    }
+  };
+
+  const handleVerifyCheckinIdentity = async () => {
+    setSubmitError(null);
+    if (!hasProfileFace) {
+      setEnrollModalOpen(true);
+      return;
+    }
+    const videoEl = checkinVideoRef.current;
+    if (!videoEl || videoEl.videoWidth === 0) {
+      setSubmitError('Vui lòng bấm "Bật Camera" trước khi xác thực khuôn mặt.');
+      return;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 480;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+    const snapshotBase64 = canvas.toDataURL('image/jpeg', 0.86);
+
+    setCheckinVerify({ status: 'VERIFYING' });
+    try {
+      const res = await assessmentApi.verifyCheckinFace(assessmentId, snapshotBase64);
+      if (res.headPose) {
+        baselinePoseRef.current = {
+          yawDeg: res.headPose.yawDeg || 0,
+          pitchDeg: res.headPose.pitchDeg || 0,
+        };
+      }
+      if (res.verified) {
+        setFaceCaptured(true);
+        setCheckinVerify({
+          status: 'VERIFIED',
+          matchPercent: res.matchPercent,
+          message: res.message,
+        });
+      } else {
+        setFaceCaptured(false);
+        setCheckinVerify({
+          status: 'MISMATCH',
+          matchPercent: res.matchPercent,
+          message: res.message,
+        });
+      }
+    } catch (err) {
+      setFaceCaptured(false);
+      setCheckinVerify({
+        status: 'MISMATCH',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Không thể xác thực khuôn mặt lúc này, vui lòng thử lại.',
+      });
     }
   };
 
@@ -252,8 +783,10 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
         ? 'Camera ổn định — Chúc bạn làm bài thi thật tốt nhé!'
         : explicitEventType === 'FULLSCREEN_EXIT'
         ? 'Nhắc nhở: Bạn vừa thoát chế độ toàn màn hình phòng thi.'
+        : explicitEventType === 'WINDOW_FOCUS_LOST'
+        ? 'Nhắc nhở: Cửa sổ bài thi vừa mất tiêu điểm (mở thông báo hoặc cửa sổ phụ), vui lòng click quay lại màn hình đề thi.'
         : nextState === 'WARNING'
-        ? 'Hệ thống chưa nhìn rõ khuôn mặt hoặc tiêu điểm cửa sổ bị rời đi, bạn vui lòng hướng mắt về màn hình làm bài nhé.'
+        ? 'Hệ thống chưa nhìn rõ khuôn mặt bạn, vui lòng giữ hướng nhìn thẳng vào màn hình làm bài nhé.'
         : 'Cảnh báo: Phát hiện rời khỏi màn hình thi hoặc chuyển tab. Sự kiện đã được ghi nhận để Giảng viên xem xét.';
 
     setProctorLogs((prev) => [{ time: stamp, state: nextState, text: msg }, ...prev]);
@@ -269,6 +802,18 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
 
   const handleEnterExamActive = async () => {
     setSubmitError(null);
+    if (!hasProfileFace) {
+      setSubmitError(
+        'Bạn cần đăng ký Khuôn mặt mẫu dự thi trước khi bắt đầu làm bài thi tốt nghiệp.'
+      );
+      return;
+    }
+    if (!faceCaptured) {
+      setSubmitError(
+        'Vui lòng bật Camera và bấm "Xác thực khuôn mặt" trùng khớp với Hồ sơ cá nhân trước khi vào thi.'
+      );
+      return;
+    }
     try {
       await assessmentApi.startAssessmentAttempt(assessmentId);
     } catch (err) {
@@ -280,6 +825,7 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
     if (typeof document !== 'undefined' && document.documentElement?.requestFullscreen) {
       void document.documentElement.requestFullscreen().catch(() => undefined);
     }
+    setWebcamNotice(null);
     setProctorLogs([
       {
         time: new Date().toTimeString().slice(0, 8),
@@ -309,13 +855,18 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
     }
   };
 
+  const latestAlertMessage =
+    proctoringState !== 'NORMAL' && proctorLogs[0]?.state === proctoringState
+      ? proctorLogs[0].text
+      : null;
+
   const proctorStatusInfo =
     proctoringState === 'NORMAL'
       ? {
           badgeBg:
             'bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 border-[#10B981]',
           borderRing: 'border-[#10B981]',
-          label: 'Trạng thái Bình thường (Màu Xanh lá)',
+          label: 'Trạng thái giám sát: Bình thường',
           message: 'Camera ổn định — Chúc bạn làm bài thi thật tốt nhé!',
           icon: CheckCircle2,
           iconColor: 'text-[#10B981]',
@@ -324,18 +875,20 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
       ? {
           badgeBg: 'bg-amber-500/15 text-[#B45309] dark:text-amber-300 border-[#F59E0B]',
           borderRing: 'border-[#F59E0B]',
-          label: 'Trạng thái Nhắc nhở nhẹ (Màu Vàng cam)',
+          label: 'Trạng thái giám sát: Nhắc nhở nhẹ',
           message:
-            'Hệ thống chưa nhìn rõ khuôn mặt bạn, bạn vui lòng hướng mắt về màn hình làm bài nhé.',
+            latestAlertMessage ||
+            'Hệ thống phát hiện thay đổi hướng nhìn hoặc tiêu điểm, bạn vui lòng tập trung vào màn hình làm bài nhé.',
           icon: AlertTriangle,
           iconColor: 'text-[#F59E0B]',
         }
       : {
           badgeBg: 'bg-red-500/15 text-[#EF4444] border-[#EF4444]',
           borderRing: 'border-[#EF4444]',
-          label: 'Trạng thái Cảnh báo (Màu Đỏ)',
+          label: 'Trạng thái giám sát: Cảnh báo vi phạm',
           message:
-            'Cảnh báo: Phát hiện rời khỏi màn hình thi hoặc có nhiều người trong khung hình. Sự kiện đã được ghi nhận để Giảng viên xem xét.',
+            latestAlertMessage ||
+            'Phát hiện dấu hiệu bất thường trong phòng thi. Sự kiện đã được lưu ảnh để Giảng viên xem xét.',
           icon: ShieldAlert,
           iconColor: 'text-[#EF4444]',
         };
@@ -416,7 +969,7 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                 <div className="flex items-center justify-between text-xs">
                   <span className="inline-flex items-center gap-1.5 font-mono text-emerald-400 font-bold">
                     <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
-                    {webcamActive ? 'Webcam thật đang bật trực tiếp' : 'Camera HD · Sẵn sàng'}
+                    {webcamActive ? 'Camera đang hoạt động trực tiếp' : 'Camera HD · Sẵn sàng'}
                   </span>
                   <span className="font-mono text-[11px] text-slate-400">1080p · 30fps</span>
                 </div>
@@ -449,19 +1002,30 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={handleEnableRealWebcam}
-                    className="py-2.5 px-3 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                    onClick={() => void handleEnableRealWebcam()}
+                    className="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                   >
-                    <Video className="w-3.5 h-3.5" />
-                    <span>Bật Camera thật</span>
+                    <Video className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>{webcamActive ? 'Làm mới Camera' : '1. Bật Camera & Mic'}</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => setFaceCaptured(true)}
-                    className="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                    disabled={checkinVerify.status === 'VERIFYING'}
+                    onClick={() => void handleVerifyCheckinIdentity()}
+                    className="py-2.5 px-3 rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-60 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                   >
-                    <Camera className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Chụp xác nhận khuôn mặt</span>
+                    {checkinVerify.status === 'VERIFYING' ? (
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Camera className="w-3.5 h-3.5" />
+                    )}
+                    <span>
+                      {!hasProfileFace
+                        ? 'Đăng ký mặt mẫu'
+                        : checkinVerify.status === 'VERIFYING'
+                        ? 'Đang đối chiếu...'
+                        : '2. Xác thực khuôn mặt'}
+                    </span>
                   </button>
                 </div>
 
@@ -472,24 +1036,107 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
 
               {/* Verification Status & Rules */}
               <div className="space-y-4">
-                {faceCaptured && (
+                {/* Bước kiểm tra Hồ sơ Khuôn mặt mẫu */}
+                {!hasProfileFace ? (
+                  <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/40 space-y-3">
+                    <div className="flex items-start gap-2.5">
+                      <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                      <div className="space-y-1 text-xs">
+                        <div className="font-bold text-amber-800 dark:text-amber-300">
+                          Chưa có Khuôn mặt mẫu trong Hồ sơ cá nhân
+                        </div>
+                        <p className="text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                          Để đảm bảo tính minh bạch của chứng chỉ tốt nghiệp, học viên cần đăng ký ảnh khuôn mặt mẫu một lần trước khi vào phòng thi.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEnrollModalOpen(true)}
+                        className="px-3.5 py-2 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer"
+                      >
+                        Đăng ký khuôn mặt ngay tại đây
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/app/profile-cv')}
+                        className="px-3 py-2 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-semibold cursor-pointer"
+                      >
+                        Mở trang Hồ sơ cá nhân
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-3.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {profileFaceUrl ? (
+                        <img
+                          src={profileFaceUrl}
+                          alt="Ảnh mẫu hồ sơ"
+                          className="w-10 h-10 rounded-lg object-cover ring-1 ring-[#10B981] shrink-0"
+                        />
+                      ) : (
+                        <UserCheck className="w-5 h-5 text-[#10B981] shrink-0" />
+                      )}
+                      <div className="min-w-0 text-xs">
+                        <div className="font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                          Đã có Khuôn mặt mẫu Hồ sơ
+                        </div>
+                        <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] truncate">
+                          Sẵn sàng đối chiếu danh tính chính chủ
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setEnrollModalOpen(true)}
+                      className="text-[11px] font-semibold text-[#059669] dark:text-[#34D399] hover:underline shrink-0 cursor-pointer"
+                    >
+                      Cập nhật lại
+                    </button>
+                  </div>
+                )}
+
+                {checkinVerify.status === 'VERIFIED' && faceCaptured && (
                   <div className="p-4 rounded-xl bg-[#D1FAE5]/70 dark:bg-emerald-950/80 border border-[#10B981] space-y-1.5">
-                    <div className="flex items-center gap-2 text-xs font-bold text-[#065F46] dark:text-emerald-300">
-                      <UserCheck className="w-4 h-4 text-[#10B981]" />
-                      <span>Khuôn mặt trùng khớp với hồ sơ học viên</span>
+                    <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#065F46] dark:text-emerald-300">
+                      <span className="inline-flex items-center gap-1.5">
+                        <UserCheck className="w-4 h-4 text-[#10B981]" />
+                        <span>Xác thực danh tính chính chủ thành công</span>
+                      </span>
+                      {typeof checkinVerify.matchPercent === 'number' && (
+                        <span className="font-mono px-2 py-0.5 rounded bg-white/70 dark:bg-emerald-900/60">
+                          {checkinVerify.matchPercent}% khớp
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-[#065F46]/90 dark:text-emerald-200/90 leading-relaxed">
-                      Thiết bị Camera, đường truyền mạng và ảnh xác thực của bạn đều đã đạt chuẩn.
+                      Thiết bị Camera ({deviceCheckInfo?.resolutionLabel || '640×480'})
+                      {micActive ? ', Micro bảo vệ phòng thi yên tĩnh' : ''} và góc ngồi của bạn đã được hiệu chuẩn. Bạn có thể bắt đầu làm bài ngay bây giờ.
+                    </p>
+                  </div>
+                )}
+
+                {checkinVerify.status === 'MISMATCH' && (
+                  <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/35 space-y-1 text-xs">
+                    <div className="font-bold text-rose-600 dark:text-rose-300 flex items-center gap-1.5">
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                      <span>Chưa khớp khuôn mặt mẫu dự thi</span>
+                    </div>
+                    <p className="text-rose-700/90 dark:text-rose-200/90 leading-relaxed">
+                      {checkinVerify.message ||
+                        'Vui lòng ngồi chính diện ở nơi đủ ánh sáng, tháo khẩu trang/kính râm và bấm "Xác thực khuôn mặt" lại.'}
                     </p>
                   </div>
                 )}
 
                 <div className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-2 text-xs text-[#475569] dark:text-[#94A3B8]">
                   <div className="font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                    Quyền lợi ngay khi vượt qua bài thi tốt nghiệp cuối khóa:
+                    Quy chế Bàn thi sạch &amp; Quyền lợi tốt nghiệp:
                   </div>
-                  <p>• Cấp ngay <strong>Bằng Chứng Nhận Tốt Nghiệp 3T Academy</strong> (chữ ký số HMAC-SHA256) khi phòng thi hợp lệ.</p>
-                  <p>• Đồng bộ kết quả năng lực chuyên môn vào <strong>Hồ sơ CV &amp; Sổ đăng bộ Văn bằng</strong>.</p>
+                  <p>• <strong>Dọn sạch mặt bàn trước giờ thi:</strong> Không đeo tai nghe, không để điện thoại, tài liệu giấy hoặc đồ vật cá nhân dư thừa trong vùng quan sát Camera.</p>
+                  <p>• Cấp ngay <strong>Bằng Chứng Nhận Tốt Nghiệp 3T Academy</strong> (chữ ký số HMAC-SHA256) và đồng bộ Hồ sơ CV khi ca thi hợp lệ.</p>
                 </div>
 
                 {(submitError || examError) && (
@@ -500,15 +1147,29 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
 
                 <button
                   type="button"
-                  disabled={isLoadingExam}
+                  disabled={isLoadingExam || !hasProfileFace || !faceCaptured}
                   onClick={() => void handleEnterExamActive()}
-                  className="w-full py-3.5 px-5 rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-50 text-white text-sm font-bold shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-3.5 px-5 rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-45 disabled:cursor-not-allowed text-white text-sm font-bold shadow-sm flex items-center justify-center gap-2 cursor-pointer transition-all"
                 >
                   <Maximize2 className="w-4 h-4" />
                   <span>Bắt đầu vào phòng thi toàn màn hình</span>
                 </button>
               </div>
             </div>
+
+            <FaceEnrollmentModal
+              open={enrollModalOpen}
+              onClose={() => setEnrollModalOpen(false)}
+              currentFaceUrl={profileFaceUrl}
+              hasReferenceFace={hasProfileFace}
+              onEnrolled={(res) => {
+                setEnrolledFaceOverride({
+                  hasReferenceFace: true,
+                  faceReferenceUrl: res.faceReferenceUrl,
+                });
+                setCheckinVerify({ status: 'IDLE' });
+              }}
+            />
           </div>
         )}
 
@@ -676,7 +1337,7 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                     className="inline-flex items-center gap-1 font-mono text-[11px] px-2.5 py-1 rounded bg-[#10B981] hover:bg-[#059669] text-white font-bold cursor-pointer"
                   >
                     <Video className="w-3 h-3" />
-                    <span>{webcamActive ? 'Webcam thật: Bật' : 'Bật Camera thật'}</span>
+                    <span>{webcamActive ? 'Camera: Đang bật' : 'Bật Camera'}</span>
                   </button>
                 </div>
 
@@ -716,22 +1377,36 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                 )}
 
                 {cvTelemetry && (
-                  <div className="p-2.5 rounded-xl bg-slate-900/90 border border-emerald-500/30 text-[11px] font-mono space-y-1">
-                    <div className="flex items-center justify-between text-emerald-400 font-bold">
-                      <span>CV Engine: {cvTelemetry.detector}</span>
-                      <span>{cvTelemetry.latencyMs > 0 ? `${Math.round(cvTelemetry.latencyMs)}ms` : 'Live'}</span>
-                    </div>
-                    <div className="flex items-center justify-between text-slate-300">
-                      <span>Khuôn mặt: {cvTelemetry.faceCount}</span>
-                      <span>
-                        Yaw {cvTelemetry.yawDeg.toFixed(1)}° · Pitch {cvTelemetry.pitchDeg.toFixed(1)}°
+                  <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px] space-y-1.5">
+                    <div className="flex items-center justify-between text-emerald-400 font-semibold">
+                      <span className="inline-flex items-center gap-1.5">
+                        <UserCheck className="w-3.5 h-3.5" />
+                        <span>
+                          Định danh chính chủ
+                          {typeof cvTelemetry.identityMatchPercent === 'number'
+                            ? ` (${cvTelemetry.identityMatchPercent}%)`
+                            : typeof checkinVerify.matchPercent === 'number'
+                            ? ` (${checkinVerify.matchPercent}%)`
+                            : ''}
+                        </span>
+                      </span>
+                      <span className="font-mono text-[10px] text-slate-400">
+                        {cvTelemetry.faceCount === 1 ? '1 người' : `${cvTelemetry.faceCount} người`}
                       </span>
                     </div>
-                    {cvTelemetry.yoloActive && (
-                      <div className="text-[10px] text-emerald-300/90">
-                        • YOLOv8n ONNX: Đang quét vật thể cấm (điện thoại / tài liệu)
-                      </div>
-                    )}
+                    <div className="flex items-center justify-between text-slate-300">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Mic className="w-3 h-3 text-emerald-400" />
+                        <span>
+                          {micActive
+                            ? 'Không gian âm thanh: Đang bảo vệ'
+                            : 'Giám sát hình ảnh trực tuyến'}
+                        </span>
+                      </span>
+                      <span className="font-mono text-[10px] text-emerald-300">
+                        Hoạt động mượt
+                      </span>
+                    </div>
                   </div>
                 )}
 

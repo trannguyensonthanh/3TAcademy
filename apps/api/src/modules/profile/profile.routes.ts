@@ -40,6 +40,7 @@
  *     + `generateGeminiText` (`apps/api/src/integrations/ragAi.service.ts`) sinh nhận xét tổng kết phỏng vấn.
  * ============================================================================
  */
+import { createHash } from 'node:crypto';
 import { Router, type Request } from 'express';
 import { eq, desc, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -59,6 +60,10 @@ import { requireAuth } from '../../middlewares/auth.js';
 import { validate } from '../../middlewares/validate.js';
 import { aiServiceClient } from '../../integrations/aiService.client.js';
 import { generateGeminiText } from '../../integrations/ragAi.service.js';
+import {
+  saveProctoringJpegBuffer,
+  stripBase64ImagePrefix,
+} from '../../integrations/proctoringStorage.service.js';
 import { normalizeMasteryScore } from '../../db/helpers.js';
 
 export const profileRouter = Router();
@@ -145,10 +150,11 @@ function extractStructuredSignalsFromCvText(rawText: string) {
   };
 }
 
-/** Bộ phân giải request linh hoạt hỗ trợ cả `multipart/form-data` (file PDF thật) lẫn `application/json` (trình tạo CV trực tuyến). */
+/** Bộ phân giải request linh hoạt hỗ trợ cả `multipart/form-data` (file PDF thật bóc qua PyMuPDF 2D / Gemini PDF Vision) lẫn `application/json` (trình tạo CV trực tuyến). */
 async function parseMultipartOrJsonCvRequest(req: Request): Promise<{
   fileName: string;
   rawText: string;
+  pdfBase64?: string;
   mode?: 'PARSE_PDF' | 'SAVE_RESUME';
   overwriteProfile: boolean;
   previewOnly: boolean;
@@ -168,6 +174,7 @@ async function parseMultipartOrJsonCvRequest(req: Request): Promise<{
 
     let fileName = String(formData.get('fileName') || '');
     let rawText = String(formData.get('rawText') || '');
+    let pdfBase64: string | undefined;
     const modeRaw = String(formData.get('mode') || 'PARSE_PDF');
     const overwriteProfile =
       String(formData.get('overwriteProfile') || 'false').toLowerCase() === 'true';
@@ -179,9 +186,21 @@ async function parseMultipartOrJsonCvRequest(req: Request): Promise<{
     if (fileEntry && typeof fileEntry === 'object' && 'arrayBuffer' in fileEntry) {
       const f = fileEntry as File;
       if (f.name && !fileName) fileName = f.name;
-      const arrBuf = await f.arrayBuffer();
-      const extracted = extractReadableTextFromPdfBuffer(Buffer.from(arrBuf));
-      rawText = `${rawText} ${extracted}`.trim();
+      const fileBuf = Buffer.from(await f.arrayBuffer());
+      const isPdf =
+        fileName.toLowerCase().endsWith('.pdf') ||
+        String(f.type || '').toLowerCase().includes('pdf') ||
+        fileBuf.subarray(0, 5).toString('ascii') === '%PDF-';
+
+      if (isPdf) {
+        pdfBase64 = fileBuf.toString('base64');
+        const extractedFallback = extractReadableTextFromPdfBuffer(fileBuf);
+        if (!rawText.trim()) {
+          rawText = extractedFallback;
+        }
+      } else {
+        rawText = `${rawText} ${fileBuf.toString('utf8')}`.trim();
+      }
     }
 
     let resumeData: Record<string, unknown> | undefined;
@@ -197,6 +216,7 @@ async function parseMultipartOrJsonCvRequest(req: Request): Promise<{
     return {
       fileName: fileName || 'CV_Ung_Vien.pdf',
       rawText,
+      pdfBase64,
       mode: modeRaw === 'SAVE_RESUME' ? 'SAVE_RESUME' : 'PARSE_PDF',
       overwriteProfile,
       previewOnly,
@@ -208,6 +228,7 @@ async function parseMultipartOrJsonCvRequest(req: Request): Promise<{
   return {
     fileName: String(body.fileName || 'CV_Ung_Vien.pdf'),
     rawText: typeof body.rawText === 'string' ? body.rawText : '',
+    pdfBase64: typeof body.pdfBase64 === 'string' ? body.pdfBase64 : undefined,
     mode: body.mode as 'PARSE_PDF' | 'SAVE_RESUME' | undefined,
     overwriteProfile: Boolean(body.overwriteProfile),
     previewOnly: Boolean(body.previewOnly),
@@ -351,11 +372,11 @@ function normalizeCvData(
     targetRole: String(rawCv.targetRole || rawCv.headline || profile?.bio || ''),
     summaryBio: String(rawCv.summaryBio || rawCv.careerObjective || profile?.careerGoal || ''),
     email: String(rawCv.email || email || ''),
-    phone: String(profile?.phone || rawCv.phone || ''),
+    phone: String(rawCv.phone || profile?.phone || ''),
     location: String(rawCv.location || ''),
-    avatarUrl: String(profile?.avatarUrl || rawCv.avatarUrl || ''),
-    githubUrl: String(profile?.githubUrl || rawCv.githubUrl || ''),
-    linkedinUrl: String(profile?.linkedinUrl || rawCv.linkedinUrl || ''),
+    avatarUrl: String(rawCv.avatarUrl || profile?.avatarUrl || ''),
+    githubUrl: String(rawCv.githubUrl || profile?.githubUrl || ''),
+    linkedinUrl: String(rawCv.linkedinUrl || profile?.linkedinUrl || ''),
     careerObjective: String(rawCv.careerObjective || profile?.careerGoal || ''),
     skills: skillsList,
     externalSkills,
@@ -420,21 +441,24 @@ async function handleGetProfileSkills(req: Request, res: any, next: any) {
 
     // Sync earned non-revoked 3T certificates into awardsAndCerts view if not yet listed
     for (const cert of myCerts.filter((c) => !c.revokedAt)) {
-      const alreadyListed = cvParsedData.awardsAndCerts.some((a) =>
-        a.dateOrCode.includes(cert.certificateCode)
+      const certId = `3t-cert-${cert.id}`;
+      const alreadyListed = cvParsedData.awardsAndCerts.some(
+        (a) => a.id === certId || a.dateOrCode.includes(cert.certificateCode)
       );
       if (!alreadyListed) {
         const enr = myEnrollments.find((e) => e.id === cert.enrollmentId);
         const ch = enr ? allCohorts.find((c) => c.id === enr.cohortId) : undefined;
         const cr = ch ? allCourses.find((c) => c.id === ch.courseId) : undefined;
         const certEntry = {
-          id: `3t-cert-${cert.id}`,
+          id: certId,
           title: `Chứng chỉ Tốt nghiệp: ${cr?.title || ch?.name || '3T Academy'}`,
           issuer: '3T AI Academy',
           dateOrCode: `${cert.issuedAt.toLocaleDateString('vi-VN')} · ${cert.certificateCode}`,
         };
         cvParsedData.awardsAndCerts.push(certEntry);
-        cvParsedData.certificationsAndAwards.push(certEntry);
+        if (cvParsedData.certificationsAndAwards !== cvParsedData.awardsAndCerts) {
+          cvParsedData.certificationsAndAwards.push(certEntry);
+        }
       }
     }
 
@@ -463,6 +487,11 @@ async function handleGetProfileSkills(req: Request, res: any, next: any) {
       latestCvFileName: cvParsedData.fileName,
       latestCvUpdatedAt: cvParsedData.updatedAt,
       interviewCredits: profile?.interviewCredits ?? 0,
+      hasReferenceFace: Boolean(
+        Array.isArray(profile?.faceEmbedding) && profile.faceEmbedding.length === 512
+      ),
+      faceReferenceUrl: profile?.faceReferenceR2Key || '',
+      faceUpdatedAt: profile?.updatedAt ? profile.updatedAt.toISOString() : '',
       cvParsedData,
     };
 
@@ -508,6 +537,116 @@ async function handleGetProfileSkills(req: Request, res: any, next: any) {
 
 profileRouter.get('/me/profile-skills', requireAuth, handleGetProfileSkills);
 profileRouter.get('/me/profile', requireAuth, handleGetProfileSkills);
+
+/**
+ * Routes `GET /api/v1/me/face-reference` & `POST /api/v1/me/face-reference` — Quản lý Khuôn mặt mẫu dự thi
+ * trong Hồ sơ cá nhân của Học viên (lưu ảnh chân dung chuẩn + vector ArcFace 512 chiều chống thi hộ).
+ */
+profileRouter.get('/me/face-reference', requireAuth, async (req, res, next) => {
+  try {
+    const [profile] = await db
+      .select({
+        faceReferenceR2Key: userProfiles.faceReferenceR2Key,
+        faceEmbedding: userProfiles.faceEmbedding,
+        updatedAt: userProfiles.updatedAt,
+      })
+      .from(userProfiles)
+      .where(eq(userProfiles.accountId, req.user!.id))
+      .limit(1);
+
+    const hasReferenceFace = Boolean(
+      Array.isArray(profile?.faceEmbedding) && profile.faceEmbedding.length === 512
+    );
+
+    res.json({
+      hasReferenceFace,
+      faceReferenceUrl: profile?.faceReferenceR2Key || '',
+      updatedAt: profile?.updatedAt ? profile.updatedAt.toISOString() : '',
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const enrollFaceSchema = z.object({
+  imageBase64: z.string().min(64),
+});
+
+profileRouter.post(
+  '/me/face-reference',
+  requireAuth,
+  validate(enrollFaceSchema),
+  async (req, res, next) => {
+    try {
+      const accountId = req.user!.id;
+      const { imageBase64 } = req.body;
+
+      const aiRes = await aiServiceClient.enrollReferenceFace(imageBase64, true, req.correlationId);
+      if (!aiRes.ok || !Array.isArray(aiRes.embedding512) || aiRes.embedding512.length !== 512) {
+        res.status(400).json({
+          success: false,
+          status: 400,
+          code: aiRes.reasonCode || 'FACE_QUALITY_REJECTED',
+          message:
+            aiRes.messageVi ||
+            'Ảnh khuôn mặt chưa đạt chuẩn rõ nét. Vui lòng ngồi chính diện ở nơi đủ ánh sáng và thử lại.',
+          error: {
+            code: aiRes.reasonCode || 'FACE_QUALITY_REJECTED',
+            message:
+              aiRes.messageVi ||
+              'Ảnh khuôn mặt chưa đạt chuẩn rõ nét. Vui lòng ngồi chính diện ở nơi đủ ánh sáng và thử lại.',
+          },
+        });
+        return;
+      }
+
+      const jpegBuf = stripBase64ImagePrefix(imageBase64);
+      const savedFaceUrl = await saveProctoringJpegBuffer({
+        category: 'faces',
+        ownerKey: `acc-${accountId}`,
+        jpegBuffer: jpegBuf,
+      });
+
+      const [existing] = await db
+        .select({ accountId: userProfiles.accountId })
+        .from(userProfiles)
+        .where(eq(userProfiles.accountId, accountId))
+        .limit(1);
+
+      const now = new Date();
+      if (existing) {
+        await db
+          .update(userProfiles)
+          .set({
+            faceReferenceR2Key: savedFaceUrl,
+            faceEmbedding: aiRes.embedding512,
+            updatedAt: now,
+          })
+          .where(eq(userProfiles.accountId, accountId));
+      } else {
+        await db.insert(userProfiles).values({
+          accountId,
+          fullName: req.user!.email.split('@')[0] || 'Học viên',
+          faceReferenceR2Key: savedFaceUrl,
+          faceEmbedding: aiRes.embedding512,
+          updatedAt: now,
+        });
+      }
+
+      res.status(201).json({
+        enrolled: true,
+        hasReferenceFace: true,
+        faceReferenceUrl: savedFaceUrl,
+        qualityScore: aiRes.qualityScore ?? 92,
+        headPose: aiRes.headPose,
+        updatedAt: now.toISOString(),
+        message: aiRes.messageVi || 'Đã cập nhật khuôn mặt mẫu dự thi thành công.',
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 /**
  * Route `PUT /api/v1/me/profile` — Cập nhật thông tin cá nhân và đồng bộ ngược vào `user_profiles.cv_parsed_data`.
@@ -645,7 +784,8 @@ async function handleUploadCv(req: Request, res: any, next: any) {
   try {
     const accountId = req.user!.id;
     const parsedReq = await parseMultipartOrJsonCvRequest(req);
-    const { fileName, rawText, mode, overwriteProfile, previewOnly, resumeData } = parsedReq;
+    const { fileName, rawText, pdfBase64, mode, overwriteProfile, previewOnly, resumeData } =
+      parsedReq;
 
     const [[existingProfile], [account]] = await Promise.all([
       db.select().from(userProfiles).where(eq(userProfiles.accountId, accountId)).limit(1),
@@ -661,19 +801,49 @@ async function handleUploadCv(req: Request, res: any, next: any) {
     if (mode === 'PARSE_PDF' || (!resumeData && mode !== 'SAVE_RESUME')) {
       const localSignals = extractStructuredSignalsFromCvText(`${rawText} ${fileName}`);
       let aiSkills = [...localSignals.skills];
-      let aiProjects = currentCv.projects;
+      let aiProjects: unknown[] = [];
+      let aiWorkExp: unknown[] = [];
+      let aiEducation: unknown[] = [];
+      let aiAwards: unknown[] = [];
+      let extractedFullName: string | undefined;
+      let extractedHeadline: string | undefined;
+      let extractedObjective: string | undefined;
+      let extractedEmail: string | undefined;
       let extractedPhone = localSignals.phone;
       let extractedGithub = localSignals.githubUrl;
       let extractedLinkedin = localSignals.linkedinUrl;
+      let parseEngineUsed = 'LOCAL_FALLBACK';
 
       try {
-        const parsed = await aiServiceClient.parseCvPdf(rawText || fileName, req.correlationId);
+        const parsed = await aiServiceClient.parseCvPdf(
+          {
+            rawText: rawText || fileName,
+            pdfBase64,
+            strictVerbatim: true,
+          },
+          req.correlationId
+        );
+        parseEngineUsed = parsed.analysisEngine || 'GEMINI_STRUCTURED_JSON';
         if (Array.isArray(parsed.skills)) {
-          aiSkills = Array.from(new Set([...aiSkills, ...parsed.skills]));
+          // Sử dụng trực tiếp danh sách kỹ năng đã qua bộ lọc Zero-Fabrication của AI Service
+          aiSkills = parsed.skills;
         }
-        if (Array.isArray(parsed.projects) && parsed.projects.length > 0) {
-          aiProjects = parsed.projects as typeof currentCv.projects;
+        if (Array.isArray(parsed.projects)) {
+          aiProjects = parsed.projects;
         }
+        if (Array.isArray(parsed.workExperience)) {
+          aiWorkExp = parsed.workExperience;
+        }
+        if (Array.isArray(parsed.education)) {
+          aiEducation = parsed.education;
+        }
+        if (Array.isArray(parsed.awardsAndCerts)) {
+          aiAwards = parsed.awardsAndCerts;
+        }
+        if (parsed.fullName) extractedFullName = parsed.fullName;
+        if (parsed.headline) extractedHeadline = parsed.headline;
+        if (parsed.careerObjective) extractedObjective = parsed.careerObjective;
+        if (parsed.email) extractedEmail = parsed.email;
         if (parsed.phone) extractedPhone = parsed.phone;
         if (parsed.githubUrl) extractedGithub = parsed.githubUrl;
         if (parsed.linkedinUrl) extractedLinkedin = parsed.linkedinUrl;
@@ -682,13 +852,72 @@ async function handleUploadCv(req: Request, res: any, next: any) {
       }
 
       const nowIso = new Date().toISOString();
-      const mergedSkills = Array.from(new Set([...currentCv.skills, ...aiSkills]));
+
+      // Khi previewOnly = true (Hộp thoại Đối soát thông minh): trả về NGUYÊN BẢN dữ liệu bóc tách từ tệp PDF vừa tải lên,
+      // TUYỆT ĐỐI KHÔNG trộn lẫn hay lấy dữ liệu hồ sơ cũ (như Nguyễn Văn An) đè lên kết quả của tệp PDF mới!
+      if (previewOnly) {
+        const purePreviewSkills = Array.from(new Set(aiSkills));
+        const purePreviewCvData = normalizeCvData(
+          {
+            fileName,
+            updatedAt: nowIso,
+            extractedAt: nowIso,
+            fullName: extractedFullName || '',
+            candidateName: extractedFullName || '',
+            headline: extractedHeadline || '',
+            targetRole: extractedHeadline || '',
+            careerObjective: extractedObjective || '',
+            summaryBio: extractedObjective || '',
+            email: extractedEmail || '',
+            phone: extractedPhone || '',
+            githubUrl: extractedGithub || '',
+            linkedinUrl: extractedLinkedin || '',
+            skills: purePreviewSkills,
+            externalSkills: purePreviewSkills.map((name) => ({
+              name,
+              note: `Trích xuất xác thực từ ${fileName}`,
+            })),
+            projects: aiProjects,
+            workExperience: aiWorkExp,
+            education: aiEducation,
+            awardsAndCerts: aiAwards,
+          },
+          undefined,
+          extractedEmail || ''
+        );
+
+        res.json({
+          fileName,
+          mode: 'PARSE_PDF',
+          analysisEngine: parseEngineUsed,
+          persisted: false,
+          overwriteProfile: false,
+          updatedAt: nowIso,
+          cvParsedData: purePreviewCvData,
+        });
+        return;
+      }
+
+      const mergedSkills = overwriteProfile
+        ? Array.from(new Set(aiSkills))
+        : Array.from(new Set([...currentCv.skills, ...aiSkills]));
+
       const extractedCvData = normalizeCvData(
         {
           ...currentCv,
           fileName,
           updatedAt: nowIso,
           extractedAt: nowIso,
+          fullName: overwriteProfile
+            ? extractedFullName || currentCv.fullName
+            : currentCv.fullName || extractedFullName || '',
+          headline: overwriteProfile
+            ? extractedHeadline || currentCv.headline
+            : currentCv.headline || extractedHeadline || '',
+          careerObjective: overwriteProfile
+            ? extractedObjective || currentCv.careerObjective
+            : currentCv.careerObjective || extractedObjective || '',
+          email: extractedEmail || currentCv.email,
           phone: overwriteProfile
             ? extractedPhone || currentCv.phone
             : currentCv.phone || extractedPhone || '',
@@ -701,11 +930,14 @@ async function handleUploadCv(req: Request, res: any, next: any) {
           skills: mergedSkills,
           externalSkills: mergedSkills.map((name) => ({
             name,
-            note: `Trích xuất từ ${fileName}`,
+            note: `Trích xuất xác thực từ ${fileName}`,
           })),
-          projects: aiProjects,
+          projects: aiProjects.length > 0 ? aiProjects : currentCv.projects,
+          workExperience: aiWorkExp.length > 0 ? aiWorkExp : currentCv.workExperience,
+          education: aiEducation.length > 0 ? aiEducation : currentCv.education,
+          awardsAndCerts: aiAwards.length > 0 ? aiAwards : currentCv.awardsAndCerts,
         },
-        existingProfile,
+        overwriteProfile ? undefined : existingProfile,
         account?.email
       );
 
@@ -713,6 +945,15 @@ async function handleUploadCv(req: Request, res: any, next: any) {
         await db
           .update(userProfiles)
           .set({
+            fullName: overwriteProfile
+              ? extractedCvData.fullName || existingProfile?.fullName || ''
+              : existingProfile?.fullName || extractedCvData.fullName || '',
+            bio: overwriteProfile
+              ? extractedCvData.headline || existingProfile?.bio || null
+              : existingProfile?.bio || extractedCvData.headline || null,
+            careerGoal: overwriteProfile
+              ? extractedCvData.careerObjective || existingProfile?.careerGoal || null
+              : existingProfile?.careerGoal || extractedCvData.careerObjective || null,
             phone: overwriteProfile
               ? extractedCvData.phone || existingProfile?.phone || null
               : existingProfile?.phone || extractedCvData.phone || null,
@@ -731,6 +972,7 @@ async function handleUploadCv(req: Request, res: any, next: any) {
       res.json({
         fileName,
         mode: 'PARSE_PDF',
+        analysisEngine: parseEngineUsed,
         persisted: !previewOnly,
         overwriteProfile,
         updatedAt: nowIso,
@@ -801,41 +1043,165 @@ profileRouter.post('/me/cv', requireAuth, handleUploadCv);
  * - **Fallback:** Đã tính sẵn điểm so khớp từ khóa JD vs CV cục bộ nên vẫn chạy trơn tru nếu AI Service tạm ngắt.
  * - **Liên kết luồng:** Frontend gọi từ `profileInterviewApi.screenCvAgainstJd()`. Đọc `user_profiles`, `student_skill_states`, `skills`; ghi `mock_interviews`.
  */
-// 5.3 POST /interviews/screen-cv (Free Stage 1 — does NOT deduct interview_credits)
+// Bộ đệm SHA-256 kết quả rà soát Vòng 1 CV-JD & giới hạn tần suất chống lạm dụng API miễn phí
+const _cvScreeningCache = new Map<
+  string,
+  { cachedAtMs: number; cvScreeningResult: Record<string, unknown> }
+>();
+const _cvScreeningRateTracker = new Map<number, number[]>();
+
+function checkAndRecordUncachedScreening(accountId: number): boolean {
+  const now = Date.now();
+  const windowMs = 10 * 60 * 1000;
+  const recent = (_cvScreeningRateTracker.get(accountId) || []).filter(
+    (ts) => now - ts < windowMs
+  );
+  if (recent.length >= 10) {
+    _cvScreeningRateTracker.set(accountId, recent);
+    return false;
+  }
+  recent.push(now);
+  _cvScreeningRateTracker.set(accountId, recent);
+  return true;
+}
+
+/** Route `POST /api/v1/interviews/extract-jd` — Bóc tách văn bản JD từ tệp `.pdf`, `.txt`, `.md` qua PyMuPDF 2D / Gemini PDF Vision. */
+profileRouter.post('/interviews/extract-jd', requireAuth, async (req, res, next) => {
+  try {
+    const contentType = String(req.headers['content-type'] || '');
+    let fileName = 'JD_Tuyen_Dung.pdf';
+    let rawText = '';
+    let pdfBase64: string | undefined;
+
+    if (contentType.toLowerCase().includes('multipart/form-data')) {
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) {
+        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      }
+      const webReq = new Response(Buffer.concat(chunks), {
+        headers: { 'content-type': contentType },
+      });
+      const formData = await webReq.formData();
+      const fileEntry = formData.get('file') || formData.get('jd') || formData.get('pdf');
+      if (fileEntry && typeof fileEntry === 'object' && 'arrayBuffer' in fileEntry) {
+        const f = fileEntry as File;
+        if (f.name) fileName = f.name;
+        const buf = Buffer.from(await f.arrayBuffer());
+        const isPdf =
+          fileName.toLowerCase().endsWith('.pdf') ||
+          String(f.type || '').toLowerCase().includes('pdf') ||
+          buf.subarray(0, 5).toString('ascii') === '%PDF-';
+        if (isPdf) {
+          pdfBase64 = buf.toString('base64');
+          rawText = extractReadableTextFromPdfBuffer(buf);
+        } else {
+          rawText = buf.toString('utf8').trim();
+        }
+      }
+    } else {
+      const body = (req.body || {}) as Record<string, unknown>;
+      fileName = String(body.fileName || fileName);
+      rawText = typeof body.rawText === 'string' ? body.rawText : '';
+      pdfBase64 = typeof body.pdfBase64 === 'string' ? body.pdfBase64 : undefined;
+    }
+
+    try {
+      const aiJd = await aiServiceClient.extractJdPdf(
+        { pdfBase64, rawText, fileName },
+        req.correlationId
+      );
+      res.json({
+        fileName,
+        jdText: aiJd.jdText || rawText.slice(0, 10000),
+        companyName: aiJd.companyName,
+        roleTitle: aiJd.roleTitle,
+        detectedLevel: aiJd.detectedLevel,
+        interviewerPersona: aiJd.interviewerPersona,
+        extractionEngine: aiJd.extractionEngine,
+        pageCount: aiJd.pageCount,
+      });
+      return;
+    } catch {
+      res.json({
+        fileName,
+        jdText: rawText.slice(0, 10000),
+        extractionEngine: pdfBase64 ? 'LOCAL_PDF_FALLBACK' : 'DIRECT_UTF8_TEXT',
+        pageCount: rawText ? 1 : 0,
+      });
+    }
+  } catch (err) {
+    next(err);
+  }
+});
+
+// 5.3 POST /interviews/screen-cv (Stage 1 Gate — SHA-256 cached + rate-limited)
 const screenCvSchema = z.object({
   targetLevel: z.enum(['INTERN', 'FRESHER', 'JUNIOR', 'SENIOR']),
   targetRole: z.string().min(2),
+  targetCompany: z.string().optional(),
   jdRawText: z.string().min(10),
 });
 
-/** Sinh bộ 3 câu hỏi phỏng vấn kỹ thuật thích ứng theo chuyên ngành JD (Data/Kafka-Spark, Backend/Distributed, Python/SQL hoặc AI/RAG) và tên dự án thực tế trong CV. */
+interface PlannedInterviewQuestion {
+  turnIndex: number;
+  stageTag: string;
+  focusSkill: string;
+  text: string;
+  questionText: string;
+  expectedMechanisms: string[];
+}
+
+/** Sinh bộ 4 lượt câu hỏi phỏng vấn chuẩn Hội đồng Kỹ thuật người thật (dự phòng khi AI Service ngoại tuyến). */
 function buildRoleAdaptiveInterviewQuestions(params: {
   candidateName: string;
   targetRole: string;
   targetLevel: string;
   jdRawText: string;
   projectTitle?: string;
-}) {
+}): PlannedInterviewQuestion[] {
   const combined = `${params.targetRole} ${params.jdRawText}`.toLowerCase();
+  const shortName = (params.candidateName || 'bạn').trim().split(/\s+/).pop() || 'bạn';
   const projectRef = params.projectTitle
-    ? `dự án "${params.projectTitle}" trong hồ sơ của bạn`
-    : 'dự án kỹ thuật tiêu biểu nhất trong CV của bạn';
+    ? `dự án "${params.projectTitle}"`
+    : 'dự án kỹ thuật chính trong CV';
 
-  const q1 = {
-    stageTag: 'Câu 1/3 · Bảo vệ kiến trúc dự án thực tế trong CV',
-    text: `Chào ${params.candidateName}! Ứng tuyển vị trí ${params.targetRole} (${params.targetLevel}), bạn hãy trình bày kiến trúc cốt lõi của ${projectRef}, điểm nghẽn kỹ thuật khó nhất bạn từng xử lý và kết quả đo lường thực tế?`,
+  const q1: PlannedInterviewQuestion = {
+    turnIndex: 0,
+    stageTag: 'Lượt 1/4 · Xác minh Đồ án thực tế trong CV',
+    focusSkill: 'Architecture',
+    text: `Chào ${shortName}, mình đi thẳng vào hồ sơ nhé. Trong ${projectRef}, bạn trực tiếp thiết kế luồng xử lý cốt lõi nào và điểm nghẽn kỹ thuật khó nhất bạn đã giải quyết là gì?`,
+    questionText: `Chào ${shortName}, mình đi thẳng vào hồ sơ nhé. Trong ${projectRef}, bạn trực tiếp thiết kế luồng xử lý cốt lõi nào và điểm nghẽn kỹ thuật khó nhất bạn đã giải quyết là gì?`,
+    expectedMechanisms: ['luồng dữ liệu / kiến trúc thành phần', 'điểm nghẽn thực tế', 'cơ chế khắc phục'],
+  };
+
+  const q2: PlannedInterviewQuestion = {
+    turnIndex: 1,
+    stageTag: 'Lượt 2/4 · Hỏi vặn sâu từ câu trả lời Lượt 1',
+    focusSkill: 'Scalability & Reliability',
+    text: `Từ thiết kế của ${projectRef} bạn vừa nêu, nếu lưu lượng truy cập tăng đột biến gấp 10 lần hoặc một dịch vụ phụ thuộc bị chậm, thành phần nào sẽ nghẽn trước và bạn bảo vệ nó thế nào?`,
+    questionText: `Từ thiết kế của ${projectRef} bạn vừa nêu, nếu lưu lượng truy cập tăng đột biến gấp 10 lần hoặc một dịch vụ phụ thuộc bị chậm, thành phần nào sẽ nghẽn trước và bạn bảo vệ nó thế nào?`,
+    expectedMechanisms: ['connection pool / lock / memory bottleneck', 'cache / queue / timeout / circuit breaker'],
   };
 
   if (combined.includes('kafka') || combined.includes('spark') || combined.includes('data')) {
     return [
       q1,
+      q2,
       {
-        stageTag: 'Câu 2/3 · Xử lý dữ liệu lớn & Kiến trúc Streaming/Lakehouse',
-        text: 'Khi đường ống PySpark hoặc Kafka Consumer gặp hiện tượng Data Skew (một phân vùng chậm gấp nhiều lần các phân vùng còn lại) và sự kiện đến trễ, bạn xử lý Partitioning, Broadcast Join và Idempotent Upsert xuống tầng Silver/Gold như thế nào?',
+        turnIndex: 2,
+        stageTag: `Lượt 3/4 · Kỹ thuật Cốt lõi theo JD (${params.targetLevel})`,
+        focusSkill: 'Kafka / PySpark Streaming',
+        text: 'Sang yêu cầu chính của JD nhé: khi luồng sự kiện từ Kafka vào PySpark gặp bản tin gửi trùng và đến trễ vài phút, bạn kết hợp Watermark với cơ chế chống ghi đúp xuống tầng Silver như thế nào?',
+        questionText: 'Sang yêu cầu chính của JD nhé: khi luồng sự kiện từ Kafka vào PySpark gặp bản tin gửi trùng và đến trễ vài phút, bạn kết hợp Watermark với cơ chế chống ghi đúp xuống tầng Silver như thế nào?',
+        expectedMechanisms: ['withWatermark', 'idempotent deduplication theo event_id', 'state cleanup'],
       },
       {
-        stageTag: 'Câu 3/3 · Kiểm định chất lượng dữ liệu & Vận hành SLA',
-        text: 'Làm thế nào để bạn thiết kế kiểm thử chất lượng dữ liệu tự động với dbt và đảm bảo khi chạy lại (Backfill) 3 tháng lịch sử không xảy ra nhân bản dữ liệu trên báo cáo?',
+        turnIndex: 3,
+        stageTag: 'Lượt 4/4 · Chẩn đoán Sự cố Production',
+        focusSkill: 'Data Skew & Spark Tuning',
+        text: 'Câu cuối: một job tổng hợp dữ liệu ban đêm bình thường chạy 15 phút nay treo ở 99% suốt 2 tiếng do lệch phân vùng (Data Skew). Bước đầu tiên bạn kiểm tra và xử lý là gì?',
+        questionText: 'Câu cuối: một job tổng hợp dữ liệu ban đêm bình thường chạy 15 phút nay treo ở 99% suốt 2 tiếng do lệch phân vùng (Data Skew). Bước đầu tiên bạn kiểm tra và xử lý là gì?',
+        expectedMechanisms: ['Spark UI / hot key distribution', 'Broadcast Join hoặc Salting key'],
       },
     ];
   }
@@ -848,60 +1214,95 @@ function buildRoleAdaptiveInterviewQuestions(params: {
   ) {
     return [
       q1,
+      q2,
       {
-        stageTag: 'Câu 2/3 · Giao dịch ACID, Concurrency & Idempotent Webhook',
-        text: 'Giả sử cổng thanh toán gửi đồng thời 3 gói tin webhook trùng lặp cho cùng một đơn hàng học phí, bạn thiết kế giao dịch PostgreSQL (SELECT FOR UPDATE / Unique Constraint) như thế nào để không cộng trùng sĩ số lớp?',
+        turnIndex: 2,
+        stageTag: `Lượt 3/4 · Giao dịch ACID & Concurrency (${params.targetLevel})`,
+        focusSkill: 'PostgreSQL Transaction & Idempotency',
+        text: 'Giả sử cổng thanh toán bắn đồng thời 3 webhook trùng nhau cho cùng một đơn hàng do mạng chập chờn. Ở tầng PostgreSQL, bạn khóa và kiểm tra ràng buộc thế nào để không cộng tiền hai lần?',
+        questionText: 'Giả sử cổng thanh toán bắn đồng thời 3 webhook trùng nhau cho cùng một đơn hàng do mạng chập chờn. Ở tầng PostgreSQL, bạn khóa và kiểm tra ràng buộc thế nào để không cộng tiền hai lần?',
+        expectedMechanisms: ['UNIQUE constraint / idempotency key', 'SELECT FOR UPDATE hoặc ON CONFLICT', 'ACID transaction'],
       },
       {
-        stageTag: 'Câu 3/3 · Bảo mật phân quyền đối tượng & Tối ưu hiệu năng p95',
-        text: 'Bạn phân biệt kiểm tra vai trò RBAC với kiểm tra quyền sở hữu tài nguyên chống lỗi IDOR như thế nào, và dùng EXPLAIN ANALYZE / Redis Cache-Aside ra sao khi truy vấn bị chậm ở phân vị p95?',
-      },
-    ];
-  }
-
-  if (combined.includes('python') && combined.includes('sql') && !combined.includes('rag')) {
-    return [
-      q1,
-      {
-        stageTag: 'Câu 2/3 · Lập trình Bất đồng bộ Python AsyncIO & Connection Pool',
-        text: 'Khi dịch vụ Python cần gọi hàng trăm yêu cầu HTTP đồng thời và ghi kết quả vào PostgreSQL, bạn kết hợp httpx.AsyncClient, asyncio.Semaphore và Connection Pool như thế nào để không làm nghẽn Event Loop?',
-      },
-      {
-        stageTag: 'Câu 3/3 · Truy vấn SQL Phân tích & Chống SQL Injection',
-        text: 'Bạn hãy so sánh cách hoạt động của Window Functions (DENSE_RANK, LAG) với GROUP BY trên PostgreSQL, và nêu nguyên tắc bắt buộc để ngăn chặn triệt để SQL Injection?',
+        turnIndex: 3,
+        stageTag: 'Lượt 4/4 · Chẩn đoán Sự cố Độ trễ P95',
+        focusSkill: 'PostgreSQL Indexing & Redis Cache',
+        text: 'Câu cuối: trên môi trường Production, độ trễ P95 của API danh sách chính bỗng vọt từ 80ms lên 4 giây và CPU PostgreSQL chạm 95%. Bạn khoanh vùng nguyên nhân và hạ nhiệt theo thứ tự nào?',
+        questionText: 'Câu cuối: trên môi trường Production, độ trễ P95 của API danh sách chính bỗng vọt từ 80ms lên 4 giây và CPU PostgreSQL chạm 95%. Bạn khoanh vùng nguyên nhân và hạ nhiệt theo thứ tự nào?',
+        expectedMechanisms: ['EXPLAIN ANALYZE / pg_stat_activity', 'missing index / lock contention', 'connection pool / cache'],
       },
     ];
   }
 
-  // Default AI / LLM / RAG track
   return [
     q1,
+    q2,
     {
-      stageTag: 'Câu 2/3 · Kiến trúc Hybrid RAG, pgvector HNSW & RRF',
-      text: 'Khi xây dựng hệ thống RAG trên PostgreSQL pgvector, vì sao cần kết hợp tìm kiếm ngữ nghĩa với tsvector qua công thức Reciprocal Rank Fusion (RRF), và viết câu lệnh ORDER BY thế nào để không làm mất tác dụng của chỉ mục HNSW?',
+      turnIndex: 2,
+      stageTag: `Lượt 3/4 · Kiến trúc Hybrid RAG & Vector DB (${params.targetLevel})`,
+      focusSkill: 'Hybrid RAG & pgvector',
+      text: 'Sang mảng hệ thống AI theo JD nhé: vì sao tìm kiếm thuần Vector dễ trượt các mã lỗi hoặc tên hàm chính xác, và khi lọc quyền truy cập tài liệu theo phòng ban trên PostgreSQL bạn đặt điều kiện lọc ở bước nào?',
+      questionText: 'Sang mảng hệ thống AI theo JD nhé: vì sao tìm kiếm thuần Vector dễ trượt các mã lỗi hoặc tên hàm chính xác, và khi lọc quyền truy cập tài liệu theo phòng ban trên PostgreSQL bạn đặt điều kiện lọc ở bước nào?',
+      expectedMechanisms: ['kết hợp BM25 / tsvector với Dense Vector (RRF)', 'pre-filtering RBAC trong WHERE SQL'],
     },
     {
-      stageTag: 'Câu 3/3 · Function Calling, Guardrails & Đánh giá Ragas',
-      text: 'Trong hệ thống AI Production có phân quyền nhiều khóa học/phòng ban, bạn đặt bộ lọc cách ly dữ liệu ở tầng nào và sử dụng chỉ số Faithfulness / Context Recall của Ragas ra sao để kiểm soát ảo giác?',
+      turnIndex: 3,
+      stageTag: 'Lượt 4/4 · Kiểm soát Ảo giác & Chịu lỗi Production',
+      focusSkill: 'LLMOps & Guardrails',
+      text: 'Câu cuối: nếu tài liệu nội bộ không có thông tin cho câu hỏi của người dùng hoặc API mô hình chính bị lỗi 429 quá tải, bạn thiết kế rào chắn từ chối và cơ chế dự phòng ra sao để hệ thống không bịa câu trả lời?',
+      questionText: 'Câu cuối: nếu tài liệu nội bộ không có thông tin cho câu hỏi của người dùng hoặc API mô hình chính bị lỗi 429 quá tải, bạn thiết kế rào chắn từ chối và cơ chế dự phòng ra sao để hệ thống không bịa câu trả lời?',
+      expectedMechanisms: ['ngưỡng điểm tin cậy / trích dẫn xác thực', 'circuit breaker / fallback model'],
     },
   ];
 }
 
-/** Chấm điểm định lượng chất lượng câu trả lời ứng viên theo 3 tiêu chí: độ dài/cấu trúc (`structureScore`), độ khớp từ khóa JD (`relevanceScore`) và có dẫn chứng số liệu (`hasMetrics`: ms, %, p95...). */
-function evaluateCandidateAnswerQuality(answer: string, jdRawText: string, questionText: string) {
+/** Chấm điểm cục bộ dự phòng theo Thực chất Kỹ thuật & Trung thực (KHÔNG thưởng điểm đếm chữ, KHÔNG phạt từ ngập ngừng). */
+function evaluateCandidateAnswerQuality(
+  answer: string,
+  jdRawText: string,
+  questionText: string,
+  cvSkills: string[] = [],
+  focusSkill = ''
+) {
   const clean = answer.trim();
+  const lower = clean.toLowerCase();
   const wordCount = clean.split(/\s+/).filter(Boolean).length;
+
+  const isHonestUnfamiliar =
+    wordCount <= 55 &&
+    /\b((em|mình|tôi)\s+(chưa|không)\s+(biết|rõ|nắm rõ|chắc|từng làm|đụng tới|có kinh nghiệm)|xin phép bỏ qua|i don't know)\b/i.test(
+      lower
+    );
+
+  if (isHonestUnfamiliar) {
+    const cvBlob = cvSkills.join(' ').toLowerCase();
+    const probeTokens = `${focusSkill} ${questionText}`
+      .toLowerCase()
+      .split(/[^a-z0-9+#._-]+/)
+      .filter((t) => t.length >= 3 && !['khi', 'bạn', 'làm', 'sao', 'câu', 'tầng'].includes(t));
+    const claimedInCv = probeTokens.some((tk) => cvBlob.includes(tk));
+    return {
+      score: claimedInCv ? 34 : 48,
+      wordCount,
+      hasMetrics: false,
+      keywordHits: 0,
+      answerCategory: claimedInCv ? 'HONEST_UNFAMILIAR_CV_MISMATCH' : 'HONEST_UNFAMILIAR',
+      cvClaimMismatch: claimedInCv,
+      feedback: claimedInCv
+        ? 'Ứng viên thừa nhận chưa nắm rõ nội dung này, nhưng kỹ năng tương ứng đang được ghi trong CV. Cần rà soát lại tính nhất quán của CV.'
+        : 'Ứng viên trả lời thẳng thắn là chưa từng làm/chưa nắm rõ thay vì đoán mò. Ghi nhận thái độ trung thực kỹ thuật; cần ôn bổ sung theo JD.',
+    };
+  }
 
   const refTokens = new Set(
     `${jdRawText} ${questionText}`
       .toLowerCase()
-      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      .replace(/[^\p{L}\p{N}\s_]/gu, ' ')
       .split(/\s+/)
       .filter((t) => t.length >= 4)
   );
-  const ansTokens = clean
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+  const ansTokens = lower
+    .replace(/[^\p{L}\p{N}\s_]/gu, ' ')
     .split(/\s+/)
     .filter((t) => t.length >= 4);
 
@@ -914,24 +1315,47 @@ function evaluateCandidateAnswerQuality(answer: string, jdRawText: string, quest
     }
   }
 
-  const hasMetrics = /\b(\d+%|\d+\s*(ms|s|giây|mb|gb|rps|user|dòng|lần)|o\(1\)|o\(n|p95|p99)\b/i.test(
-    clean
-  );
-  const structureScore = Math.min(35, Math.round(wordCount * 0.7));
-  const relevanceScore = Math.min(45, keywordHits * 7);
-  const metricBonus = hasMetrics ? 12 : 0;
+  const hasMetrics = /\b(\d+%|\d+\s*(ms|s|giây|mb|gb|rps|fps|px|pixel|x)|o\(1\)|o\(n|p95|p99|f1)\b/i.test(clean);
+  const hasMechanism =
+    /\b(select for update|unique|index|transaction|acid|redis|cache|ttl|queue|kafka|watermark|spark|pgvector|hnsw|tsvector|rrf|where|timeout|circuit breaker|explain analyze|pytorch|tensorflow|opencv|yolo|cnn|resnet|transformer|attention|ocr|ctc|loss|epoch|batch|onnx|tensorrt|drift|lora|fastapi|docker|asyncio|kotlin|swift|tiền xử lý|trích xuất đặc trưng|huấn luyện|suy luận|bất đồng bộ|hàng đợi|chỉ mục|khóa giao dịch)\b/i.test(
+      lower
+    );
+  const hasFluff =
+    /\b(công nghệ hiện đại|code sạch|làm việc nhóm|best practice|tối ưu hóa toàn diện|hiệu năng vượt trội)\b/i.test(
+      lower
+    );
 
-  const rawScore = 15 + structureScore + relevanceScore + metricBonus;
-  const score = Math.min(96, Math.max(35, rawScore));
+  if (keywordHits === 0 && !hasMechanism && !hasMetrics && hasFluff) {
+    return {
+      score: 20,
+      wordCount,
+      hasMetrics: false,
+      keywordHits,
+      answerCategory: 'OFF_TOPIC_OR_EVASIVE',
+      cvClaimMismatch: false,
+      feedback:
+        'Câu trả lời mang tính chung chung hoặc lệch trọng tâm câu hỏi, chưa chỉ ra được cơ chế kỹ thuật cụ thể.',
+    };
+  }
 
-  const feedback =
-    score >= 82
-      ? 'Câu trả lời có chiều sâu kỹ thuật tốt, bám sát từ khóa cốt lõi của vị trí ứng tuyển và trình bày rõ cơ chế xử lý.'
-      : score >= 65
-        ? 'Nêu được hướng giải quyết đúng trọng tâm nhưng nên bổ sung thêm cơ chế xử lý lỗi biên và số liệu đo kiểm thực tế.'
-        : 'Câu trả lời còn khá ngắn hoặc thiếu chi tiết kiến trúc cụ thể; hãy phân tích rõ công cụ, luồng dữ liệu và lý do lựa chọn kỹ thuật.';
+  const mechanismScore = hasMechanism ? 28 : 8;
+  const relevanceScore = Math.min(42, keywordHits * 8);
+  const metricBonus = hasMetrics ? 12 : 4;
+  const rawScore = 18 + mechanismScore + relevanceScore + metricBonus;
+  const score = Math.min(95, Math.max(36, rawScore));
 
-  return { score, wordCount, hasMetrics, keywordHits, feedback };
+  return {
+    score,
+    wordCount,
+    hasMetrics,
+    keywordHits,
+    answerCategory: score >= 75 ? 'STRONG_TECHNICAL' : 'PARTIAL_TECHNICAL',
+    cvClaimMismatch: false,
+    feedback:
+      score >= 75
+        ? 'Câu trả lời đi đúng cơ chế kỹ thuật trọng tâm của bài toán.'
+        : 'Đã nêu được hướng tiếp cận ban đầu nhưng cần đi sâu hơn vào cơ chế ràng buộc và kịch bản lỗi biên.',
+  };
 }
 
 profileRouter.post(
@@ -941,7 +1365,7 @@ profileRouter.post(
   async (req, res, next) => {
     try {
       const accountId = req.user!.id;
-      const { targetLevel, targetRole, jdRawText } = req.body;
+      const { targetLevel, targetRole, targetCompany, jdRawText } = req.body;
 
       const [[profile], userSkillStates, allSkills] = await Promise.all([
         db
@@ -961,89 +1385,239 @@ profileRouter.post(
       const cvSkills = Array.isArray(rawCv.skills)
         ? (rawCv.skills as string[]).map((s) => String(s))
         : [];
+      const cvProjects = Array.isArray(rawCv.projects) ? rawCv.projects : [];
+      const cvWork = Array.isArray(rawCv.workExperience) ? rawCv.workExperience : [];
       const learnedSkillNames = userSkillStates
         .map((ss) => skillMap.get(ss.skillId)?.name || '')
         .filter(Boolean);
 
       const allCandidateSkills = Array.from(new Set([...cvSkills, ...learnedSkillNames]));
-      const jdLower = jdRawText.toLowerCase();
-      const matchedSkills = allCandidateSkills.filter((sk) => {
-        const firstToken = sk.toLowerCase().split(/[\s/&]+/)[0] || '';
-        return firstToken.length >= 2 && jdLower.includes(firstToken);
-      });
+      const hasMinimumCvContent =
+        allCandidateSkills.length > 0 || cvProjects.length > 0 || cvWork.length > 0;
 
-      const jdExpectedTechs = KNOWN_TECH_KEYWORDS.filter((kw) =>
-        jdLower.includes(kw.toLowerCase())
-      );
-      const candidateLowerJoin = allCandidateSkills.join(' ').toLowerCase();
-      let missingKeywordsOrGaps = jdExpectedTechs
-        .filter((kw) => !candidateLowerJoin.includes(kw.toLowerCase()))
-        .map((kw) => `Bổ sung minh chứng thực hành cho kỹ năng yêu cầu trong JD: ${kw}`);
-
-      let matchPercent =
-        jdExpectedTechs.length > 0
-          ? Math.min(
-              95,
-              Math.max(
-                40,
-                Math.round(
-                  45 +
-                    ((jdExpectedTechs.length - missingKeywordsOrGaps.length) /
-                      jdExpectedTechs.length) *
-                      45
-                )
-              )
-            )
-          : Math.min(92, Math.max(50, 55 + matchedSkills.length * 7));
-
-      try {
-        const aiResult = await aiServiceClient.screenCv(
-          {
-            cvData: rawCv,
+      const cacheDigest = createHash('sha256')
+        .update(
+          JSON.stringify({
+            accountId,
+            cvSkills,
+            projCount: cvProjects.length,
+            workCount: cvWork.length,
+            learnedSkillNames,
             targetLevel,
-            targetRole,
-            jdRawText,
-          },
-          req.correlationId
-        );
-        const aiScore = aiResult.matchScore ?? aiResult.match_score;
-        if (typeof aiScore === 'number') {
-          matchPercent = aiScore;
-        }
-        const aiMissing = aiResult.missingSkills ?? aiResult.missing_skills;
-        if (Array.isArray(aiMissing) && aiMissing.length > 0) {
-          missingKeywordsOrGaps = aiMissing;
-        }
-      } catch {
-        // Deterministic JD vs CV + 3T Skill Mastery comparison already computed
-      }
+            targetRole: targetRole.trim(),
+            jdRawText: jdRawText.trim(),
+          })
+        )
+        .digest('hex');
 
-      if (missingKeywordsOrGaps.length === 0) {
-        missingKeywordsOrGaps = [
-          'Nêu thêm chỉ số định lượng (độ trễ p95, thông lượng tải hoặc độ chính xác) cho dự án trọng tâm trong CV.',
-        ];
-      }
+      const cachedEntry = _cvScreeningCache.get(cacheDigest);
+      const cacheFresh = cachedEntry && Date.now() - cachedEntry.cachedAtMs < 30 * 60 * 1000;
 
-      const passedGate = matchPercent >= 55;
-      const cvScreeningResult = {
-        matchPercent,
-        matchScore: matchPercent,
-        passedGate,
-        matchedSkills,
-        layoutAndPresentationFeedback:
-          allCandidateSkills.length > 0
-            ? `Hồ sơ đã đồng bộ ${allCandidateSkills.length} nhóm kỹ năng chuyên môn (${matchedSkills.length} kỹ năng khớp trực tiếp JD).`
-            : 'Hồ sơ hiện chưa cập nhật danh sách kỹ năng/dự án; bạn nên bổ sung thông tin ở mục Hồ sơ năng lực để tăng điểm khớp JD.',
-        jdMatchEvaluation: `Hồ sơ đạt độ khớp ${matchPercent}% so với yêu cầu vị trí ${targetRole} (${targetLevel}).`,
-        missingKeywordsOrGaps,
+      let cvScreeningResult: {
+        matchPercent: number;
+        matchScore: number;
+        passedGate: boolean;
+        canProceedStretch?: boolean;
+        gateStatus?: string;
+        hasMinimumCvContent: boolean;
+        detectedCompanyName?: string;
+        detectedRoleTitle?: string;
+        detectedLevel?: string;
+        interviewerPersona?: {
+          name: string;
+          title: string;
+          gender: string;
+          domainFamily?: string;
+        };
+        sectionScores?: {
+          coreSkillsPct?: number;
+          projectRelevancePct?: number;
+          foundationsPct?: number;
+          skillsCoveragePct?: number;
+          projectImpactPct?: number;
+          credentialsPct?: number;
+        };
+        matchedSkills: string[];
+        layoutAndPresentationFeedback: string;
+        jdMatchEvaluation: string;
+        missingKeywordsOrGaps: string[];
       };
 
+      if (cacheFresh && cachedEntry) {
+        cvScreeningResult = cachedEntry.cvScreeningResult as typeof cvScreeningResult;
+      } else {
+        if (!checkAndRecordUncachedScreening(accountId)) {
+          res.status(429).json({
+            code: 'CV_SCREENING_RATE_LIMIT',
+            message:
+              'Bạn đã thực hiện rà soát CV-JD quá 10 lần liên tiếp trong 10 phút. Vui lòng chỉnh sửa CV hoàn chỉnh rồi thử lại sau ít phút.',
+          });
+          return;
+        }
+
+        const jdLower = jdRawText.toLowerCase();
+        let matchedSkills = allCandidateSkills.filter((sk) => {
+          const firstToken = sk.toLowerCase().split(/[\s/&]+/)[0] || '';
+          return firstToken.length >= 2 && jdLower.includes(firstToken);
+        });
+
+        const jdExpectedTechs = KNOWN_TECH_KEYWORDS.filter((kw) =>
+          jdLower.includes(kw.toLowerCase())
+        );
+        const candidateLowerJoin = allCandidateSkills.join(' ').toLowerCase();
+        let missingKeywordsOrGaps = jdExpectedTechs
+          .filter((kw) => !candidateLowerJoin.includes(kw.toLowerCase()))
+          .map((kw) => `Bổ sung minh chứng dự án thực tế cho kỹ năng yêu cầu trong JD: ${kw}`);
+
+        if (!hasMinimumCvContent) {
+          const emptyMsg =
+            'Hồ sơ CV hiện chưa có dữ liệu Kỹ năng hoặc Dự án thực tế. Vui lòng sang trang Hồ sơ & CV tải lên bản PDF CV hoàn chỉnh trước khi bắt đầu phỏng vấn.';
+          cvScreeningResult = {
+            matchPercent: 0,
+            matchScore: 0,
+            passedGate: false,
+            hasMinimumCvContent: false,
+            matchedSkills: [],
+            layoutAndPresentationFeedback: emptyMsg,
+            jdMatchEvaluation: emptyMsg,
+            missingKeywordsOrGaps:
+              missingKeywordsOrGaps.length > 0
+                ? missingKeywordsOrGaps
+                : ['Cần tải lên tệp PDF CV có mục Kỹ năng và Dự án cụ thể trước khi đối chiếu JD.'],
+          };
+        } else {
+          let matchPercent =
+            jdExpectedTechs.length > 0
+              ? Math.min(
+                  95,
+                  Math.max(
+                    18,
+                    Math.round(
+                      20 +
+                        ((jdExpectedTechs.length - missingKeywordsOrGaps.length) /
+                          jdExpectedTechs.length) *
+                          72
+                    )
+                  )
+                )
+              : matchedSkills.length > 0
+                ? Math.min(90, 48 + matchedSkills.length * 9)
+                : 26;
+
+          let layoutFeedback =
+            cvProjects.length > 0
+              ? `Hồ sơ có ${cvProjects.length} dự án và ${allCandidateSkills.length} nhóm kỹ năng đã đồng bộ.`
+              : 'CV chưa tách rõ mục Dự án / Kinh nghiệm kèm số liệu đo lường; nên bổ sung ở trang Hồ sơ & CV.';
+          let jdMatchEvaluation = `Hồ sơ đạt độ phù hợp ${matchPercent}% so với yêu cầu vị trí ${targetRole} (${targetLevel}).`;
+          let aiGateStatus: string | undefined;
+          let aiCanStretch: boolean | undefined;
+          let detectedCompanyName = (targetCompany || '').trim() || undefined;
+          let detectedRoleTitle = targetRole;
+          let detectedLevel: string | undefined = targetLevel;
+          let interviewerPersona:
+            | { name: string; title: string; gender: string; domainFamily?: string }
+            | undefined;
+          let sectionScores:
+            | {
+                coreSkillsPct?: number;
+                projectRelevancePct?: number;
+                foundationsPct?: number;
+                skillsCoveragePct?: number;
+                projectImpactPct?: number;
+                credentialsPct?: number;
+              }
+            | undefined;
+
+          try {
+            const aiResult = await aiServiceClient.screenCv(
+              {
+                cvData: { ...rawCv, skills: allCandidateSkills },
+                targetLevel,
+                targetRole,
+                targetCompany,
+                jdRawText,
+              },
+              req.correlationId
+            );
+            const aiScore = aiResult.matchScore ?? aiResult.match_score;
+            if (typeof aiScore === 'number') {
+              matchPercent = aiScore;
+            }
+            if (typeof aiResult.passedGate === 'boolean') {
+              aiCanStretch = aiResult.canProceedStretch ?? aiResult.passedGate;
+            }
+            if (aiResult.gateStatus) aiGateStatus = aiResult.gateStatus;
+            if (aiResult.detectedCompanyName) detectedCompanyName = aiResult.detectedCompanyName;
+            if (aiResult.detectedRoleTitle) detectedRoleTitle = aiResult.detectedRoleTitle;
+            if (aiResult.detectedLevel) detectedLevel = aiResult.detectedLevel;
+            if (aiResult.interviewerPersona) interviewerPersona = aiResult.interviewerPersona;
+            if (aiResult.sectionScores) sectionScores = aiResult.sectionScores;
+            if (Array.isArray(aiResult.matchedSkills) && aiResult.matchedSkills.length > 0) {
+              matchedSkills = aiResult.matchedSkills;
+            }
+            const aiMissing = aiResult.missingSkills ?? aiResult.missing_skills;
+            if (Array.isArray(aiMissing) && aiMissing.length > 0) {
+              missingKeywordsOrGaps = aiMissing;
+            }
+            if (aiResult.layoutAndPresentationFeedback) {
+              layoutFeedback = aiResult.layoutAndPresentationFeedback;
+            }
+            if (aiResult.jdMatchEvaluation || aiResult.feedback) {
+              jdMatchEvaluation = String(aiResult.jdMatchEvaluation || aiResult.feedback);
+            }
+          } catch {
+            // Deterministic JD vs CV + 3T Skill Mastery comparison already computed
+          }
+
+          if (missingKeywordsOrGaps.length === 0) {
+            missingKeywordsOrGaps = [
+              'Có thể bổ sung thêm số liệu kết quả thực tế (độ trễ, thông lượng hoặc tỷ lệ chính xác) cho dự án chính trong CV.',
+            ];
+          }
+
+          const passedGate =
+            hasMinimumCvContent &&
+            (aiCanStretch !== undefined ? aiCanStretch : matchPercent >= 45);
+          const gateStatus =
+            aiGateStatus ||
+            (!passedGate
+              ? 'DOMAIN_MISMATCH_BLOCKED'
+              : matchPercent >= 65
+                ? 'PASS'
+                : 'STRETCH_WARNING');
+
+          cvScreeningResult = {
+            matchPercent,
+            matchScore: matchPercent,
+            passedGate,
+            canProceedStretch: passedGate,
+            gateStatus,
+            hasMinimumCvContent,
+            detectedCompanyName,
+            detectedRoleTitle,
+            detectedLevel,
+            interviewerPersona,
+            sectionScores,
+            matchedSkills,
+            layoutAndPresentationFeedback: layoutFeedback,
+            jdMatchEvaluation,
+            missingKeywordsOrGaps,
+          };
+        }
+
+        _cvScreeningCache.set(cacheDigest, {
+          cachedAtMs: Date.now(),
+          cvScreeningResult,
+        });
+      }
+
+      const persistedRoleTitle = cvScreeningResult.detectedRoleTitle || targetRole;
       const [interview] = await db
         .insert(mockInterviews)
         .values({
           accountId,
           targetLevel,
-          targetRole,
+          targetRole: persistedRoleTitle,
           jdRawText,
           cvScreeningResult,
           transcriptLog: [],
@@ -1056,9 +1630,11 @@ profileRouter.post(
         status: 'CV_SCREENING',
         matchPercent: cvScreeningResult.matchPercent,
         passedGate: cvScreeningResult.passedGate,
+        hasMinimumCvContent: cvScreeningResult.hasMinimumCvContent,
+        cacheHit: Boolean(cacheFresh),
         creditDeducted: 0,
         availableCredits: profile?.interviewCredits ?? 0,
-        matchedSkills,
+        matchedSkills: cvScreeningResult.matchedSkills,
         layoutAndPresentationFeedback: cvScreeningResult.layoutAndPresentationFeedback,
         jdMatchEvaluation: cvScreeningResult.jdMatchEvaluation,
         missingKeywordsOrGaps: cvScreeningResult.missingKeywordsOrGaps,
@@ -1071,16 +1647,105 @@ profileRouter.post(
   }
 );
 
-/**
- * Route `POST /api/v1/interviews/:interviewId/start` — Bắt đầu Vòng 2 Phỏng vấn Giọng nói 1-1 cùng AI.
- *
- * - **Bảo mật & Kiểm soát lượt (Credit Gate):**
- *   + Bước 1: Kiểm tra quyền sở hữu phiên phỏng vấn (chống IDOR -> HTTP 403).
- *   + Bước 2: Kiểm tra `user_profiles.interview_credits > 0` (nếu bằng 0 trả HTTP 402 `NO_INTERVIEW_CREDITS` nhắc mua khóa học nhận +4 lượt).
- *   + Bước 3: Sinh bộ 3 câu hỏi thích ứng, chuyển trạng thái `IN_PROGRESS` và trả câu hỏi đầu tiên (CHƯA trừ credit ở bước này).
- * - **Liên kết luồng:** Frontend gọi từ `profileInterviewApi.startVoiceInterview()`. Đọc `user_profiles`; đọc/ghi `mock_interviews`.
- */
-// 5.4 POST /interviews/:interviewId/start (Strict Ownership + Credit Gate!)
+/** Route `POST /api/v1/interviews/tts` — Đọc câu hỏi phỏng vấn bằng giọng Neural `edge-tts` (`NamMinhNeural` / `HoaiMyNeural`). */
+const ttsRequestSchema = z.object({
+  text: z.string().min(2).max(1600),
+  personaGender: z.enum(['male', 'female']).optional(),
+  voiceId: z.string().optional(),
+});
+
+profileRouter.post(
+  '/interviews/tts',
+  requireAuth,
+  validate(ttsRequestSchema),
+  async (req, res, next) => {
+    try {
+      const ttsRes = await aiServiceClient.synthesizeInterviewTts(
+        {
+          text: req.body.text,
+          personaGender: req.body.personaGender ?? 'male',
+          voiceId: req.body.voiceId,
+        },
+        req.correlationId
+      );
+      res.json(ttsRes);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+/** Route `POST /api/v1/interviews/:interviewId/transcribe` — Gỡ băng câu trả lời thu âm của ứng viên qua `Faster-Whisper GPU` + từ điển CV/JD động. */
+const sttRequestSchema = z.object({
+  audioBase64: z.string().min(32),
+  mimeType: z.string().optional(),
+});
+
+profileRouter.post(
+  '/interviews/:interviewId/transcribe',
+  requireAuth,
+  validate(sttRequestSchema),
+  async (req, res, next) => {
+    try {
+      const accountId = req.user!.id;
+      const interviewId = Number(req.params.interviewId);
+
+      const [[interview], [profile]] = await Promise.all([
+        db.select().from(mockInterviews).where(eq(mockInterviews.id, interviewId)).limit(1),
+        db.select().from(userProfiles).where(eq(userProfiles.accountId, accountId)).limit(1),
+      ]);
+
+      if (!interview) {
+        res.status(404).json({ code: 'INTERVIEW_NOT_FOUND', message: 'Không tìm thấy phiên phỏng vấn' });
+        return;
+      }
+      if (Number(interview.accountId) !== Number(accountId)) {
+        res.status(403).json({
+          code: 'FORBIDDEN_INTERVIEW_OWNER',
+          message: 'Bạn không có quyền thao tác trên phiên phỏng vấn của người khác',
+        });
+        return;
+      }
+
+      const rawCv = (profile?.cvParsedData ?? {}) as Record<string, unknown>;
+      const cvSkills = Array.isArray(rawCv.skills)
+        ? (rawCv.skills as string[]).map((s) => String(s))
+        : [];
+      const cvProjects = Array.isArray(rawCv.projects)
+        ? (rawCv.projects as Array<Record<string, unknown>>)
+        : [];
+      const cvProjectHints = cvProjects
+        .map((p) => `${String(p.name || p.title || '')} ${String(p.techStack || '')}`.trim())
+        .filter(Boolean)
+        .join(', ');
+      const currentLog = Array.isArray(interview.transcriptLog)
+        ? (interview.transcriptLog as Array<Record<string, unknown>>)
+        : [];
+      const lastAiPrompt = String(currentLog[currentLog.length - 1]?.text || '');
+
+      const sttRes = await aiServiceClient.transcribeInterviewAudio(
+        {
+          audioBase64: req.body.audioBase64,
+          mimeType: req.body.mimeType || 'audio/webm',
+          contextHints: [
+            interview.targetRole,
+            interview.jdRawText.slice(0, 1200),
+            cvSkills.join(', '),
+            cvProjectHints,
+            lastAiPrompt,
+          ].filter(Boolean),
+        },
+        req.correlationId
+      );
+
+      res.json(sttRes);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// 5.4 POST /interviews/:interviewId/start (Strict Ownership + Credit Gate + 4-Turn Tech-Lead Plan!)
 profileRouter.post('/interviews/:interviewId/start', requireAuth, async (req, res, next) => {
   try {
     const accountId = req.user!.id;
@@ -1127,7 +1792,24 @@ profileRouter.post('/interviews/:interviewId/start', requireAuth, async (req, re
       return;
     }
 
+    const screeningObj = (interview.cvScreeningResult ?? {}) as Record<string, unknown>;
+    if (screeningObj.hasMinimumCvContent === false) {
+      res.status(400).json({
+        success: false,
+        status: 400,
+        code: 'CV_REQUIRED_BEFORE_INTERVIEW',
+        message:
+          'Hồ sơ CV chưa có thông tin Kỹ năng/Dự án. Vui lòng cập nhật CV trước khi bước vào Vòng 2.',
+      });
+      return;
+    }
+
     const rawCv = (profile.cvParsedData ?? {}) as Record<string, unknown>;
+    const cvFullName =
+      typeof rawCv.fullName === 'string' && rawCv.fullName.trim()
+        ? rawCv.fullName.trim()
+        : '';
+    const effectiveCandidateName = cvFullName || profile.fullName || 'bạn';
     const projects = Array.isArray(rawCv.projects)
       ? (rawCv.projects as Array<Record<string, unknown>>)
       : [];
@@ -1135,19 +1817,113 @@ profileRouter.post('/interviews/:interviewId/start', requireAuth, async (req, re
       ? String(projects[0].name || projects[0].title || '')
       : undefined;
 
-    const questionBank = buildRoleAdaptiveInterviewQuestions({
-      candidateName: profile.fullName || 'bạn',
+    // Thu thập các câu hỏi đã đặt ở những phiên luyện tập gần đây để AI không lặp lại câu hỏi cũ
+    const recentSessions = await db
+      .select({ id: mockInterviews.id, transcriptLog: mockInterviews.transcriptLog })
+      .from(mockInterviews)
+      .where(eq(mockInterviews.accountId, accountId))
+      .orderBy(desc(mockInterviews.createdAt))
+      .limit(6);
+
+    const previousQuestions: string[] = [];
+    for (const sess of recentSessions) {
+      if (Number(sess.id) === interviewId) continue;
+      const logArr = Array.isArray(sess.transcriptLog)
+        ? (sess.transcriptLog as Array<Record<string, unknown>>)
+        : [];
+      for (const item of logArr) {
+        if (item.speaker === 'SENIOR_AI' && typeof item.text === 'string' && item.text.trim()) {
+          previousQuestions.push(item.text.trim());
+        }
+      }
+      if (previousQuestions.length >= 14) break;
+    }
+
+    let questionBank: PlannedInterviewQuestion[] = buildRoleAdaptiveInterviewQuestions({
+      candidateName: effectiveCandidateName,
       targetRole: interview.targetRole,
       targetLevel: interview.targetLevel,
       jdRawText: interview.jdRawText,
       projectTitle: firstProjTitle,
     });
 
+    let companyName =
+      typeof screeningObj.detectedCompanyName === 'string' && screeningObj.detectedCompanyName.trim()
+        ? screeningObj.detectedCompanyName.trim()
+        : 'Doanh nghiệp tuyển dụng';
+    let roleTitle =
+      typeof screeningObj.detectedRoleTitle === 'string' && screeningObj.detectedRoleTitle.trim()
+        ? screeningObj.detectedRoleTitle.trim()
+        : interview.targetRole;
+    const savedPersona = (screeningObj.interviewerPersona ?? {}) as Record<string, unknown>;
+    let interviewerName =
+      typeof savedPersona.name === 'string' && savedPersona.name.trim()
+        ? savedPersona.name.trim()
+        : 'Anh Lê Minh Khoa';
+    let interviewerTitle =
+      typeof savedPersona.title === 'string' && savedPersona.title.trim()
+        ? savedPersona.title.trim()
+        : `Tech Lead · ${roleTitle}`;
+    let interviewerGender =
+      typeof savedPersona.gender === 'string' && savedPersona.gender.toLowerCase() === 'female'
+        ? 'female'
+        : 'male';
+
+    try {
+      const planned = await aiServiceClient.planInterviewSession(
+        {
+          candidateName: effectiveCandidateName,
+          cvData: rawCv,
+          targetLevel: interview.targetLevel,
+          targetRole: roleTitle,
+          targetCompany: companyName,
+          jdRawText: interview.jdRawText,
+          previousQuestions: previousQuestions.slice(0, 14),
+          sessionSeed: `${interviewId}-${Date.now()}`,
+        },
+        req.correlationId
+      );
+      if (planned.companyName) companyName = planned.companyName;
+      if (planned.roleTitle) roleTitle = planned.roleTitle;
+      if (planned.interviewerPersona?.name) interviewerName = planned.interviewerPersona.name;
+      if (planned.interviewerPersona?.title) interviewerTitle = planned.interviewerPersona.title;
+      if (planned.interviewerPersona?.gender) {
+        interviewerGender =
+          planned.interviewerPersona.gender.toLowerCase() === 'female' ? 'female' : 'male';
+      }
+      if (Array.isArray(planned.plannedQuestions) && planned.plannedQuestions.length >= 4) {
+        questionBank = planned.plannedQuestions.slice(0, 6).map((q, idx) => ({
+          turnIndex: idx,
+          stageTag: (q.stageTag || 'Trao đổi chuyên môn').replace(
+            /^(?:lượt|câu|chặng)\s*\d+(?:\/\d+)?\s*[·:\-–]?\s*/i,
+            ''
+          ),
+          focusSkill: q.focusSkill || 'Chuyên môn kỹ thuật',
+          text: q.questionText,
+          questionText: q.questionText,
+          expectedMechanisms: Array.isArray(q.expectedMechanisms) ? q.expectedMechanisms : [],
+        }));
+      }
+    } catch {
+      // Fallback to deterministic role-adaptive questions
+    }
+
     const firstQ = questionBank[0]!;
+    const cleanFirstStage = firstQ.stageTag.replace(
+      /^(?:lượt|câu|chặng)\s*\d+(?:\/\d+)?\s*[·:\-–]?\s*/i,
+      ''
+    );
     const firstQuestionEntry = {
       speaker: 'SENIOR_AI',
-      speakerLabel: 'Hội đồng Phỏng vấn Kỹ thuật AI',
-      stageTag: firstQ.stageTag,
+      speakerLabel: `${interviewerName} · ${interviewerTitle}`,
+      interviewerName,
+      interviewerTitle,
+      interviewerGender,
+      companyName,
+      roleTitle,
+      topicCursor: 0,
+      probedOnce: false,
+      stageTag: cleanFirstStage,
       text: firstQ.text,
       plannedQuestions: questionBank,
       createdAt: new Date().toISOString(),
@@ -1157,6 +1933,7 @@ profileRouter.post('/interviews/:interviewId/start', requireAuth, async (req, re
       .update(mockInterviews)
       .set({
         status: 'IN_PROGRESS',
+        targetRole: roleTitle,
         transcriptLog: [firstQuestionEntry],
       })
       .where(eq(mockInterviews.id, interviewId))
@@ -1169,25 +1946,25 @@ profileRouter.post('/interviews/:interviewId/start', requireAuth, async (req, re
       startedAt: new Date().toISOString(),
       turnIndex: 0,
       totalTurns: questionBank.length,
-      stageTag: firstQ.stageTag,
+      stageTag: cleanFirstStage,
       questionText: firstQ.text,
       plannedQuestions: questionBank,
-      interviewerName: 'Hội đồng Phỏng vấn Kỹ thuật AI',
-      interviewerTitle: `Chuyên gia Phỏng vấn ${interview.targetRole} — 3T Academy`,
+      companyName,
+      roleTitle,
+      interviewerName,
+      interviewerTitle,
+      interviewerGender,
     });
   } catch (err) {
     next(err);
   }
 });
 
-/**
- * Route `POST /api/v1/interviews/:interviewId/turn` — Ghi nhận câu trả lời của một lượt phỏng vấn, chấm điểm tức thì và trả câu hỏi tiếp theo.
- * - **Liên kết luồng:** Frontend gọi từ `profileInterviewApi.sendVoiceTurn()`. Đọc `user_profiles`; cập nhật `mock_interviews.transcript_log`.
- */
 // 5.5 POST /interviews/:interviewId/turn
 const turnSchema = z
   .object({
     turnIndex: z.number().int().min(0).optional(),
+    turnAction: z.enum(['ANSWER', 'ASK_CLARIFICATION', 'SKIP_QUESTION']).optional(),
     questionPrompt: z.string().optional(),
     answerTranscript: z.string().optional(),
     transcript: z.string().optional(),
@@ -1195,6 +1972,8 @@ const turnSchema = z
   })
   .refine(
     (d) =>
+      d.turnAction === 'ASK_CLARIFICATION' ||
+      d.turnAction === 'SKIP_QUESTION' ||
       Boolean(
         (d.answerTranscript && d.answerTranscript.trim().length > 0) ||
           (d.transcript && d.transcript.trim().length > 0)
@@ -1210,10 +1989,15 @@ profileRouter.post(
     try {
       const accountId = req.user!.id;
       const interviewId = Number(req.params.interviewId);
-      const { turnIndex: reqTurnIdx, questionPrompt, durationSec } = req.body;
-      const answerTranscript = String(
+      const { turnIndex: reqTurnIdx, turnAction = 'ANSWER', questionPrompt, durationSec } = req.body;
+      const rawTranscript = String(
         req.body.answerTranscript || req.body.transcript || ''
       ).trim();
+      const answerTranscript =
+        rawTranscript ||
+        (turnAction === 'ASK_CLARIFICATION'
+          ? 'Dạ anh/chị có thể giải thích rõ hơn ý câu hỏi này giúp em một chút được không ạ?'
+          : 'Phần kiến thức này hiện tại em chưa từng làm thực tế nên em xin phép chuyển sang câu hỏi tiếp theo ạ.');
 
       const [[interview], [profile]] = await Promise.all([
         db.select().from(mockInterviews).where(eq(mockInterviews.id, interviewId)).limit(1),
@@ -1240,34 +2024,73 @@ profileRouter.post(
         return;
       }
 
+      const rawCv = (profile?.cvParsedData ?? {}) as Record<string, unknown>;
+      const cvSkills = Array.isArray(rawCv.skills)
+        ? (rawCv.skills as string[]).map((s) => String(s))
+        : [];
+
       const currentLog = Array.isArray(interview.transcriptLog)
         ? (interview.transcriptLog as Array<Record<string, unknown>>)
         : [];
-      const studentTurnsCount = currentLog.filter((entry) => entry.speaker === 'STUDENT').length;
-      const currentTurnIdx = reqTurnIdx ?? studentTurnsCount;
+      const scoredTurnsCount = currentLog.filter(
+        (entry) => entry.speaker === 'STUDENT' && !entry.excludeFromScoring
+      ).length;
 
-      const questionBank = buildRoleAdaptiveInterviewQuestions({
-        candidateName: profile?.fullName || 'bạn',
-        targetRole: interview.targetRole,
-        targetLevel: interview.targetLevel,
-        jdRawText: interview.jdRawText,
-      });
+      const rootMeta = currentLog[0] ?? {};
+      const storedPlanRaw = rootMeta.plannedQuestions;
+      const questionBank: PlannedInterviewQuestion[] =
+        Array.isArray(storedPlanRaw) && storedPlanRaw.length >= 3
+          ? (storedPlanRaw as PlannedInterviewQuestion[])
+          : buildRoleAdaptiveInterviewQuestions({
+              candidateName: profile?.fullName || 'bạn',
+              targetRole: interview.targetRole,
+              targetLevel: interview.targetLevel,
+              jdRawText: interview.jdRawText,
+            });
 
+      const lastAiEntry = [...currentLog].reverse().find((e) => e.speaker === 'SENIOR_AI');
+      const currentTopicCursor =
+        typeof lastAiEntry?.topicCursor === 'number'
+          ? lastAiEntry.topicCursor
+          : Math.min(reqTurnIdx ?? scoredTurnsCount, questionBank.length - 1);
+      const alreadyProbedCurrentTopic = Boolean(lastAiEntry?.probedOnce);
+      const interviewerGender =
+        typeof rootMeta.interviewerGender === 'string' ? rootMeta.interviewerGender : 'male';
+      const interviewerSpeakerLabel =
+        typeof rootMeta.speakerLabel === 'string'
+          ? rootMeta.speakerLabel
+          : 'Người phỏng vấn chuyên môn';
+
+      const activePlannedQ = questionBank[currentTopicCursor];
       const currentQuestionText =
         questionPrompt ||
-        questionBank[currentTurnIdx]?.text ||
-        String(currentLog[currentLog.length - 1]?.text || '');
+        String(lastAiEntry?.text || '') ||
+        activePlannedQ?.text ||
+        activePlannedQ?.questionText ||
+        '';
 
-      // Bước 1: Tính điểm & nhận xét dự phòng cục bộ trước để luôn có kết quả tức thì
+      const effectiveDurationSec =
+        typeof durationSec === 'number' && durationSec > 0 ? Math.round(durationSec * 10) / 10 : 25;
+
       const localEval = evaluateCandidateAnswerQuality(
         answerTranscript,
         interview.jdRawText,
-        currentQuestionText
+        currentQuestionText,
+        cvSkills,
+        activePlannedQ?.focusSkill || ''
       );
 
-      // Bước 2: Ưu tiên gọi Python AI Service (`POST /api/v1/ai/mock-interviews/evaluate-answer`)
-      // để chấm Rubric định lượng 3 tiêu chí (Technical 50% + STAR 30% + WPM Fluency 20%)
-      let turnEval = localEval;
+      let turnScore = localEval.score;
+      let turnFeedback = localEval.feedback;
+      let answerCategory = localEval.answerCategory;
+      let cvClaimMismatch = localEval.cvClaimMismatch;
+      let nextAction = 'NEXT_TOPIC';
+      let nextStageFromAi = '';
+      let idealAnswerGuide =
+        activePlannedQ?.expectedMechanisms && activePlannedQ.expectedMechanisms.length > 0
+          ? `Các ý kỹ thuật trọng tâm nên nêu: ${activePlannedQ.expectedMechanisms.join(', ')}.`
+          : 'Cần trình bày rõ luồng dữ liệu, cơ chế xử lý lỗi và kết quả đo kiểm thực tế.';
+      let adaptiveNextQuestionOverride = '';
       let rubricDetail:
         | {
             technicalScore: number;
@@ -1282,7 +2105,18 @@ profileRouter.post(
           {
             question: currentQuestionText,
             transcriptAnswer: answerTranscript,
-            durationSeconds: durationSec ?? 45,
+            durationSeconds: effectiveDurationSec,
+            expectedKeywords: activePlannedQ?.expectedMechanisms ?? [],
+            focusSkill: activePlannedQ?.focusSkill,
+            cvSkills,
+            turnIndex: currentTopicCursor,
+            totalExchangesSoFar: scoredTurnsCount,
+            turnAction,
+            personaGender: interviewerGender,
+            plannedQuestions: questionBank as unknown as Array<Record<string, unknown>>,
+            targetRole: interview.targetRole,
+            targetLevel: interview.targetLevel,
+            jdRawText: interview.jdRawText,
           },
           req.correlationId
         );
@@ -1293,39 +2127,138 @@ profileRouter.post(
             fluencyScore: aiTurn.fluencyScore,
             speechMetrics: aiTurn.speechMetrics,
           };
-          turnEval = {
-            ...localEval,
-            score: Math.round(aiTurn.overallScore),
-            feedback: `${localEval.feedback} [Rubric AI: Chuyên môn ${aiTurn.technicalScore}/100 · STAR ${aiTurn.starStructureScore}/100 · Lưu loát ${aiTurn.fluencyScore}/100 (${aiTurn.speechMetrics.wordsPerMinute} từ/phút)]`,
-          };
+          turnScore = Math.round(aiTurn.overallScore);
+          turnFeedback = aiTurn.feedback || localEval.feedback;
+          if (aiTurn.answerCategory) answerCategory = aiTurn.answerCategory;
+          if (aiTurn.nextAction) nextAction = aiTurn.nextAction;
+          if (aiTurn.nextStageTag) nextStageFromAi = aiTurn.nextStageTag;
+          if (typeof aiTurn.cvClaimMismatch === 'boolean') cvClaimMismatch = aiTurn.cvClaimMismatch;
+          if (aiTurn.idealAnswerGuide) idealAnswerGuide = aiTurn.idealAnswerGuide;
+          if (aiTurn.nextQuestionText && aiTurn.nextQuestionText.trim()) {
+            adaptiveNextQuestionOverride = aiTurn.nextQuestionText.trim();
+          }
         }
       } catch {
-        // AI Service tạm ngắt -> giữ nguyên kết quả chấm cục bộ `localEval`
+        // AI Service tạm ngắt -> giữ kết quả chấm thực chất cục bộ `localEval`
+        if (turnAction === 'ASK_CLARIFICATION') {
+          nextAction = 'CLARIFY_SAME_TURN';
+          adaptiveNextQuestionOverride = `Để mình nói rõ hơn ý chính nhé: ${currentQuestionText} Bạn cứ liên hệ từ dự án hoặc cách bạn từng triển khai là được.`;
+        }
       }
 
-      const nextQ = questionBank[currentTurnIdx + 1] || null;
-      const isCompleted = currentTurnIdx + 1 >= questionBank.length || !nextQ;
+      // Nhánh 1: Ứng viên nhờ giải thích rõ hơn câu hỏi -> giữ nguyên chủ đề hiện tại, không tính điểm lượt này
+      if (nextAction === 'CLARIFY_SAME_TURN' || turnAction === 'ASK_CLARIFICATION') {
+        const clarifiedText =
+          adaptiveNextQuestionOverride ||
+          `Ý của câu hỏi này là: ${currentQuestionText} Bạn cứ chia sẻ theo hướng tiếp cận thực tế của bạn nhé.`;
+        const updatedClarifyLog = [
+          ...currentLog,
+          {
+            speaker: 'STUDENT',
+            speakerLabel: profile?.fullName || 'Ứng viên',
+            stageTag: 'Nhờ giải thích rõ hơn câu hỏi',
+            questionPrompt: currentQuestionText,
+            text: answerTranscript,
+            excludeFromScoring: true,
+            createdAt: new Date().toISOString(),
+          },
+          {
+            speaker: 'SENIOR_AI',
+            speakerLabel: interviewerSpeakerLabel,
+            topicCursor: currentTopicCursor,
+            probedOnce: alreadyProbedCurrentTopic,
+            stageTag: activePlannedQ?.stageTag || 'Giải thích câu hỏi',
+            text: clarifiedText,
+            createdAt: new Date().toISOString(),
+          },
+        ];
+
+        await db
+          .update(mockInterviews)
+          .set({ transcriptLog: updatedClarifyLog })
+          .where(eq(mockInterviews.id, interviewId));
+
+        res.json({
+          interviewId: String(interviewId),
+          recordedTranscript: answerTranscript,
+          acknowledged: true,
+          isClarification: true,
+          turnCount: scoredTurnsCount,
+          turnIndex: currentTopicCursor,
+          answerCategory: 'CLARIFICATION_REQUESTED',
+          nextStageTag: activePlannedQ?.stageTag || 'Trao đổi chuyên môn',
+          nextQuestionText: clarifiedText,
+          isCompleted: false,
+        });
+        return;
+      }
+
+      // Nhánh 2: Quyết định hỏi đào sâu ngay trên chủ đề hiện tại hay chuyển sang chủ đề kế tiếp (trần an toàn <= 7 lượt chấm)
+      const maxScoredExchanges = 7;
+      const reachedExchangeCap = scoredTurnsCount + 1 >= maxScoredExchanges;
+      const shouldFollowUpSameTopic =
+        !reachedExchangeCap &&
+        !alreadyProbedCurrentTopic &&
+        nextAction === 'FOLLOW_UP' &&
+        Boolean(adaptiveNextQuestionOverride) &&
+        !answerCategory.startsWith('HONEST_UNFAMILIAR');
+
+      let nextTopicCursor = currentTopicCursor;
+      let nextProbedFlag = false;
+      let resolvedNextQuestionText: string | null = null;
+      let resolvedNextStageTag: string | null = null;
+      let isCompleted = false;
+
+      if (shouldFollowUpSameTopic) {
+        nextTopicCursor = currentTopicCursor;
+        nextProbedFlag = true;
+        resolvedNextQuestionText = adaptiveNextQuestionOverride;
+        resolvedNextStageTag = nextStageFromAi || 'Đào sâu chi tiết vừa trao đổi';
+      } else {
+        nextTopicCursor = currentTopicCursor + 1;
+        const nextPlanItem = questionBank[nextTopicCursor] || null;
+        if (reachedExchangeCap || !nextPlanItem || nextAction === 'WRAP_UP') {
+          isCompleted = true;
+        } else {
+          resolvedNextQuestionText =
+            adaptiveNextQuestionOverride &&
+            (currentTopicCursor === 0 || answerCategory.startsWith('HONEST_UNFAMILIAR'))
+              ? adaptiveNextQuestionOverride
+              : nextPlanItem.text || nextPlanItem.questionText;
+          resolvedNextStageTag = (nextPlanItem.stageTag || 'Trao đổi chuyên môn').replace(
+            /^(?:lượt|câu|chặng)\s*\d+(?:\/\d+)?\s*[·:\-–]?\s*/i,
+            ''
+          );
+        }
+      }
 
       const updatedLog = [
         ...currentLog,
         {
           speaker: 'STUDENT',
           speakerLabel: profile?.fullName || 'Ứng viên',
-          stageTag: `Trả lời câu ${currentTurnIdx + 1}/${questionBank.length}`,
+          stageTag: activePlannedQ?.stageTag || 'Câu trả lời của ứng viên',
           questionPrompt: currentQuestionText,
+          focusSkill: activePlannedQ?.focusSkill || '',
           text: answerTranscript,
-          score: turnEval.score,
-          feedback: turnEval.feedback,
-          durationSec: durationSec ?? 45,
+          score: turnScore,
+          answerCategory,
+          cvClaimMismatch,
+          feedback: turnFeedback,
+          idealAnswerGuide,
+          durationSec: effectiveDurationSec,
+          aiRubric: rubricDetail,
           createdAt: new Date().toISOString(),
         },
-        ...(nextQ
+        ...(!isCompleted && resolvedNextQuestionText
           ? [
               {
                 speaker: 'SENIOR_AI',
-                speakerLabel: 'Hội đồng Phỏng vấn Kỹ thuật AI',
-                stageTag: nextQ.stageTag,
-                text: nextQ.text,
+                speakerLabel: interviewerSpeakerLabel,
+                topicCursor: nextTopicCursor,
+                probedOnce: nextProbedFlag,
+                stageTag: resolvedNextStageTag || 'Trao đổi chuyên môn',
+                text: resolvedNextQuestionText,
                 createdAt: new Date().toISOString(),
               },
             ]
@@ -1341,16 +2274,16 @@ profileRouter.post(
         interviewId: String(interviewId),
         recordedTranscript: answerTranscript,
         acknowledged: true,
-        turnCount: currentTurnIdx + 1,
-        turnIndex: currentTurnIdx + 1,
-        turnScore: turnEval.score,
-        turnEvaluation: turnEval.feedback,
-        evaluationNote: turnEval.feedback,
-        betterAnswerTip: turnEval.hasMetrics
-          ? 'Bạn đã dẫn chứng số liệu rất tốt; hãy tiếp tục liên hệ trực tiếp với kinh nghiệm vận hành của mình ở câu tiếp theo.'
-          : 'Hãy nêu thêm thông số cụ thể (ví dụ độ trễ ms, số lượng bản ghi hoặc cấu hình thực tế) để tăng sức thuyết phục.',
-        nextStageTag: nextQ?.stageTag ?? null,
-        nextQuestionText: nextQ?.text ?? null,
+        turnCount: scoredTurnsCount + 1,
+        turnIndex: nextTopicCursor,
+        totalTurns: questionBank.length,
+        answerCategory,
+        cvClaimMismatch,
+        turnScore,
+        turnEvaluation: turnFeedback,
+        evaluationNote: turnFeedback,
+        nextStageTag: resolvedNextStageTag,
+        nextQuestionText: resolvedNextQuestionText,
         isCompleted,
         ...(rubricDetail ? { aiRubric: rubricDetail } : {}),
       });
@@ -1360,16 +2293,6 @@ profileRouter.post(
   }
 );
 
-/**
- * Route `POST /api/v1/interviews/:interviewId/complete` — Chốt báo cáo đánh giá tổng thể và **trừ đúng 1 lượt phỏng vấn AI** trong Transaction ACID.
- *
- * - **Quy trình từng bước:**
- *   + Bước 1: Kiểm tra chủ sở hữu & tính **Idempotency** (nếu phiên đã `COMPLETED`, trả lại báo cáo cũ với `creditDeducted: 0`).
- *   + Bước 2: Chấm lại toàn bộ lượt trả lời của ứng viên (`overallScore`, `projectDepthScore`, `technicalAccuracy`, `communicationScore`).
- *   + Bước 3: Gọi `generateGeminiText()` (`ragAi.service.ts`) sinh 2 câu nhận xét khách quan (fallback sang mảng `strengths`/`improvements` cục bộ).
- *   + Bước 4: Mở **Transaction ACID**: giảm `interview_credits = GREATEST(0, interview_credits - 1)` và cập nhật `mock_interviews.status = 'COMPLETED'`.
- * - **Liên kết luồng:** Frontend gọi từ `profileInterviewApi.completeInterview()`. Ghi DB: `user_profiles`, `mock_interviews`.
- */
 // 5.6 POST /interviews/:interviewId/complete (Deducts 1 credit ONLY once upon completion!)
 profileRouter.post('/interviews/:interviewId/complete', requireAuth, async (req, res, next) => {
   try {
@@ -1398,7 +2321,6 @@ profileRouter.post('/interviews/:interviewId/complete', requireAuth, async (req,
       return;
     }
 
-    // Idempotency: if already COMPLETED, return existing report without deducting another credit!
     if (existingInterview.status === 'COMPLETED' && existingInterview.evaluationReport) {
       const [prof] = await db
         .select({ interviewCredits: userProfiles.interviewCredits })
@@ -1419,7 +2341,21 @@ profileRouter.post('/interviews/:interviewId/complete', requireAuth, async (req,
     const turns = Array.isArray(existingInterview.transcriptLog)
       ? (existingInterview.transcriptLog as Array<Record<string, unknown>>)
       : [];
-    const studentTurns = turns.filter((t) => t.speaker === 'STUDENT');
+    const studentTurns = turns.filter((t) => t.speaker === 'STUDENT' && !t.excludeFromScoring);
+    if (studentTurns.length === 0) {
+      res.status(400).json({
+        success: false,
+        status: 400,
+        code: 'NO_ANSWERS_SUBMITTED',
+        message:
+          'Bạn chưa gửi câu trả lời nào trong buổi phỏng vấn này. Hãy trả lời ít nhất 1 câu hỏi để nhận đánh giá chi tiết, hoặc bấm "Rời phòng (Không mất lượt)" để hủy nháp.',
+      });
+      return;
+    }
+
+    const plannedCount = Array.isArray(turns[0]?.plannedQuestions)
+      ? (turns[0]!.plannedQuestions as unknown[]).length
+      : 4;
 
     const turnReviews = studentTurns.map((t, idx) => {
       const qPrompt = String(t.questionPrompt || `Câu hỏi chuyên môn ${idx + 1}`);
@@ -1431,50 +2367,107 @@ profileRouter.post('/interviews/:interviewId/complete', requireAuth, async (req,
       );
       const score = typeof t.score === 'number' ? t.score : evalRes.score;
       const feedback = typeof t.feedback === 'string' ? t.feedback : evalRes.feedback;
+      const rubric = (t.aiRubric ?? {}) as Record<string, unknown>;
       return {
         turnNumber: idx + 1,
+        stageTag: String(t.stageTag || `Câu hỏi ${idx + 1}`),
+        focusSkill: String(t.focusSkill || ''),
         question: qPrompt,
         candidateAnswer: ansText,
         score,
+        technicalScore:
+          typeof rubric.technicalScore === 'number' ? Math.round(rubric.technicalScore) : score,
+        fluencyScore:
+          typeof rubric.fluencyScore === 'number' ? Math.round(rubric.fluencyScore) : 82,
+        answerCategory: String(t.answerCategory || evalRes.answerCategory),
+        cvClaimMismatch: Boolean(t.cvClaimMismatch),
+        durationSec: typeof t.durationSec === 'number' ? t.durationSec : 30,
         feedback,
+        idealAnswerGuide:
+          typeof t.idealAnswerGuide === 'string' ? t.idealAnswerGuide : undefined,
       };
     });
 
-    const avgTurnScore =
-      turnReviews.length > 0
-        ? Math.round(
-            turnReviews.reduce((acc, r) => acc + r.score, 0) / turnReviews.length
-          )
-        : 45;
+    const avgTurnScore = Math.round(
+      turnReviews.reduce((acc, r) => acc + r.score, 0) / turnReviews.length
+    );
 
-    const completionFactor = Math.min(1, turnReviews.length / 3);
+    const targetMinTurns = Math.max(3, Math.min(4, plannedCount));
+    const completionFactor = Math.min(1, turnReviews.length / targetMinTurns);
     const overallScore = Math.max(
-      35,
-      Math.min(96, Math.round(avgTurnScore * (0.75 + 0.25 * completionFactor)))
+      18,
+      Math.min(96, Math.round(avgTurnScore * (0.88 + 0.12 * completionFactor)))
     );
-    const technicalAccuracy = avgTurnScore;
-    const projectDepthScore = turnReviews[0]?.score ?? overallScore;
-    const communicationScore = Math.min(
-      96,
-      Math.max(40, overallScore + (turnReviews.length >= 3 ? 2 : -5))
+    const technicalAccuracy = Math.round(
+      turnReviews.reduce((acc, r) => acc + r.technicalScore, 0) / turnReviews.length
     );
+    const cvDefenseTurns = turnReviews.slice(0, 2);
+    const projectDepthScore = Math.round(
+      cvDefenseTurns.reduce((acc, r) => acc + r.score, 0) / cvDefenseTurns.length
+    );
+    const communicationScore = Math.round(
+      turnReviews.reduce((acc, r) => acc + r.fluencyScore, 0) / turnReviews.length
+    );
+
+    const cvMismatchTurns = turnReviews.filter((r) => r.cvClaimMismatch);
+    const honestTurns = turnReviews.filter((r) => r.answerCategory === 'HONEST_UNFAMILIAR');
 
     let aiSummaryFeedback = '';
     try {
       const geminiSummary = await generateGeminiText({
         systemInstruction:
-          'Bạn là Chuyên gia Tuyển dụng Kỹ thuật. Viết 2 câu nhận xét ngắn gọn, khách quan bằng tiếng Việt dựa trên câu trả lời thực tế của ứng viên.',
+          'Bạn là Tech Lead Tuyển dụng Kỹ thuật. Viết đúng 2 câu nhận xét thẳng thắn, công tâm bằng tiếng Việt dựa trên thực chất kỹ thuật của ứng viên (không khen xã giao).',
         prompt:
           `Vị trí: ${existingInterview.targetRole} (${existingInterview.targetLevel})\n` +
           turnReviews
-            .map((r) => `Câu ${r.turnNumber}: ${r.question}\nTrả lời: ${r.candidateAnswer}`)
+            .map(
+              (r) =>
+                `Câu ${r.turnNumber} (${r.answerCategory}, ${r.score}/100): ${r.question}\nỨng viên trả lời: ${r.candidateAnswer}`
+            )
             .join('\n\n'),
-        temperature: 0.2,
-        timeoutMs: 4000,
+        temperature: 0.15,
+        timeoutMs: 5000,
       });
       if (geminiSummary) aiSummaryFeedback = geminiSummary;
     } catch {
       // Fallback to deterministic strengths & improvements
+    }
+
+    const strengths: string[] = [];
+    if (overallScore >= 72) {
+      strengths.push(
+        `Nắm vững kiến thức kỹ thuật trọng tâm của vị trí ${existingInterview.targetRole} qua ${turnReviews.length} câu trao đổi chuyên môn.`
+      );
+    }
+    if (projectDepthScore >= 72) {
+      strengths.push('Trình bày rõ kiến trúc và luồng xử lý thực tế của các dự án nêu trong CV.');
+    }
+    if (honestTurns.length > 0) {
+      strengths.push(
+        `Thái độ trung thực kỹ thuật tốt ở ${honestTurns.length} nội dung chưa từng làm thực tế (không đoán mò vòng vo).`
+      );
+    }
+    if (strengths.length === 0) {
+      strengths.push(
+        `Đã hoàn thành buổi phỏng vấn thực hành cho vị trí ${existingInterview.targetRole}.`
+      );
+    }
+
+    const improvements: string[] = [];
+    if (cvMismatchTurns.length > 0) {
+      improvements.push(
+        `Cảnh báo nhất quán hồ sơ: Có ${cvMismatchTurns.length} nội dung ứng viên nói chưa nắm rõ nhưng lại đang liệt kê trong CV — cần gỡ hoặc ôn kỹ lại trước khi đi phỏng vấn thật.`
+      );
+    }
+    if (turnReviews.some((r) => r.answerCategory === 'OFF_TOPIC_OR_EVASIVE')) {
+      improvements.push(
+        'Tránh trả lời chung chung bằng từ khóa sáo rỗng; hãy đi thẳng vào cơ chế khóa, chỉ mục, giao thức hoặc cấu trúc dữ liệu cụ thể.'
+      );
+    }
+    if (overallScore < 85) {
+      improvements.push(
+        'Bổ sung thông số định lượng thực tế (độ trễ P95, thông lượng RPS, kịch bản chịu lỗi biên) khi bảo vệ đồ án.'
+      );
     }
 
     const evaluationReport = {
@@ -1483,29 +2476,17 @@ profileRouter.post('/interviews/:interviewId/complete', requireAuth, async (req,
       communicationScore,
       technicalAccuracy,
       verdict:
-        overallScore >= 80
+        overallScore >= 78 && cvMismatchTurns.length === 0
           ? 'STRONG_FIT'
-          : overallScore >= 65
+          : overallScore >= 62
             ? 'POTENTIAL_FIT'
             : 'NEEDS_PRACTICE',
       summaryFeedback: aiSummaryFeedback || undefined,
+      cvClaimMismatchCount: cvMismatchTurns.length,
+      honestAdmissionCount: honestTurns.length,
       turnReviews,
-      strengths:
-        overallScore >= 75
-          ? [
-              `Hoàn thành ${turnReviews.length} lượt phỏng vấn chuyên môn sát với vị trí ${existingInterview.targetRole}.`,
-              'Nắm được luồng thiết kế hệ thống và các từ khóa kỹ thuật trọng tâm của JD.',
-            ]
-          : [
-              `Đã tham gia trả lời ${turnReviews.length} câu hỏi phỏng vấn cho vị trí ${existingInterview.targetRole}.`,
-            ],
-      improvements:
-        overallScore >= 85
-          ? ['Tiếp tục bổ sung thêm các tình huống xử lý sự cố quy mô lớn và tối ưu chi phí vận hành.']
-          : [
-              'Trình bày câu trả lời theo cấu trúc STAR (Bối cảnh -> Giải pháp kỹ thuật -> Chỉ số đo lường cụ thể).',
-              'Ôn tập kỹ hơn các học phần chuyên sâu liên quan trực tiếp tới từ khóa còn thiếu trong JD.',
-            ],
+      strengths,
+      improvements,
     };
 
     const now = new Date();

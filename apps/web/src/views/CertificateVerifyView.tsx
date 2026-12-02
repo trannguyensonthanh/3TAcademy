@@ -161,7 +161,7 @@ export const CertificateVerifyView: React.FC<CertificateVerifyViewProps> = ({ in
                 </div>
               </div>
               <span className="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-mono font-bold">
-                VALID SIGNATURE
+                CHỮ KÝ SỐ HỢP LỆ
               </span>
             </div>
           )}

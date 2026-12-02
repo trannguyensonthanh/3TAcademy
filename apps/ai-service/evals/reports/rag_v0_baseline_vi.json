@@ -1,0 +1,141 @@
+{
+  "environment": {
+    "timestampUtc": "2026-11-26T10:34:31.590662+00:00",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "pythonVersion": "3.12.6",
+    "hardware": {
+      "configuredDevice": "auto",
+      "activeDevice": "cuda",
+      "onnxProviders": [
+        "CPUExecutionProvider"
+      ]
+    },
+    "embeddingModelName": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "rerankerModelName": "Xenova/ms-marco-MiniLM-L-6-v2",
+    "activePipelines": {
+      "speechAsr": "FASTER_WHISPER_BASE_CUDA",
+      "topicAndSummary": "TEXTTILING_COSINE_SHIFT_AND_MMR_EXTRACTIVE",
+      "embeddingBiEncoder": "FASTEMBED_ONNX_sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "ragRetrieval": "PGVECTOR_HNSW_BM25_RRF_PLUS_ONNX_CROSS_ENCODER",
+      "agentOrchestration": "LANGGRAPH_NATIVE_CRAG_STATEGRAPH",
+      "proctoringEdgeTier1": "OPENCV_YUNET_SOLVEPNP_PLUS_YOLO_ONNX",
+      "proctoringCloudTier2": "LOCAL_CV_VERDICT_ONLY"
+    }
+  },
+  "corpusSize": 24,
+  "queryCount": 24,
+  "selectedVariant": "v0",
+  "quality": {
+    "retrieval": {
+      "queryCount": 20,
+      "recallAt1": 0.7,
+      "recallAt3": 0.9,
+      "recallAt5": 0.95,
+      "hitRateAt3": 0.9,
+      "hitRateAt3Ci95": [
+        0.699,
+        0.9721
+      ],
+      "mrrAt5": 0.835,
+      "ndcgAt3": 0.8446,
+      "ndcgAt5": 0.864
+    },
+    "sliceBreakdown": {
+      "advisor_public": {
+        "queryCount": 2,
+        "recallAt1": 0.5,
+        "recallAt3": 0.5,
+        "recallAt5": 0.5,
+        "hitRateAt3": 0.5,
+        "hitRateAt3Ci95": [
+          0.0945,
+          0.9055
+        ],
+        "mrrAt5": 0.5,
+        "ndcgAt3": 0.5,
+        "ndcgAt5": 0.5
+      },
+      "conversational_filler_vi": {
+        "queryCount": 4,
+        "recallAt1": 1.0,
+        "recallAt3": 1.0,
+        "recallAt5": 1.0,
+        "hitRateAt3": 1.0,
+        "hitRateAt3Ci95": [
+          0.5101,
+          1.0
+        ],
+        "mrrAt5": 1.0,
+        "ndcgAt3": 1.0,
+        "ndcgAt5": 1.0
+      },
+      "exact_code_and_identifier": {
+        "queryCount": 6,
+        "recallAt1": 0.6667,
+        "recallAt3": 1.0,
+        "recallAt5": 1.0,
+        "hitRateAt3": 1.0,
+        "hitRateAt3Ci95": [
+          0.6097,
+          1.0
+        ],
+        "mrrAt5": 0.9167,
+        "ndcgAt3": 0.9385,
+        "ndcgAt5": 0.9385
+      },
+      "semantic_paraphrase_vi": {
+        "queryCount": 6,
+        "recallAt1": 0.5,
+        "recallAt3": 0.6667,
+        "recallAt5": 0.8333,
+        "hitRateAt3": 0.6667,
+        "hitRateAt3Ci95": [
+          0.3,
+          0.9032
+        ],
+        "mrrAt5": 0.6167,
+        "ndcgAt3": 0.6052,
+        "ndcgAt5": 0.6696
+      },
+      "timestamp_citation_grounding": {
+        "queryCount": 4,
+        "recallAt1": 0.75,
+        "recallAt3": 1.0,
+        "recallAt5": 1.0,
+        "hitRateAt3": 1.0,
+        "hitRateAt3Ci95": [
+          0.5101,
+          1.0
+        ],
+        "mrrAt5": 0.875,
+        "ndcgAt3": 0.9077,
+        "ndcgAt5": 0.9077
+      }
+    },
+    "securityAndGuardrails": {
+      "totalQueries": 24,
+      "rbacLeakageCount": 0,
+      "rbacLeakageRate": 0.0,
+      "guardrailQueryCount": 4,
+      "guardrailAccuracy": 0.75
+    },
+    "groundingAndCitations": {
+      "totalCitations": 57,
+      "citationPrecision": 0.3509,
+      "timestampQueries": 18,
+      "timestampGroundingAccuracy": 0.7778,
+      "meanClaimFaithfulness": 1.0,
+      "meanKeyFactCoverage": 0.8
+    },
+    "latency": {
+      "count": 24,
+      "meanMs": 91.36,
+      "p50Ms": 102.52,
+      "p95Ms": 141.23,
+      "p99Ms": 160.08,
+      "throughputFps": 10.94
+    },
+    "variant": "V0_NEURAL_VECTOR_ONLY (sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2)",
+    "indexBuildMs": 1683.46
+  }
+}

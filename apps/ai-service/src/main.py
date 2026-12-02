@@ -4,13 +4,13 @@ Vai trò trong kiến trúc 3 tầng (Frontend `apps/web` <-> Backend `apps/api`
 - Là lớp cổng vào HTTP (ASGI application) của toàn bộ tầng AI Service chạy trên cổng 8000.
 - Khởi tạo hạ tầng vòng đời (logging, thư mục lưu trọng số mô hình local) khi khởi động và dọn dẹp tài nguyên
   (HTTP client pool, PostgreSQL connection pool) khi tắt ứng dụng.
-- Gắn kết 6 nhóm router nghiệp vụ AI (Grading, RAG Chat, Career/CV, Media ASR, Proctoring CV, Scheduler CP-SAT)
+- Gắn kết 5 nhóm router nghiệp vụ AI Lõi (Quiz Generation, RAG Chat, Career/CV, Media ASR, Proctoring CV)
   cùng các endpoint giám sát sức khỏe (`/health`, `/health/ready`) và trạng thái mô hình (`/api/v1/ai/status`).
 
 Liên kết chéo (Cross-layer):
 - Nhận request HTTP nội bộ từ Backend Express (`apps/api/src/integrations/aiService.client.ts` và
   `apps/api/src/modules/assessment/assessment.routes.ts`) qua header bảo mật `X-Internal-Key`.
-- Điều phối xuống 6 router trong `src/api/routes/*`, tầng lõi `src/core/*` (`db`, `llm_gateway`, `model_registry`, `security`).
+- Điều phối xuống 5 router trong `src/api/routes/*`, tầng lõi `src/core/*` (`db`, `llm_gateway`, `model_registry`, `security`).
 """
 
 from contextlib import asynccontextmanager
@@ -22,10 +22,9 @@ from .api.routes.grading_ai import grading_router
 from .api.routes.media_ai import media_router
 from .api.routes.proctoring_ai import proctoring_router
 from .api.routes.rag_chat import rag_chat_router
-from .api.routes.scheduler_routes import scheduler_router
-from .core.config import is_valid_gemini_key, settings
+from .core.config import get_gemini_domain_key_status, has_any_valid_gemini_key, settings
 from .core.db import close_db_pool, get_db_pool
-from .core.llm_gateway import close_http_client
+from .core.llm_gateway import LLMGateway, close_http_client
 from .core.logging import logger, setup_logging
 from .core.model_registry import ensure_model_directories, get_models_registry_status
 from .core.security import verify_internal_api_key
@@ -73,13 +72,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Đăng ký 6 router chức năng AI chính vào ứng dụng FastAPI.
+# Đăng ký 5 router chức năng AI Lõi vào ứng dụng FastAPI.
 app.include_router(grading_router)
 app.include_router(rag_chat_router)
 app.include_router(career_router)
 app.include_router(media_router)
 app.include_router(proctoring_router)
-app.include_router(scheduler_router)
 
 
 @app.get("/health")
@@ -134,13 +132,14 @@ async def ai_status():
         - Input: Header `X-Internal-Key`.
         - Output: Dict JSON mô tả trạng thái từng thành phần AI và bản đồ trạng thái model trong registry.
     """
-    # Bước 1: Kiểm tra khóa Gemini API có hợp lệ (không rỗng, không phải chuỗi placeholder).
-    gemini_ready = is_valid_gemini_key(settings.GEMINI_API_KEY)
-    # Bước 2: Tổng hợp thông tin cấu hình runtime và trạng thái toàn bộ tầng model local/cloud.
+    gemini_ready = has_any_valid_gemini_key()
     return {
         "status": "OPERATIONAL",
         "gemini_configured": gemini_ready,
+        "gemini_domains": get_gemini_domain_key_status(),
         "gemini_model": settings.GEMINI_MODEL,
+        "llm_cache": LLMGateway.get_cache_stats(),
+        "llm_pool_health": LLMGateway.get_pool_health(),
         "vllm_base": settings.VLLM_API_BASE,
         "langfuse_configured": bool(settings.LANGFUSE_PUBLIC_KEY),
         "registry": get_models_registry_status(gemini_configured=gemini_ready),
@@ -149,16 +148,6 @@ async def ai_status():
 
 @app.get("/api/v1/ai/models/status", dependencies=[Depends(verify_internal_api_key)])
 async def ai_models_status():
-    """Trả về báo cáo chi tiết trạng thái sẵn sàng của tất cả mô hình AI (ONNX/CTranslate2/API).
-
-    Mục tiêu:
-        Giúp kiểm toán từng pipeline AI (Embedding, Reranker, Whisper ASR, Proctoring CV, CP-SAT, LLM)
-        đang chạy ở chế độ model thật hay fallback.
-    Liên kết luồng (Cross-layer):
-        Bảo vệ bởi `verify_internal_api_key`; gọi trực tiếp `get_models_registry_status` trong `src/core/model_registry.py`.
-    Đầu vào / Đầu ra:
-        - Input: Header `X-Internal-Key`.
-        - Output: Dict JSON thống kê số model sẵn sàng và thông số từng model cụ thể.
-    """
-    gemini_ready = is_valid_gemini_key(settings.GEMINI_API_KEY)
+    """Trả về báo cáo chi tiết trạng thái sẵn sàng của tất cả mô hình AI (ONNX/CTranslate2/API)."""
+    gemini_ready = has_any_valid_gemini_key()
     return get_models_registry_status(gemini_configured=gemini_ready)

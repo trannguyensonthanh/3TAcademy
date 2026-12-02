@@ -23,7 +23,7 @@ const { state } = vi.hoisted(() => {
   process.env.R2_ACCOUNT_ID = 'test-r2-account';
   process.env.R2_ACCESS_KEY_ID = 'test-r2-access-key';
   process.env.R2_SECRET_ACCESS_KEY = 'test-r2-secret-key';
-  process.env.R2_BUCKET_NAME = 'edutech-storage';
+  process.env.R2_BUCKET_NAME = '3t-academy-media';
   process.env.R2_PUBLIC_DOMAIN = 'https://pub-test-bucket.r2.dev';
 
   return {

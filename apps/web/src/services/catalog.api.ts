@@ -205,15 +205,24 @@ export const catalogApi = {
    *   - Input: `goal` (mục tiêu nghề nghiệp / câu hỏi), `background?` (nền tảng hiện tại).
    *   - Output: Câu trả lời Markdown kèm gợi ý `recommendedCourseSlug`, `recommendedCohortId`, `recommendedCohortCodes`.
    */
-  askPublicAdvisor: (goal: string, background?: string) =>
+  askPublicAdvisor: (
+    goal: string,
+    background?: string,
+    chatHistory?: { role: 'user' | 'assistant'; content: string }[]
+  ) =>
     httpRequest<{
       replyText: string;
       recommendedCourseSlug: string;
       recommendedCohortId: string;
       recommendedCohortCodes?: string[];
+      epistemicMode?: string;
     }>('/advisor/ask', {
       method: 'POST',
-      body: JSON.stringify({ goal, background }),
+      body: JSON.stringify({
+        goal,
+        background,
+        ...(chatHistory && chatHistory.length > 0 ? { chatHistory } : {}),
+      }),
     }),
 
   /**
@@ -223,18 +232,27 @@ export const catalogApi = {
    *   - Gọi tới: `POST /api/v1/advisor/ask` (`apps/api/src/modules/catalog/catalog.routes.ts`)
    *     -> `askCareerAdvisorRag` (`apps/api/src/integrations/ragAi.service.ts`) / `apps/ai-service/src/api/routes/rag_chat.py`.
    * **Đầu vào / Đầu ra (Input / Output):**
-   *   - Input: `goal`, `background?`.
+   *   - Input: `goal`, `background?`, `chatHistory?` (tối đa 4 lượt hội thoại gần nhất của phiên hiện tại).
    *   - Output: Nội dung tư vấn `replyText` và thông tin khóa/đợt học được khuyến nghị.
    */
-  askCareerAdvisor: (goal: string, background?: string) =>
+  askCareerAdvisor: (
+    goal: string,
+    background?: string,
+    chatHistory?: { role: 'user' | 'assistant'; content: string }[]
+  ) =>
     httpRequest<{
       replyText: string;
       recommendedCourseSlug: string;
       recommendedCohortId: string;
       recommendedCohortCodes?: string[];
+      epistemicMode?: string;
     }>('/advisor/ask', {
       method: 'POST',
-      body: JSON.stringify({ goal, background }),
+      body: JSON.stringify({
+        goal,
+        background,
+        ...(chatHistory && chatHistory.length > 0 ? { chatHistory } : {}),
+      }),
     }),
 
   /**

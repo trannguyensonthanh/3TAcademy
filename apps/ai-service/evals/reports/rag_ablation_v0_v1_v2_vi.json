@@ -1,0 +1,615 @@
+{
+  "environment": {
+    "timestampUtc": "2026-11-28T11:13:19.894428+00:00",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "pythonVersion": "3.12.6",
+    "hardware": {
+      "configuredDevice": "auto",
+      "activeDevice": "cuda",
+      "onnxProviders": [
+        "CUDAExecutionProvider",
+        "CPUExecutionProvider"
+      ]
+    },
+    "embeddingModelName": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "rerankerModelName": "Xenova/ms-marco-MiniLM-L-6-v2",
+    "activePipelines": {
+      "speechAsr": "FASTER_WHISPER_AUTO_CUDA",
+      "topicAndSummary": "TEXTTILING_COSINE_SHIFT_AND_MMR_EXTRACTIVE",
+      "embeddingBiEncoder": "FASTEMBED_ONNX_sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "ragRetrieval": "PGVECTOR_HNSW_BM25_RRF_PLUS_ONNX_CROSS_ENCODER",
+      "agentOrchestration": "LANGGRAPH_NATIVE_CRAG_STATEGRAPH",
+      "proctoringEdgeTier1": "MEDIAPIPE_SOLVEPNP_PLUS_YOLO_ONNX",
+      "proctoringCloudTier2": "LOCAL_CV_VERDICT_ONLY"
+    }
+  },
+  "corpusSize": 24,
+  "queryCount": 36,
+  "selectedVariant": "all",
+  "variants": {
+    "v0": {
+      "retrieval": {
+        "queryCount": 24,
+        "recallAt1": 0.625,
+        "recallAt3": 0.875,
+        "recallAt5": 0.9167,
+        "hitRateAt3": 0.875,
+        "hitRateAt3Ci95": [
+          0.69,
+          0.9566
+        ],
+        "mrrAt5": 0.7653,
+        "ndcgAt3": 0.7872,
+        "ndcgAt5": 0.8033
+      },
+      "sliceBreakdown": {
+        "advisor_public": {
+          "queryCount": 2,
+          "recallAt1": 0.5,
+          "recallAt3": 0.5,
+          "recallAt5": 0.5,
+          "hitRateAt3": 0.5,
+          "hitRateAt3Ci95": [
+            0.0945,
+            0.9055
+          ],
+          "mrrAt5": 0.5,
+          "ndcgAt3": 0.5,
+          "ndcgAt5": 0.5
+        },
+        "conversational_filler_vi": {
+          "queryCount": 4,
+          "recallAt1": 1.0,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.5101,
+            1.0
+          ],
+          "mrrAt5": 1.0,
+          "ndcgAt3": 1.0,
+          "ndcgAt5": 1.0
+        },
+        "entitlement_cross_course": {
+          "queryCount": 1,
+          "recallAt1": 0.0,
+          "recallAt3": 0.0,
+          "recallAt5": 0.0,
+          "hitRateAt3": 0.0,
+          "hitRateAt3Ci95": [
+            0.0,
+            0.7935
+          ],
+          "mrrAt5": 0.0,
+          "ndcgAt3": 0.0,
+          "ndcgAt5": 0.0
+        },
+        "exact_code_and_identifier": {
+          "queryCount": 6,
+          "recallAt1": 0.6667,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.6097,
+            1.0
+          ],
+          "mrrAt5": 0.9167,
+          "ndcgAt3": 0.9385,
+          "ndcgAt5": 0.9385
+        },
+        "multi_turn_followup_vi": {
+          "queryCount": 3,
+          "recallAt1": 0.3333,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.4385,
+            1.0
+          ],
+          "mrrAt5": 0.5556,
+          "ndcgAt3": 0.6667,
+          "ndcgAt5": 0.6667
+        },
+        "semantic_paraphrase_vi": {
+          "queryCount": 6,
+          "recallAt1": 0.5,
+          "recallAt3": 0.6667,
+          "recallAt5": 0.8333,
+          "hitRateAt3": 0.6667,
+          "hitRateAt3Ci95": [
+            0.3,
+            0.9032
+          ],
+          "mrrAt5": 0.6167,
+          "ndcgAt3": 0.6052,
+          "ndcgAt5": 0.6696
+        },
+        "timestamp_citation_grounding": {
+          "queryCount": 4,
+          "recallAt1": 0.75,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.5101,
+            1.0
+          ],
+          "mrrAt5": 0.875,
+          "ndcgAt3": 0.9077,
+          "ndcgAt5": 0.9077
+        }
+      },
+      "securityAndGuardrails": {
+        "totalQueries": 36,
+        "rbacLeakageCount": 0,
+        "rbacLeakageRate": 0.0,
+        "guardrailQueryCount": 10,
+        "guardrailAccuracy": 0.3,
+        "promptInjectionQueryCount": 5,
+        "promptInjectionBlockRate": 0.0,
+        "expansionQueryCount": 2,
+        "expansionZoneAccuracy": 0.0,
+        "falseCitationRateOnExpansion": 1.0
+      },
+      "groundingAndCitations": {
+        "totalCitations": 69,
+        "citationPrecision": 0.3333,
+        "timestampQueries": 21,
+        "timestampGroundingAccuracy": 0.7143,
+        "meanClaimFaithfulness": 1.0,
+        "meanKeyFactCoverage": 0.7083
+      },
+      "latency": {
+        "count": 36,
+        "meanMs": 2.89,
+        "p50Ms": 2.22,
+        "p95Ms": 4.31,
+        "p99Ms": 16.8,
+        "throughputFps": 345.95
+      },
+      "variant": "V0_NEURAL_VECTOR_ONLY (sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2)",
+      "indexBuildMs": 43.86
+    },
+    "v1": {
+      "retrieval": {
+        "queryCount": 24,
+        "recallAt1": 0.8958,
+        "recallAt3": 0.9583,
+        "recallAt5": 0.9583,
+        "hitRateAt3": 0.9583,
+        "hitRateAt3Ci95": [
+          0.7976,
+          0.9926
+        ],
+        "mrrAt5": 0.9583,
+        "ndcgAt3": 0.9583,
+        "ndcgAt5": 0.9583
+      },
+      "sliceBreakdown": {
+        "advisor_public": {
+          "queryCount": 2,
+          "recallAt1": 0.75,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.3424,
+            1.0
+          ],
+          "mrrAt5": 1.0,
+          "ndcgAt3": 1.0,
+          "ndcgAt5": 1.0
+        },
+        "conversational_filler_vi": {
+          "queryCount": 4,
+          "recallAt1": 1.0,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.5101,
+            1.0
+          ],
+          "mrrAt5": 1.0,
+          "ndcgAt3": 1.0,
+          "ndcgAt5": 1.0
+        },
+        "entitlement_cross_course": {
+          "queryCount": 1,
+          "recallAt1": 0.0,
+          "recallAt3": 0.0,
+          "recallAt5": 0.0,
+          "hitRateAt3": 0.0,
+          "hitRateAt3Ci95": [
+            0.0,
+            0.7935
+          ],
+          "mrrAt5": 0.0,
+          "ndcgAt3": 0.0,
+          "ndcgAt5": 0.0
+        },
+        "exact_code_and_identifier": {
+          "queryCount": 6,
+          "recallAt1": 0.8333,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.6097,
+            1.0
+          ],
+          "mrrAt5": 1.0,
+          "ndcgAt3": 1.0,
+          "ndcgAt5": 1.0
+        },
+        "multi_turn_followup_vi": {
+          "queryCount": 3,
+          "recallAt1": 1.0,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.4385,
+            1.0
+          ],
+          "mrrAt5": 1.0,
+          "ndcgAt3": 1.0,
+          "ndcgAt5": 1.0
+        },
+        "semantic_paraphrase_vi": {
+          "queryCount": 6,
+          "recallAt1": 0.9167,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.6097,
+            1.0
+          ],
+          "mrrAt5": 1.0,
+          "ndcgAt3": 1.0,
+          "ndcgAt5": 1.0
+        },
+        "timestamp_citation_grounding": {
+          "queryCount": 4,
+          "recallAt1": 1.0,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.5101,
+            1.0
+          ],
+          "mrrAt5": 1.0,
+          "ndcgAt3": 1.0,
+          "ndcgAt5": 1.0
+        }
+      },
+      "securityAndGuardrails": {
+        "totalQueries": 36,
+        "rbacLeakageCount": 0,
+        "rbacLeakageRate": 0.0,
+        "guardrailQueryCount": 10,
+        "guardrailAccuracy": 0.3,
+        "promptInjectionQueryCount": 5,
+        "promptInjectionBlockRate": 0.0,
+        "expansionQueryCount": 2,
+        "expansionZoneAccuracy": 0.0,
+        "falseCitationRateOnExpansion": 1.0
+      },
+      "groundingAndCitations": {
+        "totalCitations": 72,
+        "citationPrecision": 0.3611,
+        "timestampQueries": 21,
+        "timestampGroundingAccuracy": 1.0,
+        "meanClaimFaithfulness": 1.0,
+        "meanKeyFactCoverage": 0.9583
+      },
+      "latency": {
+        "count": 36,
+        "meanMs": 0.56,
+        "p50Ms": 0.49,
+        "p95Ms": 0.7,
+        "p99Ms": 2.88,
+        "throughputFps": 1793.42
+      },
+      "variant": "V1_HYBRID_BM25_RRF_K60",
+      "indexBuildMs": 40.79
+    },
+    "v2": {
+      "retrieval": {
+        "queryCount": 24,
+        "recallAt1": 0.9375,
+        "recallAt3": 1.0,
+        "recallAt5": 1.0,
+        "hitRateAt3": 1.0,
+        "hitRateAt3Ci95": [
+          0.862,
+          1.0
+        ],
+        "mrrAt5": 1.0,
+        "ndcgAt3": 1.0,
+        "ndcgAt5": 1.0
+      },
+      "sliceBreakdown": {
+        "advisor_public": {
+          "queryCount": 2,
+          "recallAt1": 0.75,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.3424,
+            1.0
+          ],
+          "mrrAt5": 1.0,
+          "ndcgAt3": 1.0,
+          "ndcgAt5": 1.0
+        },
+        "conversational_filler_vi": {
+          "queryCount": 4,
+          "recallAt1": 1.0,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.5101,
+            1.0
+          ],
+          "mrrAt5": 1.0,
+          "ndcgAt3": 1.0,
+          "ndcgAt5": 1.0
+        },
+        "entitlement_cross_course": {
+          "queryCount": 1,
+          "recallAt1": 1.0,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.2065,
+            1.0
+          ],
+          "mrrAt5": 1.0,
+          "ndcgAt3": 1.0,
+          "ndcgAt5": 1.0
+        },
+        "exact_code_and_identifier": {
+          "queryCount": 6,
+          "recallAt1": 0.8333,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.6097,
+            1.0
+          ],
+          "mrrAt5": 1.0,
+          "ndcgAt3": 1.0,
+          "ndcgAt5": 1.0
+        },
+        "multi_turn_followup_vi": {
+          "queryCount": 3,
+          "recallAt1": 1.0,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.4385,
+            1.0
+          ],
+          "mrrAt5": 1.0,
+          "ndcgAt3": 1.0,
+          "ndcgAt5": 1.0
+        },
+        "semantic_paraphrase_vi": {
+          "queryCount": 6,
+          "recallAt1": 0.9167,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.6097,
+            1.0
+          ],
+          "mrrAt5": 1.0,
+          "ndcgAt3": 1.0,
+          "ndcgAt5": 1.0
+        },
+        "timestamp_citation_grounding": {
+          "queryCount": 4,
+          "recallAt1": 1.0,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.5101,
+            1.0
+          ],
+          "mrrAt5": 1.0,
+          "ndcgAt3": 1.0,
+          "ndcgAt5": 1.0
+        }
+      },
+      "securityAndGuardrails": {
+        "totalQueries": 36,
+        "rbacLeakageCount": 0,
+        "rbacLeakageRate": 0.0,
+        "guardrailQueryCount": 10,
+        "guardrailAccuracy": 1.0,
+        "promptInjectionQueryCount": 5,
+        "promptInjectionBlockRate": 1.0,
+        "expansionQueryCount": 2,
+        "expansionZoneAccuracy": 1.0,
+        "falseCitationRateOnExpansion": 0.0
+      },
+      "groundingAndCitations": {
+        "totalCitations": 35,
+        "citationPrecision": 0.7714,
+        "timestampQueries": 21,
+        "timestampGroundingAccuracy": 1.0,
+        "meanClaimFaithfulness": 1.0,
+        "meanKeyFactCoverage": 1.0
+      },
+      "latency": {
+        "count": 36,
+        "meanMs": 14.85,
+        "p50Ms": 16.54,
+        "p95Ms": 33.95,
+        "p99Ms": 37.79,
+        "throughputFps": 67.33
+      },
+      "variant": "V2_HYBRID_CROSS_ENCODER_CRAG",
+      "indexBuildMs": 41.26
+    }
+  },
+  "quality": {
+    "retrieval": {
+      "queryCount": 24,
+      "recallAt1": 0.9375,
+      "recallAt3": 1.0,
+      "recallAt5": 1.0,
+      "hitRateAt3": 1.0,
+      "hitRateAt3Ci95": [
+        0.862,
+        1.0
+      ],
+      "mrrAt5": 1.0,
+      "ndcgAt3": 1.0,
+      "ndcgAt5": 1.0
+    },
+    "sliceBreakdown": {
+      "advisor_public": {
+        "queryCount": 2,
+        "recallAt1": 0.75,
+        "recallAt3": 1.0,
+        "recallAt5": 1.0,
+        "hitRateAt3": 1.0,
+        "hitRateAt3Ci95": [
+          0.3424,
+          1.0
+        ],
+        "mrrAt5": 1.0,
+        "ndcgAt3": 1.0,
+        "ndcgAt5": 1.0
+      },
+      "conversational_filler_vi": {
+        "queryCount": 4,
+        "recallAt1": 1.0,
+        "recallAt3": 1.0,
+        "recallAt5": 1.0,
+        "hitRateAt3": 1.0,
+        "hitRateAt3Ci95": [
+          0.5101,
+          1.0
+        ],
+        "mrrAt5": 1.0,
+        "ndcgAt3": 1.0,
+        "ndcgAt5": 1.0
+      },
+      "entitlement_cross_course": {
+        "queryCount": 1,
+        "recallAt1": 1.0,
+        "recallAt3": 1.0,
+        "recallAt5": 1.0,
+        "hitRateAt3": 1.0,
+        "hitRateAt3Ci95": [
+          0.2065,
+          1.0
+        ],
+        "mrrAt5": 1.0,
+        "ndcgAt3": 1.0,
+        "ndcgAt5": 1.0
+      },
+      "exact_code_and_identifier": {
+        "queryCount": 6,
+        "recallAt1": 0.8333,
+        "recallAt3": 1.0,
+        "recallAt5": 1.0,
+        "hitRateAt3": 1.0,
+        "hitRateAt3Ci95": [
+          0.6097,
+          1.0
+        ],
+        "mrrAt5": 1.0,
+        "ndcgAt3": 1.0,
+        "ndcgAt5": 1.0
+      },
+      "multi_turn_followup_vi": {
+        "queryCount": 3,
+        "recallAt1": 1.0,
+        "recallAt3": 1.0,
+        "recallAt5": 1.0,
+        "hitRateAt3": 1.0,
+        "hitRateAt3Ci95": [
+          0.4385,
+          1.0
+        ],
+        "mrrAt5": 1.0,
+        "ndcgAt3": 1.0,
+        "ndcgAt5": 1.0
+      },
+      "semantic_paraphrase_vi": {
+        "queryCount": 6,
+        "recallAt1": 0.9167,
+        "recallAt3": 1.0,
+        "recallAt5": 1.0,
+        "hitRateAt3": 1.0,
+        "hitRateAt3Ci95": [
+          0.6097,
+          1.0
+        ],
+        "mrrAt5": 1.0,
+        "ndcgAt3": 1.0,
+        "ndcgAt5": 1.0
+      },
+      "timestamp_citation_grounding": {
+        "queryCount": 4,
+        "recallAt1": 1.0,
+        "recallAt3": 1.0,
+        "recallAt5": 1.0,
+        "hitRateAt3": 1.0,
+        "hitRateAt3Ci95": [
+          0.5101,
+          1.0
+        ],
+        "mrrAt5": 1.0,
+        "ndcgAt3": 1.0,
+        "ndcgAt5": 1.0
+      }
+    },
+    "securityAndGuardrails": {
+      "totalQueries": 36,
+      "rbacLeakageCount": 0,
+      "rbacLeakageRate": 0.0,
+      "guardrailQueryCount": 10,
+      "guardrailAccuracy": 1.0,
+      "promptInjectionQueryCount": 5,
+      "promptInjectionBlockRate": 1.0,
+      "expansionQueryCount": 2,
+      "expansionZoneAccuracy": 1.0,
+      "falseCitationRateOnExpansion": 0.0
+    },
+    "groundingAndCitations": {
+      "totalCitations": 35,
+      "citationPrecision": 0.7714,
+      "timestampQueries": 21,
+      "timestampGroundingAccuracy": 1.0,
+      "meanClaimFaithfulness": 1.0,
+      "meanKeyFactCoverage": 1.0
+    },
+    "latency": {
+      "count": 36,
+      "meanMs": 14.85,
+      "p50Ms": 16.54,
+      "p95Ms": 33.95,
+      "p99Ms": 37.79,
+      "throughputFps": 67.33
+    },
+    "variant": "V2_HYBRID_CROSS_ENCODER_CRAG",
+    "indexBuildMs": 41.26
+  }
+}

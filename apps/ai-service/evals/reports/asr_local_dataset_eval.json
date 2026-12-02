@@ -1,0 +1,447 @@
+{
+  "datasetMode": "dataset",
+  "selectedVariant": "all",
+  "environment": {
+    "timestampUtc": "2026-11-27T09:42:33.108743+00:00",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "pythonVersion": "3.12.6",
+    "hardware": {
+      "configuredDevice": "auto",
+      "activeDevice": "cuda",
+      "onnxProviders": [
+        "CUDAExecutionProvider",
+        "CPUExecutionProvider"
+      ]
+    }
+  },
+  "variants": {
+    "v0": {
+      "sampleCount": 2,
+      "corpusWer": 0.65,
+      "meanSampleWer": 0.65,
+      "corpusCer": 0.3298,
+      "technicalTermRecall": 0.0,
+      "matchedTechTerms": 0,
+      "totalTechTerms": 3,
+      "totalAudioDurationSec": 17.24,
+      "totalInferenceSec": 0.68,
+      "realTimeFactorRtf": 0.0397,
+      "speedupOverRealtime": 25.21,
+      "latency": {
+        "count": 2,
+        "meanMs": 341.97,
+        "p50Ms": 341.97,
+        "p95Ms": 345.79,
+        "p99Ms": 346.13,
+        "throughputFps": 2.92
+      },
+      "sliceBreakdown": {
+        "rag_ai": {
+          "sampleCount": 2,
+          "corpusWer": 0.65,
+          "meanSampleWer": 0.65,
+          "corpusCer": 0.3298,
+          "technicalTermRecall": 0.0,
+          "matchedTechTerms": 0,
+          "totalTechTerms": 3,
+          "totalAudioDurationSec": 17.24,
+          "totalInferenceSec": 0.68,
+          "realTimeFactorRtf": 0.0397,
+          "speedupOverRealtime": 25.21,
+          "latency": {
+            "count": 2,
+            "meanMs": 341.97,
+            "p50Ms": 341.97,
+            "p95Ms": 345.79,
+            "p99Ms": 346.13,
+            "throughputFps": 2.92
+          }
+        },
+        "speaker_P01": {
+          "sampleCount": 2,
+          "corpusWer": 0.65,
+          "meanSampleWer": 0.65,
+          "corpusCer": 0.3298,
+          "technicalTermRecall": 0.0,
+          "matchedTechTerms": 0,
+          "totalTechTerms": 3,
+          "totalAudioDurationSec": 17.24,
+          "totalInferenceSec": 0.68,
+          "realTimeFactorRtf": 0.0397,
+          "speedupOverRealtime": 25.21,
+          "latency": {
+            "count": 2,
+            "meanMs": 341.97,
+            "p50Ms": 341.97,
+            "p95Ms": 345.79,
+            "p99Ms": 346.13,
+            "throughputFps": 2.92
+          }
+        },
+        "vi_en_code_switch": {
+          "sampleCount": 1,
+          "corpusWer": 0.6,
+          "meanSampleWer": 0.6,
+          "corpusCer": 0.3298,
+          "technicalTermRecall": 0.0,
+          "matchedTechTerms": 0,
+          "totalTechTerms": 2,
+          "totalAudioDurationSec": 9.05,
+          "totalInferenceSec": 0.35,
+          "realTimeFactorRtf": 0.0383,
+          "speedupOverRealtime": 26.14,
+          "latency": {
+            "count": 1,
+            "meanMs": 346.21,
+            "p50Ms": 346.21,
+            "p95Ms": 346.21,
+            "p99Ms": 346.21,
+            "throughputFps": 2.89
+          }
+        }
+      },
+      "modelSize": "base",
+      "variant": "V0_WHISPER_BASE_UNPROMPTED",
+      "engineUsed": "FASTER_WHISPER_CUDA",
+      "samples": [
+        {
+          "sampleId": "P01_vi-asr-02",
+          "reference": "Ở tầng hai, mô hình Cross-Encoder Reranker chấm điểm lại hai mươi đoạn văn bản để chống ảo giác.",
+          "hypothesis": "Ở tầm 2, mua hình được Rosk Inc. Ranker, chám điểm là 2 mua động văn để chống vào giác.",
+          "wer": 0.6,
+          "techRecall": 0.0,
+          "latencyMs": 346.21
+        },
+        {
+          "sampleId": "P01_vi-asr-03",
+          "reference": "Đồ thị trạng thái LangGraph tự động viết lại câu truy vấn khi điểm ngữ cảnh thấp hơn ngưỡng chuẩn.",
+          "hypothesis": "Cái độ thì chạy thái, lang breath, từ động biết lại câu kì vóng, khi đi mưa cảnh thấp hơn nướng chỗ.",
+          "wer": 0.7,
+          "techRecall": 0.0,
+          "latencyMs": 337.73
+        }
+      ]
+    },
+    "v1a": {
+      "sampleCount": 2,
+      "corpusWer": 0.475,
+      "meanSampleWer": 0.475,
+      "corpusCer": 0.2513,
+      "technicalTermRecall": 0.0,
+      "matchedTechTerms": 0,
+      "totalTechTerms": 3,
+      "totalAudioDurationSec": 17.24,
+      "totalInferenceSec": 1.09,
+      "realTimeFactorRtf": 0.0634,
+      "speedupOverRealtime": 15.78,
+      "latency": {
+        "count": 2,
+        "meanMs": 546.17,
+        "p50Ms": 546.17,
+        "p95Ms": 563.19,
+        "p99Ms": 564.7,
+        "throughputFps": 1.83
+      },
+      "sliceBreakdown": {
+        "rag_ai": {
+          "sampleCount": 2,
+          "corpusWer": 0.475,
+          "meanSampleWer": 0.475,
+          "corpusCer": 0.2513,
+          "technicalTermRecall": 0.0,
+          "matchedTechTerms": 0,
+          "totalTechTerms": 3,
+          "totalAudioDurationSec": 17.24,
+          "totalInferenceSec": 1.09,
+          "realTimeFactorRtf": 0.0634,
+          "speedupOverRealtime": 15.78,
+          "latency": {
+            "count": 2,
+            "meanMs": 546.17,
+            "p50Ms": 546.17,
+            "p95Ms": 563.19,
+            "p99Ms": 564.7,
+            "throughputFps": 1.83
+          }
+        },
+        "speaker_P01": {
+          "sampleCount": 2,
+          "corpusWer": 0.475,
+          "meanSampleWer": 0.475,
+          "corpusCer": 0.2513,
+          "technicalTermRecall": 0.0,
+          "matchedTechTerms": 0,
+          "totalTechTerms": 3,
+          "totalAudioDurationSec": 17.24,
+          "totalInferenceSec": 1.09,
+          "realTimeFactorRtf": 0.0634,
+          "speedupOverRealtime": 15.78,
+          "latency": {
+            "count": 2,
+            "meanMs": 546.17,
+            "p50Ms": 546.17,
+            "p95Ms": 563.19,
+            "p99Ms": 564.7,
+            "throughputFps": 1.83
+          }
+        },
+        "vi_en_code_switch": {
+          "sampleCount": 1,
+          "corpusWer": 0.45,
+          "meanSampleWer": 0.45,
+          "corpusCer": 0.2234,
+          "technicalTermRecall": 0.0,
+          "matchedTechTerms": 0,
+          "totalTechTerms": 2,
+          "totalAudioDurationSec": 9.05,
+          "totalInferenceSec": 0.53,
+          "realTimeFactorRtf": 0.0583,
+          "speedupOverRealtime": 17.16,
+          "latency": {
+            "count": 1,
+            "meanMs": 527.27,
+            "p50Ms": 527.27,
+            "p95Ms": 527.27,
+            "p99Ms": 527.27,
+            "throughputFps": 1.9
+          }
+        }
+      },
+      "modelSize": "small",
+      "variant": "V1A_WHISPER_SMALL_UNPROMPTED",
+      "engineUsed": "FASTER_WHISPER_CUDA",
+      "samples": [
+        {
+          "sampleId": "P01_vi-asr-02",
+          "reference": "Ở tầng hai, mô hình Cross-Encoder Reranker chấm điểm lại hai mươi đoạn văn bản để chống ảo giác.",
+          "hypothesis": "Ở tầm 2, mô hình ross encounter ranger chấm điểm lại 20 động vang để chống mẹo giếp.",
+          "wer": 0.45,
+          "techRecall": 0.0,
+          "latencyMs": 527.27
+        },
+        {
+          "sampleId": "P01_vi-asr-03",
+          "reference": "Đồ thị trạng thái LangGraph tự động viết lại câu truy vấn khi điểm ngữ cảnh thấp hơn ngưỡng chuẩn.",
+          "hypothesis": "Cái đồ thì trạng thái Landwreck từ động viết lại câu kỳ vóng khi đi mưa cạnh thấp hơn ngưỡng trốn.",
+          "wer": 0.5,
+          "techRecall": 0.0,
+          "latencyMs": 565.08
+        }
+      ]
+    },
+    "v1": {
+      "sampleCount": 2,
+      "corpusWer": 0.375,
+      "meanSampleWer": 0.375,
+      "corpusCer": 0.2042,
+      "technicalTermRecall": 0.3333,
+      "matchedTechTerms": 1,
+      "totalTechTerms": 3,
+      "totalAudioDurationSec": 17.24,
+      "totalInferenceSec": 1.31,
+      "realTimeFactorRtf": 0.0759,
+      "speedupOverRealtime": 13.18,
+      "latency": {
+        "count": 2,
+        "meanMs": 654.08,
+        "p50Ms": 654.08,
+        "p95Ms": 682.09,
+        "p99Ms": 684.58,
+        "throughputFps": 1.53
+      },
+      "sliceBreakdown": {
+        "rag_ai": {
+          "sampleCount": 2,
+          "corpusWer": 0.375,
+          "meanSampleWer": 0.375,
+          "corpusCer": 0.2042,
+          "technicalTermRecall": 0.3333,
+          "matchedTechTerms": 1,
+          "totalTechTerms": 3,
+          "totalAudioDurationSec": 17.24,
+          "totalInferenceSec": 1.31,
+          "realTimeFactorRtf": 0.0759,
+          "speedupOverRealtime": 13.18,
+          "latency": {
+            "count": 2,
+            "meanMs": 654.08,
+            "p50Ms": 654.08,
+            "p95Ms": 682.09,
+            "p99Ms": 684.58,
+            "throughputFps": 1.53
+          }
+        },
+        "speaker_P01": {
+          "sampleCount": 2,
+          "corpusWer": 0.375,
+          "meanSampleWer": 0.375,
+          "corpusCer": 0.2042,
+          "technicalTermRecall": 0.3333,
+          "matchedTechTerms": 1,
+          "totalTechTerms": 3,
+          "totalAudioDurationSec": 17.24,
+          "totalInferenceSec": 1.31,
+          "realTimeFactorRtf": 0.0759,
+          "speedupOverRealtime": 13.18,
+          "latency": {
+            "count": 2,
+            "meanMs": 654.08,
+            "p50Ms": 654.08,
+            "p95Ms": 682.09,
+            "p99Ms": 684.58,
+            "throughputFps": 1.53
+          }
+        },
+        "vi_en_code_switch": {
+          "sampleCount": 1,
+          "corpusWer": 0.45,
+          "meanSampleWer": 0.45,
+          "corpusCer": 0.2766,
+          "technicalTermRecall": 0.0,
+          "matchedTechTerms": 0,
+          "totalTechTerms": 2,
+          "totalAudioDurationSec": 9.05,
+          "totalInferenceSec": 0.62,
+          "realTimeFactorRtf": 0.0688,
+          "speedupOverRealtime": 14.53,
+          "latency": {
+            "count": 1,
+            "meanMs": 622.96,
+            "p50Ms": 622.96,
+            "p95Ms": 622.96,
+            "p99Ms": 622.96,
+            "throughputFps": 1.61
+          }
+        }
+      },
+      "modelSize": "small",
+      "variant": "V1_WHISPER_SMALL_DYNAMIC_GLOSSARY_VAD",
+      "engineUsed": "FASTER_WHISPER_CUDA",
+      "samples": [
+        {
+          "sampleId": "P01_vi-asr-02",
+          "reference": "Ở tầng hai, mô hình Cross-Encoder Reranker chấm điểm lại hai mươi đoạn văn bản để chống ảo giác.",
+          "hypothesis": "2. Mô hình Rosk Encoder Ranker, chấm điểm lại 20 động vang để chấm hiểu giác.",
+          "wer": 0.45,
+          "techRecall": 0.0,
+          "latencyMs": 622.96
+        },
+        {
+          "sampleId": "P01_vi-asr-03",
+          "reference": "Đồ thị trạng thái LangGraph tự động viết lại câu truy vấn khi điểm ngữ cảnh thấp hơn ngưỡng chuẩn.",
+          "hypothesis": "Đồ thị trạng thái LangGraph, từ động viết lại câu kỳ vóng khi đi mưa cạnh thấp hơn ngưỡng chuẩn.",
+          "wer": 0.3,
+          "techRecall": 1.0,
+          "latencyMs": 685.2
+        }
+      ]
+    }
+  },
+  "quality": {
+    "sampleCount": 2,
+    "corpusWer": 0.375,
+    "meanSampleWer": 0.375,
+    "corpusCer": 0.2042,
+    "technicalTermRecall": 0.3333,
+    "matchedTechTerms": 1,
+    "totalTechTerms": 3,
+    "totalAudioDurationSec": 17.24,
+    "totalInferenceSec": 1.31,
+    "realTimeFactorRtf": 0.0759,
+    "speedupOverRealtime": 13.18,
+    "latency": {
+      "count": 2,
+      "meanMs": 654.08,
+      "p50Ms": 654.08,
+      "p95Ms": 682.09,
+      "p99Ms": 684.58,
+      "throughputFps": 1.53
+    },
+    "sliceBreakdown": {
+      "rag_ai": {
+        "sampleCount": 2,
+        "corpusWer": 0.375,
+        "meanSampleWer": 0.375,
+        "corpusCer": 0.2042,
+        "technicalTermRecall": 0.3333,
+        "matchedTechTerms": 1,
+        "totalTechTerms": 3,
+        "totalAudioDurationSec": 17.24,
+        "totalInferenceSec": 1.31,
+        "realTimeFactorRtf": 0.0759,
+        "speedupOverRealtime": 13.18,
+        "latency": {
+          "count": 2,
+          "meanMs": 654.08,
+          "p50Ms": 654.08,
+          "p95Ms": 682.09,
+          "p99Ms": 684.58,
+          "throughputFps": 1.53
+        }
+      },
+      "speaker_P01": {
+        "sampleCount": 2,
+        "corpusWer": 0.375,
+        "meanSampleWer": 0.375,
+        "corpusCer": 0.2042,
+        "technicalTermRecall": 0.3333,
+        "matchedTechTerms": 1,
+        "totalTechTerms": 3,
+        "totalAudioDurationSec": 17.24,
+        "totalInferenceSec": 1.31,
+        "realTimeFactorRtf": 0.0759,
+        "speedupOverRealtime": 13.18,
+        "latency": {
+          "count": 2,
+          "meanMs": 654.08,
+          "p50Ms": 654.08,
+          "p95Ms": 682.09,
+          "p99Ms": 684.58,
+          "throughputFps": 1.53
+        }
+      },
+      "vi_en_code_switch": {
+        "sampleCount": 1,
+        "corpusWer": 0.45,
+        "meanSampleWer": 0.45,
+        "corpusCer": 0.2766,
+        "technicalTermRecall": 0.0,
+        "matchedTechTerms": 0,
+        "totalTechTerms": 2,
+        "totalAudioDurationSec": 9.05,
+        "totalInferenceSec": 0.62,
+        "realTimeFactorRtf": 0.0688,
+        "speedupOverRealtime": 14.53,
+        "latency": {
+          "count": 1,
+          "meanMs": 622.96,
+          "p50Ms": 622.96,
+          "p95Ms": 622.96,
+          "p99Ms": 622.96,
+          "throughputFps": 1.61
+        }
+      }
+    },
+    "modelSize": "small",
+    "variant": "V1_WHISPER_SMALL_DYNAMIC_GLOSSARY_VAD",
+    "engineUsed": "FASTER_WHISPER_CUDA",
+    "samples": [
+      {
+        "sampleId": "P01_vi-asr-02",
+        "reference": "Ở tầng hai, mô hình Cross-Encoder Reranker chấm điểm lại hai mươi đoạn văn bản để chống ảo giác.",
+        "hypothesis": "2. Mô hình Rosk Encoder Ranker, chấm điểm lại 20 động vang để chấm hiểu giác.",
+        "wer": 0.45,
+        "techRecall": 0.0,
+        "latencyMs": 622.96
+      },
+      {
+        "sampleId": "P01_vi-asr-03",
+        "reference": "Đồ thị trạng thái LangGraph tự động viết lại câu truy vấn khi điểm ngữ cảnh thấp hơn ngưỡng chuẩn.",
+        "hypothesis": "Đồ thị trạng thái LangGraph, từ động viết lại câu kỳ vóng khi đi mưa cạnh thấp hơn ngưỡng chuẩn.",
+        "wer": 0.3,
+        "techRecall": 1.0,
+        "latencyMs": 685.2
+      }
+    ]
+  }
+}

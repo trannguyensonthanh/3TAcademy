@@ -416,6 +416,7 @@ export interface PaymentTransactionRecord {
   referenceNumber: string;
   matchStatus: PaymentMatchStatus;
   processedAt: string;
+  processedAtIso?: string;
 }
 
 /**
@@ -445,6 +446,27 @@ export type MockInterviewStatus = 'CV_SCREENING' | 'IN_PROGRESS' | 'COMPLETED';
 export interface CvScreeningResult {
   matchPercent: number;
   passedGate: boolean;
+  canProceedStretch?: boolean;
+  gateStatus?: 'PASS' | 'STRETCH_WARNING' | 'DOMAIN_MISMATCH_BLOCKED' | 'BELOW_THRESHOLD_BLOCKED' | 'EMPTY_CV_BLOCKED' | string;
+  hasMinimumCvContent?: boolean;
+  detectedCompanyName?: string;
+  detectedRoleTitle?: string;
+  detectedLevel?: InterviewTargetLevel | string;
+  interviewerPersona?: {
+    name: string;
+    title: string;
+    gender: 'male' | 'female' | string;
+    domainFamily?: string;
+  };
+  sectionScores?: {
+    coreSkillsPct?: number;
+    projectRelevancePct?: number;
+    foundationsPct?: number;
+    skillsCoveragePct?: number;
+    projectImpactPct?: number;
+    credentialsPct?: number;
+  };
+  matchedSkills?: string[];
   /** (1) Đánh giá bố cục, trình bày & cách triển khai ý trong CV */
   layoutAndPresentationFeedback: string;
   /** (2) Đánh giá độ khớp trực tiếp giữa CV (cvParsedData) và tờ JD mục tiêu (jdRawText) */
@@ -463,16 +485,28 @@ export interface InterviewTranscriptTurn {
 export interface InterviewTurnReview {
   turnNumber: number;
   stageTag: string;
+  focusSkill?: string;
   question: string;
   candidateAnswer: string;
   score: number;
+  technicalScore?: number;
+  fluencyScore?: number;
+  answerCategory?: string;
+  cvClaimMismatch?: boolean;
+  durationSec?: number;
   feedback: string;
+  idealAnswerGuide?: string;
 }
 
 export interface InterviewEvaluationReport {
   overallScore: number;
   projectDepthScore: number;
   communicationScore: number;
+  technicalAccuracy?: number;
+  verdict?: 'STRONG_FIT' | 'POTENTIAL_FIT' | 'NEEDS_PRACTICE' | string;
+  summaryFeedback?: string;
+  cvClaimMismatchCount?: number;
+  honestAdmissionCount?: number;
   strengths: string[];
   improvements: string[];
   recommendedFocus?: string[];

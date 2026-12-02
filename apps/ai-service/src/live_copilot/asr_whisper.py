@@ -1,78 +1,258 @@
 """
-Speech Intelligence & ASR Pipeline (`asr_whisper.py`)
------------------------------------------------------
+Speech Intelligence & Post-Session ASR Pipeline (`asr_whisper.py`)
+------------------------------------------------------------------
 Multi-tier audio/video transcription & WebVTT subtitle alignment:
-1. FFmpeg 16kHz Mono PCM extraction + Acoustic Energy/ZCR Voice Activity Detection (VAD).
-2. Tier-1 Neural ASR: `Faster-Whisper` (`CTranslate2` INT8/FP16) with word/segment timestamps.
+1. Native WAV / FFmpeg 16kHz Mono `float32` waveform loader + Acoustic RMS Voice Activity Detection (VAD).
+2. Tier-1 Neural ASR: `Faster-Whisper` (`CTranslate2` FP16 on CUDA with automatic `INT8` CPU fallback
+   when `cublas`/`cudnn` runtime DLLs are absent, passing `float32` waveform directly to bypass PyAV bugs).
+   Supports both `pipeline_mode='v0'` (unprompted baseline) and `pipeline_mode='v1'` (domain-glossary
+   `initial_prompt` conditioning + Silero VAD + canonical technical term post-normalization).
 3. Tier-2 Multimodal Audio Fallback: Companion `.vtt` alignment or Gemini Audio REST API.
-
-Vai trò trong kiến trúc 3 tầng (Frontend `apps/web` <-> Backend `apps/api` <-> AI Service `apps/ai-service`):
-- Chuyển đổi file video/audio bài giảng thành văn bản phụ đề có mốc thời gian (`segments` + chuẩn `WebVTT`)
-  cùng thống kê vùng có tiếng nói (Acoustic VAD) phục vụ cả hiển thị phụ đề cho trình phát video
-  lẫn đầu vào cho phân chương tự động (`topic_segmenter.py`) và lập chỉ mục RAG (`worker/tasks.py`).
-- Thiết kế kiến trúc đa tầng chống lỗi (Graceful Degradation):
-  + **Tier 1 (Local Neural ASR):** `Faster-Whisper` (CTranslate2 lượng tử hóa INT8 trên CPU / FP16 trên GPU)
-    tích hợp sẵn bộ lọc khoảng lặng Silero VAD (`vad_filter=True`).
-  + **Tier 2A (Companion WebVTT):** Đọc trực tiếp file `.vtt` đi kèm video nếu có sẵn.
-  + **Tier 2B (Cloud Multimodal Fallback):** Gửi file âm thanh WAV (<= 12MB) dạng base64 tới Gemini Audio API.
-  + **Tier 3 (VAD Alignment):** Căn chỉnh các câu từ `transcript_hint` lên các khoảng có tiếng nói đo được từ VAD.
-
-Liên kết chéo (Cross-layer):
-- Được gọi bởi `src/api/routes/media_ai.py` (`POST /api/v1/ai/media/transcribe-and-summarize`) và
-  tác vụ nền `process_live_recording()` trong `src/worker/tasks.py`.
-- Sử dụng `WHISPER_MODELS_DIR` (`src/core/model_registry.py`), `get_http_client()` (`src/core/llm_gateway.py`),
-  và `is_valid_gemini_key`, `settings` (`src/core/config.py`).
 """
 
+import asyncio
 import base64
+from concurrent.futures import ThreadPoolExecutor
+import gc
 import math
 import os
+from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
+import threading
+from typing import Any, Dict, List, Optional, Tuple
 import wave
-from pathlib import Path
-from typing import Any, Dict, List, Optional
 import numpy as np
 
-from ..core.config import is_valid_gemini_key, settings
-from ..core.llm_gateway import get_http_client
+from ..core.config import (
+    mask_api_key,
+    settings,
+)
+from ..core.llm_gateway import (
+    build_gemini_attempt_plan,
+    get_http_client,
+    mark_key_model_cooldown,
+)
 from ..core.logging import logger
-from ..core.model_registry import WHISPER_MODELS_DIR, has_package
+from ..core.model_registry import WHISPER_MODELS_DIR, has_package, resolve_compute_device
 
-# Biến toàn cục giữ singleton mô hình Faster-Whisper đã nạp vào RAM/VRAM để tái sử dụng giữa các lần gọi.
-_whisper_instance: Any = None
+# Bộ thuật ngữ nền tảng dự phòng tối thiểu — chỉ dùng khi gọi rời rạc hoàn toàn không có ngữ cảnh khóa học/slide.
+FALLBACK_MINIMAL_ASR_GLOSSARY = (
+    "Bài giảng công nghệ thông tin: Python, SQL, PostgreSQL, FastAPI, Docker, REST API, AI."
+)
+# Giữ hằng số tương thích ngược cho các bài kiểm thử cũ import trực tiếp tên biến này.
+DEFAULT_EDUTECH_ASR_GLOSSARY = (
+    "Bài giảng công nghệ thông tin 3T Academy: "
+    "pgvector, HNSW, IVFFlat, cosine distance, Reciprocal Rank Fusion, RRF, Cross-Encoder, Reranker, "
+    "LangGraph, CRAG, FastAPI, Pydantic, Pytest, Python asyncio, Event Loop, ThreadPoolExecutor, "
+    "PostgreSQL, SQLSTATE 40P01, SQLSTATE 23505, SELECT FOR UPDATE, Idempotent Webhook, "
+    "Transactional Outbox, Circuit Breaker, Apache Kafka, PySpark, Structured Streaming, "
+    "Broadcast Hash Join, Watermarking, Medallion Lakehouse, Apache Iceberg, Window Functions, DENSE_RANK."
+)
+
+# Các từ tiếng Anh/Việt phổ thông không cần đưa vào prompt mồi của Whisper để tiết kiệm cửa sổ 224 tokens.
+_COMMON_NON_TECH_WORDS = frozenset(
+    {
+        "THE", "AND", "FOR", "WITH", "FROM", "THIS", "THAT", "NULL", "TRUE", "FALSE",
+        "TRONG", "NGOÀI", "KHI", "CHO", "CỦA", "NHƯ", "VỚI", "BÀI", "BUỔI", "KHÓA", "HỌC",
+        "PHẦN", "CHƯƠNG", "MỤC", " BẢNG", "DÒNG", "CỘT", "NGƯỜI", "DÙNG", "HỆ", "THỐNG",
+    }
+)
 
 
-def _get_whisper_model() -> Any:
-    """Khởi tạo lười (lazy load) mô hình `Faster-Whisper` trên engine CTranslate2 tối ưu tốc độ suy luận.
+def extract_dynamic_technical_glossary(
+    context_texts: List[str],
+    title_context: str = "",
+    max_terms: int = 36,
+    max_chars: int = 560,
+) -> str:
+    """Trích xuất động từ điển thuật ngữ kỹ thuật từ Tiêu đề & Slide/Học liệu của ĐÚNG buổi học (`< 180 tokens`).
 
-    Mục tiêu:
-        Tự động chọn kiểu lượng tử hóa (`int8` cho CPU tiết kiệm RAM & tăng tốc ~4x; `float16` cho GPU)
-        và lưu cache trọng số tại `apps/ai-service/models/whisper`. Trả `None` nếu chưa cài `faster_whisper`.
+    Giải quyết triệt để 3 nhược điểm của Glossary cố định:
+      1. Không bị tràn cửa sổ ngữ cảnh `224 tokens` của bộ giải mã Whisper khi nền tảng mở thêm hàng chục môn mới.
+      2. Không gây thiên kiến từ đồng âm chéo môn (buổi học SQL không bị nhồi từ khóa Big Data/CV).
+      3. Hoàn toàn tự động khi giảng viên tải Slide bài giảng mới lên (`ATTACHMENT_DOC`) mà không cần sửa code.
     """
-    global _whisper_instance
-    if _whisper_instance is not None:
-        return _whisper_instance
-    if not has_package("faster_whisper"):
-        return None
-    try:
-        from faster_whisper import WhisperModel
+    term_scores: Dict[str, float] = {}
+    canonical_surface: Dict[str, str] = {}
 
-        model_size = os.environ.get("WHISPER_MODEL_SIZE", "base")
-        device = os.environ.get("WHISPER_DEVICE", "cpu")
-        compute_type = "int8" if device == "cpu" else "float16"
-        WHISPER_MODELS_DIR.mkdir(parents=True, exist_ok=True)
-        _whisper_instance = WhisperModel(
-            model_size,
-            device=device,
-            compute_type=compute_type,
-            download_root=str(WHISPER_MODELS_DIR),
-        )
-        return _whisper_instance
-    except Exception as exc:
-        logger.warning("Faster-Whisper initialization skipped, using fallback tier", error=str(exc))
-        return None
+    def _add_candidate(raw_term: str, weight: float) -> None:
+        cleaned = re.sub(r"\s+", " ", raw_term.strip(" `\"'.,:;()[]{}<>|/\\")).strip()
+        if len(cleaned) < 2 or len(cleaned) > 38:
+            return
+        if cleaned.upper() in _COMMON_NON_TECH_WORDS or cleaned.isdigit():
+            return
+        key = cleaned.lower()
+        term_scores[key] = term_scores.get(key, 0.0) + weight
+        # Ưu tiên giữ chữ viết hoa chuẩn (ví dụ 'FastAPI' thay vì 'fastapi')
+        prev = canonical_surface.get(key)
+        if prev is None or (sum(1 for c in cleaned if c.isupper()) > sum(1 for c in prev if c.isupper())):
+            canonical_surface[key] = cleaned
+
+    sources: List[Tuple[str, float]] = []
+    if title_context.strip():
+        sources.append((title_context, 4.0))
+    for txt in context_texts:
+        if txt and txt.strip():
+            sources.append((txt, 1.0))
+
+    for blob, base_w in sources:
+        # 1. Các định danh nằm trong dấu backtick code Markdown (`pgvector`, `SELECT FOR UPDATE`, `DENSE_RANK()`)
+        for m in re.finditer(r"`([^`\n]{2,38})`", blob):
+            _add_candidate(m.group(1).rstrip("()"), base_w * 3.0)
+
+        # 2. Cụm thuật ngữ tiếng Anh viết hoa / CamelCase / Gạch nối / Mã lỗi (Cross-Encoder, Reciprocal Rank Fusion, SQLSTATE 40P01)
+        for m in re.finditer(
+            r"\b(?:[A-Z]{2,}[0-9A-Z_-]*(?:\s+[0-9A-Z_]{2,})?|[A-Z][a-z]+(?:-[A-Z][a-z]+)+|[A-Z][a-z]+[A-Z][A-Za-z0-9]*|(?:[A-Z][a-z]+\s+){1,2}[A-Z][a-z]+)\b",
+            blob,
+        ):
+            cand = m.group(0)
+            # Loại trừ từ đầu câu tiếng Việt thông thường chỉ có 1 chữ hoa đầu tiên và chứa dấu tiếng Việt
+            if any(ord(ch) > 127 for ch in cand):
+                continue
+            _add_candidate(cand, base_w * 2.2)
+
+        # 3. Các thuật ngữ kỹ thuật viết thường phổ biến bằng chữ Latinh không dấu (pgvector, cosine, asyncio, webhook, idempotent, reranker)
+        for m in re.finditer(r"\b[a-z][a-z0-9_-]{3,24}\b", blob):
+            w = m.group(0)
+            if any(ord(ch) > 127 for ch in w):
+                continue
+            if re.search(r"(?:vector|rank|graph|spark|sql|api|sync|hook|cache|onnx|cuda|stream|join|lock|idem|embed|cosine|chunk)", w):
+                _add_candidate(w, base_w * 1.8)
+
+    if not term_scores:
+        return FALLBACK_MINIMAL_ASR_GLOSSARY
+
+    ranked_keys = sorted(term_scores.keys(), key=lambda k: term_scores[k], reverse=True)[:max_terms]
+    chosen_terms = [canonical_surface[k] for k in ranked_keys]
+
+    header = f"Bài giảng {title_context.strip()}: " if title_context.strip() else "Bài giảng kỹ thuật CNTT: "
+    prompt = header + ", ".join(chosen_terms) + "."
+    if len(prompt) > max_chars:
+        trimmed: List[str] = []
+        cur_len = len(header) + 2
+        for t in chosen_terms:
+            if cur_len + len(t) + 2 > max_chars:
+                break
+            trimmed.append(t)
+            cur_len += len(t) + 2
+        prompt = header + ", ".join(trimmed) + "."
+    return prompt
+
+# Bảng chuẩn hóa chính tả hậu kỳ nhẹ cho các cụm thuật ngữ lập trình hay bị tách khoảng trắng bởi ASR.
+CANONICAL_TECH_REPLACEMENTS: Tuple[Tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\bpg\s+vector\b", re.IGNORECASE), "pgvector"),
+    (re.compile(r"\bh\s+nsw\b", re.IGNORECASE), "HNSW"),
+    (re.compile(r"\bivf\s+flat\b", re.IGNORECASE), "IVFFlat"),
+    (re.compile(r"\bfast\s+api\b", re.IGNORECASE), "FastAPI"),
+    (re.compile(r"\b(?:pie|py)\s+spark\b", re.IGNORECASE), "PySpark"),
+    (re.compile(r"\b(?:pie|py|pai)\s+torch\b", re.IGNORECASE), "PyTorch"),
+    (re.compile(r"\bopen\s+cv\b", re.IGNORECASE), "OpenCV"),
+    (re.compile(r"\blang\s+graph\b", re.IGNORECASE), "LangGraph"),
+    (re.compile(r"\blang\s+chain\b", re.IGNORECASE), "LangChain"),
+    (re.compile(r"\bpostgre\s+sql\b", re.IGNORECASE), "PostgreSQL"),
+    (re.compile(r"\btype\s+script\b", re.IGNORECASE), "TypeScript"),
+    (re.compile(r"\bnode\s+js\b", re.IGNORECASE), "Node.js"),
+    (re.compile(r"\bcross\s+encoder\b", re.IGNORECASE), "Cross-Encoder"),
+    (re.compile(r"\bdata\s+drift\b", re.IGNORECASE), "Data Drift"),
+    (re.compile(r"\bmodel\s+drift\b", re.IGNORECASE), "Model Drift"),
+    (re.compile(r"\bthread\s+pool\s+executor\b", re.IGNORECASE), "ThreadPoolExecutor"),
+    (re.compile(r"\bdense\s+rank\b", re.IGNORECASE), "DENSE_RANK"),
+)
+
+_asr_executor = ThreadPoolExecutor(
+    max_workers=max(1, min(4, (os.cpu_count() or 2))),
+    thread_name_prefix="whisper-asr",
+)
+_whisper_lock = threading.Lock()
+_whisper_cache: Dict[Tuple[str, str], Any] = {}
+_whisper_force_cpu: bool = False
+
+
+def normalize_technical_transcript(text: str) -> str:
+    """Chuẩn hóa nhẹ các tên riêng công nghệ bị tách rời sau bước giải mã âm học."""
+    out = re.sub(r"\s+", " ", (text or "").strip())
+    for pattern, canonical in CANONICAL_TECH_REPLACEMENTS:
+        out = pattern.sub(canonical, out)
+    return out
+
+
+def _is_whisper_size_cached(size_name: str) -> bool:
+    slug = (
+        "mobiuslabsgmbh--faster-whisper-large-v3-turbo"
+        if size_name in ("large-v3-turbo", "turbo")
+        else f"Systran--faster-whisper-{size_name}"
+    )
+    cand_dir = WHISPER_MODELS_DIR / f"models--{slug}" / "snapshots"
+    return cand_dir.exists() and any(p.name == "model.bin" for p in cand_dir.rglob("model.bin"))
+
+
+def resolve_effective_whisper_size(
+    model_size_override: Optional[str] = None, device: str = "cuda"
+) -> str:
+    """Chọn động model Whisper: ở chế độ `auto`, ưu tiên `large-v3-turbo -> small -> base` trên GPU và `small -> base` trên CPU."""
+    raw = (model_size_override or settings.WHISPER_MODEL_SIZE or "auto").strip()
+    if raw.lower() != "auto":
+        return raw
+    candidates = (
+        ("large-v3-turbo", "small", "base")
+        if device == "cuda"
+        else ("small", "base")
+    )
+    for cand in candidates:
+        if _is_whisper_size_cached(cand):
+            return cand
+    return "base"
+
+
+def _get_whisper_model(
+    model_size_override: Optional[str] = None, force_cpu: bool = False
+) -> Tuple[Any, str]:
+    """Khởi tạo lười `Faster-Whisper` theo `(model_size, device)`, tự động tối ưu `int8_float16` cho `large-v3-turbo` trên VRAM 4GB."""
+    global _whisper_force_cpu
+    if not has_package("faster_whisper"):
+        return None, "unavailable"
+
+    use_cpu = force_cpu or _whisper_force_cpu
+    device = "cpu" if use_cpu else resolve_compute_device()
+    model_size = resolve_effective_whisper_size(model_size_override, device=device)
+    cache_key = (model_size, device)
+
+    if cache_key in _whisper_cache:
+        return _whisper_cache[cache_key], device
+
+    with _whisper_lock:
+        if cache_key in _whisper_cache:
+            return _whisper_cache[cache_key], device
+        try:
+            from faster_whisper import WhisperModel
+
+            if device == "cpu":
+                compute_type = "int8"
+            else:
+                # Luôn dùng int8_float16 trên GPU 4GB để giảm một nửa VRAM và tránh lỗi CTranslate2 'bad allocation'
+                compute_type = "int8_float16"
+
+            WHISPER_MODELS_DIR.mkdir(parents=True, exist_ok=True)
+            cpu_threads = max(2, min(8, (os.cpu_count() or 4))) if device == "cpu" else 0
+            instance = WhisperModel(
+                model_size,
+                device=device,
+                compute_type=compute_type,
+                cpu_threads=cpu_threads,
+                download_root=str(WHISPER_MODELS_DIR),
+            )
+            _whisper_cache[cache_key] = instance
+            return instance, device
+        except Exception as exc:
+            if device != "cpu":
+                logger.warning("CUDA Whisper init failed, retrying on CPU int8", error=str(exc))
+                _whisper_force_cpu = True
+                return _get_whisper_model(model_size_override=model_size_override, force_cpu=True)
+            logger.warning("Faster-Whisper initialization skipped", error=str(exc))
+            return None, "unavailable"
 
 
 def format_vtt_timestamp(sec: float) -> str:
@@ -106,11 +286,7 @@ def build_webvtt_from_segments(segments: List[Dict[str, Any]]) -> str:
 
 
 def parse_webvtt_file(vtt_path: Path) -> List[Dict[str, Any]]:
-    """Đọc và phân tích file phụ đề `.vtt` có sẵn thành danh sách các đoạn thoại có cấu trúc (`startSec`, `endSec`, `text`).
-
-    Mục tiêu:
-        Tận dụng phụ đề chuẩn do giảng viên/hệ thống cung cấp sẵn đi kèm video (Tier 2A) để tiết kiệm tài nguyên ASR.
-    """
+    """Đọc và phân tích file phụ đề `.vtt` có sẵn thành danh sách các đoạn thoại có cấu trúc."""
     raw = vtt_path.read_text(encoding="utf-8", errors="ignore")
     blocks = re.split(r"\n\s*\n", raw.strip())
     ts_re = re.compile(
@@ -149,13 +325,103 @@ def parse_webvtt_file(vtt_path: Path) -> List[Dict[str, Any]]:
     return segments
 
 
-def extract_pcm16k_wav(input_media_path: Path, out_wav_path: Path) -> bool:
-    """Dùng `ffmpeg` tách luồng âm thanh chuẩn hóa về 16kHz, Mono (1 kênh), 16-bit Signed PCM WAV.
+def load_wav16k_float32(wav_path: Path) -> np.ndarray:
+    """Đọc file WAV PCM và chuyển thẳng sang mảng sóng âm đơn kênh `16kHz float32` trong `[-1.0, 1.0]`.
 
-    Mục tiêu:
-        Whisper và thuật toán xử lý tín hiệu tiếng nói VAD đều được huấn luyện/tối ưu trên tần số lấy mẫu 16kHz đơn kênh;
-        tách riêng audio giúp giảm mạnh dung lượng xử lý so với file video gốc.
+    Truyền mảng `np.ndarray` trực tiếp vào `WhisperModel.transcribe(waveform)` giúp bỏ qua hoàn toàn
+    bộ giải mã `PyAV` bị lỗi `metadata_errors` trên một số bản dựng Windows.
     """
+    with wave.open(str(wav_path), "rb") as wf:
+        n_channels = wf.getnchannels()
+        sampwidth = wf.getsampwidth()
+        sr = wf.getframerate()
+        raw_bytes = wf.readframes(wf.getnframes())
+
+    if sampwidth == 2:
+        pcm = np.frombuffer(raw_bytes, dtype=np.int16).astype(np.float32) / 32768.0
+    elif sampwidth == 4:
+        pcm = np.frombuffer(raw_bytes, dtype=np.int32).astype(np.float32) / 2147483648.0
+    else:
+        pcm = (np.frombuffer(raw_bytes, dtype=np.uint8).astype(np.float32) - 128.0) / 128.0
+
+    if n_channels > 1 and pcm.size >= n_channels:
+        pcm = pcm[: (pcm.size // n_channels) * n_channels].reshape(-1, n_channels).mean(axis=1)
+
+    if sr != 16000 and pcm.size > 0 and sr > 0:
+        target_len = max(1, int(round(pcm.size * (16000.0 / float(sr)))))
+        x_old = np.linspace(0.0, 1.0, num=pcm.size, endpoint=False)
+        x_new = np.linspace(0.0, 1.0, num=target_len, endpoint=False)
+        pcm = np.interp(x_new, x_old, pcm).astype(np.float32)
+
+    return np.ascontiguousarray(pcm, dtype=np.float32)
+
+
+def _decode_media_via_pyav_16k_wav(input_media_path: Path, out_wav_path: Path) -> bool:
+    """Giải mã trực tiếp mọi container video/audio (`.mp4`, `.webm`, `.mkv`, `.mp3`, `.ogg`) sang `16kHz Mono PCM WAV` qua `PyAV`."""
+    try:
+        import av
+
+        container = av.open(str(input_media_path))
+        audio_streams = [s for s in container.streams if s.type == "audio"]
+        if not audio_streams:
+            container.close()
+            return False
+
+        resampler = av.AudioResampler(format="s16", layout="mono", rate=16000)
+        pcm_chunks: List[bytes] = []
+        for frame in container.decode(audio=0):
+            out_frames = resampler.resample(frame)
+            if not isinstance(out_frames, list):
+                out_frames = [out_frames] if out_frames is not None else []
+            for of in out_frames:
+                arr = of.to_ndarray()
+                pcm_chunks.append(arr.astype(np.int16, copy=False).tobytes())
+
+        flushed = resampler.resample(None)
+        if flushed:
+            if not isinstance(flushed, list):
+                flushed = [flushed]
+            for of in flushed:
+                arr = of.to_ndarray()
+                pcm_chunks.append(arr.astype(np.int16, copy=False).tobytes())
+        container.close()
+
+        if not pcm_chunks:
+            return False
+
+        with wave.open(str(out_wav_path), "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(16000)
+            wf.writeframes(b"".join(pcm_chunks))
+        return out_wav_path.exists() and out_wav_path.stat().st_size > 512
+    except Exception as exc:
+        logger.debug("PyAV 16kHz extraction skipped, trying FFmpeg CLI", error=str(exc))
+        return False
+
+
+def extract_pcm16k_wav(input_media_path: Path, out_wav_path: Path) -> bool:
+    """Chuẩn hóa âm thanh đầu vào về `16kHz Mono 16-bit PCM WAV` (`WAV native -> PyAV -> FFmpeg CLI`)."""
+    if input_media_path.suffix.lower() == ".wav":
+        try:
+            waveform = load_wav16k_float32(input_media_path)
+            if waveform.size > 0:
+                if input_media_path.resolve() != out_wav_path.resolve():
+                    pcm_i16 = np.clip(waveform * 32767.0, -32768.0, 32767.0).astype(np.int16)
+                    with wave.open(str(out_wav_path), "wb") as wf:
+                        wf.setnchannels(1)
+                        wf.setsampwidth(2)
+                        wf.setframerate(16000)
+                        wf.writeframes(pcm_i16.tobytes())
+                else:
+                    shutil.copyfile(input_media_path, out_wav_path)
+                return out_wav_path.exists() and out_wav_path.stat().st_size > 256
+        except Exception:
+            pass
+
+    if _decode_media_via_pyav_16k_wav(input_media_path, out_wav_path):
+        return True
+
     try:
         subprocess.run(
             [
@@ -176,50 +442,35 @@ def extract_pcm16k_wav(input_media_path: Path, out_wav_path: Path) -> bool:
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
-        return out_wav_path.exists() and out_wav_path.stat().st_size > 1024
+        return out_wav_path.exists() and out_wav_path.stat().st_size > 512
     except Exception as exc:
         logger.warning("FFmpeg PCM extraction failed", error=str(exc))
         return False
 
 
 def analyze_acoustic_vad(wav_path: Path, frame_ms: int = 30) -> Dict[str, Any]:
-    """Phát hiện hoạt động giọng nói (Acoustic Voice Activity Detection — VAD) bằng năng lượng ngắn hạn RMS.
-
-    Mục tiêu:
-        Đo tỷ lệ thời gian có tiếng giảng (`speechRatio`) và xác định danh sách các khoảng thời gian có giọng nói
-        (`voicedIntervals`) bằng xử lý tín hiệu số (DSP) thuần NumPy mà không phụ thuộc LLM/GPU.
-        Ước lượng nền tạp âm (`noise_floor`) bằng phân vị thứ 15 (15th percentile) để ngưỡng năng lượng
-        tự thích nghi với độ ồn phòng thu khác nhau.
-    Đầu vào / Đầu ra:
-        - Input: `wav_path` (file WAV 16kHz mono), `frame_ms` (độ dài mỗi khung tín hiệu, mặc định 30ms).
-        - Output: Dict `{"durationSec", "speechRatio", "voicedIntervalsCount", "voicedIntervals"}`.
-    """
-    # Computes short-time frame energy E_t = (1/N) * sum(x_i^2) and Zero-Crossing Rate (ZCR)
-    # over 30ms frames at 16kHz to detect active speech intervals without any LLM dependency.
-    # Bước 1: Đọc mẫu biên độ PCM 16-bit và chuẩn hóa về dải thực `[-1.0, 1.0]`.
-    with wave.open(str(wav_path), "rb") as wf:
-        sr = wf.getframerate()
-        n_frames = wf.getnframes()
-        raw_bytes = wf.readframes(n_frames)
-
-    samples = np.frombuffer(raw_bytes, dtype=np.int16).astype(np.float32) / 32768.0
-    duration_sec = round(len(samples) / max(1, sr), 2)
+    """Phát hiện hoạt động giọng nói (Acoustic VAD) bằng năng lượng ngắn hạn RMS thích nghi nền tạp âm."""
+    samples = load_wav16k_float32(wav_path)
+    sr = 16000
+    duration_sec = round(len(samples) / float(sr), 2)
     if len(samples) == 0:
-        return {"durationSec": 0.0, "speechRatio": 0.0, "voicedIntervals": []}
+        return {"durationSec": 0.0, "speechRatio": 0.0, "voicedIntervalsCount": 0, "voicedIntervals": []}
 
-    # Bước 2: Chia tín hiệu thành các khung 30ms và tính năng lượng RMS từng khung;
-    # đặt ngưỡng thích nghi `energy_thresh = max(0.008, 2.2 * percentile_15)`.
     win = max(1, int(sr * (frame_ms / 1000.0)))
     num_wins = len(samples) // win
     if num_wins == 0:
-        return {"durationSec": duration_sec, "speechRatio": 1.0, "voicedIntervals": [[0.0, duration_sec]]}
+        return {
+            "durationSec": duration_sec,
+            "speechRatio": 1.0,
+            "voicedIntervalsCount": 1,
+            "voicedIntervals": [[0.0, duration_sec]],
+        }
 
     trimmed = samples[: num_wins * win].reshape(num_wins, win)
     rms_energy = np.sqrt(np.mean(trimmed * trimmed, axis=1))
     noise_floor = float(np.percentile(rms_energy, 15))
     energy_thresh = max(0.008, noise_floor * 2.2)
 
-    # Bước 3: Gom các khung vượt ngưỡng liên tiếp có thời lượng >= 0.35s thành khoảng tiếng nói (`intervals`).
     voiced_mask = rms_energy >= energy_thresh
     speech_ratio = round(float(np.mean(voiced_mask)), 3)
 
@@ -239,8 +490,6 @@ def analyze_acoustic_vad(wav_path: Path, frame_ms: int = 30) -> Dict[str, Any]:
     if in_speech and (num_wins * dt - seg_start) >= 0.35:
         intervals.append([round(seg_start, 2), round(num_wins * dt, 2)])
 
-    # Bước 4: Nối liền 2 đoạn tiếng nói nếu khoảng nghỉ ngắn giữa chúng <= 0.45s (ngắt hơi tự nhiên giữa câu).
-    # Merge intervals separated by short micro-pauses (< 0.45s)
     merged: List[List[float]] = []
     for iv in intervals:
         if merged and (iv[0] - merged[-1][1]) <= 0.45:
@@ -256,79 +505,252 @@ def analyze_acoustic_vad(wav_path: Path, frame_ms: int = 30) -> Dict[str, Any]:
     }
 
 
-async def transcribe_media_pipeline(
-    media_path: Optional[str] = None,
-    transcript_hint: Optional[str] = None,
+def _run_faster_whisper_sync(
+    wav_path: Path,
     language: str = "vi",
-) -> Dict[str, Any]:
-    """Điều phối trọn bộ pipeline nhận dạng giọng nói đa tầng (Faster-Whisper -> VTT -> Gemini Audio -> VAD Align).
+    pipeline_mode: str = "v1",
+    domain_glossary: Optional[str] = None,
+    model_size_override: Optional[str] = None,
+) -> Tuple[List[Dict[str, Any]], str]:
+    """Thực thi đồng bộ Faster-Whisper trong worker thread, tự động fallback `CUDA -> CPU int8` nếu thiếu `cublas`."""
+    global _whisper_force_cpu
+    waveform = load_wav16k_float32(wav_path)
+    if waveform.size == 0:
+        return [], "EMPTY_AUDIO"
 
-    Mục tiêu:
-        Đảm bảo mọi video/audio bài giảng đều cho ra danh sách `segments` có mốc thời gian và phụ đề `WebVTT`,
-        ưu tiên model local nhanh & miễn phí (Faster-Whisper CTranslate2 + Silero VAD), đồng thời dự phòng
-        liền mạch sang file `.vtt` có sẵn, Gemini Multimodal Audio API hoặc căn chỉnh theo VAD.
-    Liên kết luồng (Cross-layer):
-        - Được gọi từ `src/api/routes/media_ai.py` và `src/worker/tasks.py`.
-        - Gọi nội bộ `extract_pcm16k_wav`, `analyze_acoustic_vad`, `_get_whisper_model`, `parse_webvtt_file`,
-          `build_webvtt_from_segments` và HTTP client tới Gemini Audio REST API.
-    Đầu vào / Đầu ra:
-        - Input: `media_path` (đường dẫn file audio/video), `transcript_hint` (văn bản gỡ băng gợi ý nếu có), `language`.
-        - Output: Dict JSON gồm `engine`, `language`, `vad`, `segments`, `fullText`, và `vtt` (chuỗi WebVTT).
-    """
-    # Executes multi-tier Speech-to-Text + VAD telemetry:
-    # Tier 1: Faster-Whisper CTranslate2 neural ASR on 16kHz WAV.
-    # Tier 2: Companion WebVTT cues or Gemini Multimodal Audio API.
-    # Tier 3: Transcript-hint alignment across VAD voiced intervals.
-    vad_stats: Dict[str, Any] = {"durationSec": 0.0, "speechRatio": 0.0, "voicedIntervals": []}
-    segments: List[Dict[str, Any]] = []
-    engine_used = "TRANSCRIPT_SEGMENTER"
+    is_v0 = (pipeline_mode or "v1").strip().lower() == "v0"
+    prompt_str = None if is_v0 else (domain_glossary or DEFAULT_EDUTECH_ASR_GLOSSARY)
 
-    resolved_path: Optional[Path] = None
-    if media_path:
-        cand = Path(media_path)
-        if cand.exists():
-            resolved_path = cand
+    for attempt_cpu in (False, True):
+        model, active_dev = _get_whisper_model(
+            model_size_override=model_size_override, force_cpu=attempt_cpu
+        )
+        if model is None:
+            return [], "UNAVAILABLE"
 
-    # Bước 1: Tạo thư mục tạm tự động dọn dẹp để tách file audio WAV 16kHz Mono bằng FFmpeg và chạy đo Acoustic VAD.
-    with tempfile.TemporaryDirectory() as tmp:
-        wav_path = Path(tmp) / "audio_16k.wav"
-        has_wav = resolved_path is not None and extract_pcm16k_wav(resolved_path, wav_path)
-
-        if has_wav:
-            vad_stats = analyze_acoustic_vad(wav_path)
-
-            # Bước 2 (Tier 1): Chạy suy luận Faster-Whisper CTranslate2 cục bộ với Beam Search (`beam_size=4`)
-            # và bộ lọc Silero VAD (`vad_filter=True`, bỏ khoảng lặng >= 400ms) để chống ảo giác lặp chữ khi im lặng.
-            # Tier 1: Faster-Whisper CTranslate2 Local Neural ASR
-            whisper_model = _get_whisper_model()
-            if whisper_model is not None:
-                try:
-                    raw_segs, info = whisper_model.transcribe(
-                        str(wav_path),
+        try:
+            with _whisper_lock:
+                if is_v0:
+                    raw_segs, _ = model.transcribe(
+                        waveform,
+                        language=language,
+                        beam_size=1,
+                        vad_filter=False,
+                    )
+                else:
+                    raw_segs, _ = model.transcribe(
+                        waveform,
                         language=language,
                         beam_size=4,
                         vad_filter=True,
                         vad_parameters={"min_silence_duration_ms": 400},
+                        initial_prompt=prompt_str,
+                        condition_on_previous_text=False,
+                        no_speech_threshold=0.62,
+                        compression_ratio_threshold=2.2,
                     )
-                    for s in raw_segs:
-                        txt = (s.text or "").strip()
-                        if txt:
-                            # Quy đổi log-probability trung bình sang độ tin cậy xác suất `exp(avg_logprob) ∈ (0, 1]`.
-                            prob = round(float(math.exp(max(-5.0, min(0.0, getattr(s, "avg_logprob", -0.2))))), 3)
-                            segments.append(
-                                {
-                                    "startSec": round(float(s.start), 2),
-                                    "endSec": round(float(s.end), 2),
-                                    "text": txt,
-                                    "confidence": prob,
-                                }
-                            )
-                    if segments:
-                        engine_used = "FASTER_WHISPER_CTRANSLATE2"
-                except Exception as exc:
-                    logger.warning("Faster-Whisper inference error, falling back", error=str(exc))
+                seg_list = list(raw_segs)
 
-        # Bước 3 (Tier 2A): Nếu Tier 1 chưa có kết quả, kiểm tra xem cạnh file video có sẵn phụ đề `.vtt` không.
+            parsed_segments: List[Dict[str, Any]] = []
+            for s in seg_list:
+                txt = (s.text or "").strip()
+                if not txt:
+                    continue
+                if not is_v0:
+                    txt = normalize_technical_transcript(txt)
+                prob = round(
+                    float(math.exp(max(-5.0, min(0.0, getattr(s, "avg_logprob", -0.2))))),
+                    3,
+                )
+                parsed_segments.append(
+                    {
+                        "startSec": round(float(s.start), 2),
+                        "endSec": round(float(s.end), 2),
+                        "text": txt,
+                        "confidence": prob,
+                    }
+                )
+            return parsed_segments, f"FASTER_WHISPER_{active_dev.upper()}"
+        except Exception as exc:
+            err_msg = str(exc).lower()
+            if active_dev != "cpu" and any(
+                k in err_msg for k in ("cublas", "cudnn", "cuda", "bad allocation", "out of memory", "alloc")
+            ):
+                logger.warning(
+                    "CUDA runtime/VRAM pressure in CTranslate2; switching Faster-Whisper to CPU int8",
+                    error=str(exc),
+                )
+                _whisper_force_cpu = True
+                continue
+            logger.warning("Faster-Whisper inference warning", error=str(exc))
+            break
+
+    return [], "FALLBACK"
+
+
+async def _download_remote_media_file(url: str, dest_dir: Path, max_bytes: int = 450 * 1024 * 1024) -> Optional[Path]:
+    """Tải an toàn luồng media từ URL R2 / CDN về thư mục tạm (tự động xóa khi kết thúc phiên)."""
+    from urllib.parse import urlparse
+
+    parsed = urlparse(url.strip())
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return None
+    host_lower = parsed.hostname.lower()
+    if host_lower.startswith("169.254.") or host_lower == "metadata.google.internal":
+        logger.warning("Blocked SSRF metadata host in media URL", host=host_lower)
+        return None
+
+    path_suffix = Path(parsed.path).suffix.lower()
+    ext = path_suffix if path_suffix in (".mp4", ".webm", ".wav", ".mp3", ".ogg", ".mkv", ".m4a") else ".mp4"
+    out_file = dest_dir / f"remote_lecture{ext}"
+
+    try:
+        client = get_http_client()
+        total_written = 0
+        async with client.stream("GET", url, follow_redirects=True, timeout=120.0) as resp:
+            resp.raise_for_status()
+            with out_file.open("wb") as fh:
+                async for chunk in resp.aiter_bytes(chunk_size=262144):
+                    total_written += len(chunk)
+                    if total_written > max_bytes:
+                        raise ValueError("Remote media exceeds maximum allowed size (450MB)")
+                    fh.write(chunk)
+        return out_file if out_file.exists() and out_file.stat().st_size > 256 else None
+    except Exception as exc:
+        logger.warning("Remote lecture media download skipped", url=url[:120], error=str(exc))
+        return None
+
+
+def build_fine_grained_transcript_windows(
+    segments: List[Dict[str, Any]],
+    window_sec: float = 48.0,
+    overlap_sec: float = 10.0,
+) -> List[Dict[str, Any]]:
+    """Gom các câu thoại Whisper thành cửa sổ trượt nguyên văn (`~48s`, gối đầu `10s`) giữ nguyên `startSec`/`endSec` cho AI Tutor RAG."""
+    if not segments:
+        return []
+
+    windows: List[Dict[str, Any]] = []
+    n = len(segments)
+    idx = 0
+
+    while idx < n:
+        win_start = float(segments[idx].get("startSec", 0.0))
+        win_end = float(segments[idx].get("endSec", win_start + 1.0))
+        texts: List[str] = []
+        j = idx
+
+        while j < n:
+            s_start = float(segments[j].get("startSec", win_end))
+            s_end = float(segments[j].get("endSec", s_start + 1.0))
+            txt = str(segments[j].get("text") or "").strip()
+            if txt:
+                texts.append(txt)
+            win_end = max(win_end, s_end)
+            j += 1
+            if (win_end - win_start) >= window_sec and sum(len(t) for t in texts) >= 90:
+                break
+
+        joined = " ".join(texts).strip()
+        if joined:
+            st_mm, st_ss = int(win_start) // 60, int(win_start) % 60
+            en_mm, en_ss = int(win_end) // 60, int(win_end) % 60
+            windows.append(
+                {
+                    "startSec": round(win_start, 2),
+                    "endSec": round(win_end, 2),
+                    "timestampLabel": f"{st_mm:02d}:{st_ss:02d} - {en_mm:02d}:{en_ss:02d}",
+                    "content": f"[{st_mm:02d}:{st_ss:02d} - {en_mm:02d}:{en_ss:02d}] {joined}",
+                }
+            )
+
+        if j >= n:
+            break
+
+        # Trượt chỉ số `idx` tới đoạn bắt đầu gần `win_end - overlap_sec` để giữ ngữ cảnh gối đầu
+        target_next_sec = max(win_start + 5.0, win_end - overlap_sec)
+        next_idx = idx + 1
+        while next_idx < j and float(segments[next_idx].get("startSec", 0.0)) < target_next_sec:
+            next_idx += 1
+        idx = max(idx + 1, min(next_idx, j))
+
+    return windows
+
+
+async def transcribe_media_pipeline(
+    media_path: Optional[str] = None,
+    transcript_hint: Optional[str] = None,
+    language: str = "vi",
+    pipeline_mode: str = "v1",
+    domain_glossary: Optional[str] = None,
+    model_size_override: Optional[str] = None,
+    media_base64: Optional[str] = None,
+    media_ext: str = ".mp4",
+    enable_vad: Optional[bool] = None,
+) -> Dict[str, Any]:
+    """Điều phối trọn bộ pipeline nhận dạng giọng nói đa tầng (`Faster-Whisper V0/V1 -> VTT -> Gemini Audio -> VAD Align`)."""
+    _ = enable_vad  # Giữ tương thích chữ ký gọi từ mô-đun phỏng vấn & bài giảng
+    vad_stats: Dict[str, Any] = {
+        "durationSec": 0.0,
+        "speechRatio": 0.0,
+        "voicedIntervalsCount": 0,
+        "voicedIntervals": [],
+    }
+    segments: List[Dict[str, Any]] = []
+    engine_used = "TRANSCRIPT_SEGMENTER"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_dir = Path(tmp)
+        resolved_path: Optional[Path] = None
+
+        if media_base64 and media_base64.strip():
+            try:
+                clean_b64 = re.sub(r"^data:[^;]+;base64,", "", media_base64.strip())
+                raw_bytes = base64.b64decode(clean_b64)
+                if len(raw_bytes) > 128:
+                    safe_ext = media_ext if media_ext.startswith(".") else f".{media_ext}"
+                    b64_file = tmp_dir / f"uploaded_media{safe_ext}"
+                    b64_file.write_bytes(raw_bytes)
+                    resolved_path = b64_file
+            except Exception as exc:
+                logger.warning("Failed decoding media_base64", error=str(exc))
+
+        if resolved_path is None and media_path:
+            trimmed_media = media_path.strip()
+            if trimmed_media.lower().startswith(("http://", "https://")):
+                resolved_path = await _download_remote_media_file(trimmed_media, tmp_dir)
+            else:
+                cand = Path(trimmed_media)
+                if cand.exists():
+                    resolved_path = cand
+
+        wav_path = tmp_dir / "audio_16k.wav"
+        has_wav = resolved_path is not None and extract_pcm16k_wav(resolved_path, wav_path)
+
+        if has_wav:
+            vad_stats = analyze_acoustic_vad(wav_path)
+            loop = asyncio.get_running_loop()
+            fw_segments, fw_engine = await loop.run_in_executor(
+                _asr_executor,
+                _run_faster_whisper_sync,
+                wav_path,
+                language,
+                pipeline_mode,
+                domain_glossary,
+                model_size_override,
+            )
+            if fw_segments:
+                segments = fw_segments
+                engine_used = fw_engine
+            # Tự động giải phóng model Whisper khỏi VRAM GPU 4GB sau khi gỡ băng bài giảng dài (> 30s) để nhường trọn bộ nhớ cho Phòng thi CV
+            if float(vad_stats.get("durationSec") or 0.0) >= 30.0:
+                with _whisper_lock:
+                    cuda_keys = [k for k in list(_whisper_cache.keys()) if k[1] == "cuda"]
+                    for ck in cuda_keys:
+                        _whisper_cache.pop(ck, None)
+                    if cuda_keys:
+                        gc.collect()
+
         # Tier 2A: Companion `.vtt` file alongside lecture video
         if not segments and resolved_path is not None:
             companion_vtt = resolved_path.with_suffix(".vtt")
@@ -337,52 +759,62 @@ async def transcribe_media_pipeline(
                 if segments:
                     engine_used = "ACOUSTIC_VAD_PLUS_ALIGNED_VTT"
 
-        # Bước 4 (Tier 2B): Dự phòng Cloud bằng Gemini Multimodal Audio API khi WAV <= 12MB và đã cấu hình API key.
-        # Tier 2B: Gemini Multimodal Audio API (when audio < 12 MB and API key configured)
-        api_key = (settings.GEMINI_API_KEY or "").strip()
+        # Tier 2B: Gemini Multimodal Audio API (when audio <= 12 MB and API key configured)
+        audio_attempt_plan = build_gemini_attempt_plan(domain="media", max_attempts=2)
         if (
             not segments
             and has_wav
-            and is_valid_gemini_key(api_key)
+            and audio_attempt_plan
             and wav_path.stat().st_size <= 12 * 1024 * 1024
         ):
-            try:
-                audio_b64 = base64.b64encode(wav_path.read_bytes()).decode("ascii")
-                model_name = (settings.GEMINI_MODEL or "gemini-3.5-flash").strip()
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
-                client = get_http_client()
-                res = await client.post(
-                    url,
-                    json={
-                        "contents": [
-                            {
-                                "role": "user",
-                                "parts": [
-                                    {"inlineData": {"mimeType": "audio/wav", "data": audio_b64}},
-                                    {
-                                        "text": (
-                                            f"Hãy gỡ băng chính xác đoạn âm thanh bài giảng tiếng '{language}' này. "
-                                            "Trả về từng câu trên một dòng, không thêm bình luận ngoài lề."
-                                        )
-                                    },
-                                ],
-                            }
-                        ],
-                        "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1500},
-                    },
-                    timeout=20.0,
-                )
-                res.raise_for_status()
-                parts = ((res.json().get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
-                transcript_text = "".join(str(p.get("text") or "") for p in parts).strip()
-                if transcript_text:
-                    transcript_hint = transcript_text
-                    engine_used = "GEMINI_MULTIMODAL_AUDIO_ASR"
-            except Exception as exc:
-                logger.warning("Gemini Multimodal Audio fallback skipped", error=str(exc))
+            audio_b64 = base64.b64encode(wav_path.read_bytes()).decode("ascii")
+            client = get_http_client()
+            for api_key, model_name in audio_attempt_plan:
+                try:
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+                    res = await client.post(
+                        url,
+                        headers={"x-goog-api-key": api_key},
+                        json={
+                            "contents": [
+                                {
+                                    "role": "user",
+                                    "parts": [
+                                        {"inlineData": {"mimeType": "audio/wav", "data": audio_b64}},
+                                        {
+                                            "text": (
+                                                f"Hãy gỡ băng chính xác đoạn âm thanh bài giảng tiếng '{language}' này. "
+                                                f"Lưu ý các thuật ngữ chuyên ngành: {domain_glossary or DEFAULT_EDUTECH_ASR_GLOSSARY}. "
+                                                "Trả về từng câu trên một dòng, không thêm bình luận ngoài lề."
+                                            )
+                                        },
+                                    ],
+                                }
+                            ],
+                            "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1500},
+                        },
+                        timeout=20.0,
+                    )
+                    if res.status_code in (400, 403, 404, 429, 503):
+                        mark_key_model_cooldown(api_key, model_name, res.status_code, res.text[:200])
+                        continue
+                    res.raise_for_status()
+                    parts = ((res.json().get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
+                    transcript_text = "".join(
+                        str(p.get("text") or "") for p in parts if not p.get("thought")
+                    ).strip()
+                    if transcript_text:
+                        transcript_hint = transcript_text
+                        engine_used = "GEMINI_MULTIMODAL_AUDIO_ASR"
+                        break
+                except Exception as exc:
+                    logger.warning(
+                        "Gemini Audio ASR fallback candidate failed",
+                        key_mask=mask_api_key(api_key),
+                        model=model_name,
+                        error=str(exc),
+                    )
 
-    # Bước 5 (Tier 3): Khi chỉ có văn bản thô (`transcript_hint` từ người dùng hoặc Gemini Audio),
-    # tách câu và ánh xạ từng câu khớp lên các khoảng thời gian có giọng nói (`voicedIntervals`) đo bởi VAD.
     # Tier 3: Align `transcript_hint` sentences onto VAD voiced intervals
     if not segments and transcript_hint:
         sentences = [
@@ -408,7 +840,6 @@ async def transcribe_media_pipeline(
                 }
             )
 
-    # Bước 6: Hợp nhất toàn văn và xuất chuỗi phụ đề chuẩn WebVTT trả về cho Backend/Worker.
     full_text = " ".join(s["text"] for s in segments).strip()
     return {
         "engine": engine_used,

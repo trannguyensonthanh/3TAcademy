@@ -43,6 +43,8 @@ try:
             cache_logger_on_first_use=True,
         )
         logging.basicConfig(level=logging.INFO)
+        logging.getLogger("httpx").setLevel(logging.WARNING)
+        logging.getLogger("httpcore").setLevel(logging.WARNING)
 
     logger = structlog.get_logger()
 
@@ -69,5 +71,7 @@ except ImportError:
     def setup_logging() -> None:
         """Cấu hình mức log cơ bản INFO khi chạy ở chế độ fallback không có `structlog`."""
         logging.basicConfig(level=logging.INFO)
+        logging.getLogger("httpx").setLevel(logging.WARNING)
+        logging.getLogger("httpcore").setLevel(logging.WARNING)
 
     logger = _CompatLogger()

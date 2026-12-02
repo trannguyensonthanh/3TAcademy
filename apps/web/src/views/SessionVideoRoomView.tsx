@@ -37,7 +37,7 @@ interface AiTutorMessage {
   text: string;
   citations?: {
     label: string;
-    jumpSec: number;
+    jumpSec?: number;
     slideLabel?: string;
   }[];
 }
@@ -139,7 +139,7 @@ export const SessionVideoRoomView: React.FC<{
         id: string;
         role: 'AI' | 'USER';
         content: string;
-        citations?: { label: string; jumpSec: number; slideLabel: string }[];
+        citations?: { label: string; jumpSec?: number; slideLabel: string }[];
       }[];
       accessDenied?: boolean;
       isPlaceholder?: boolean;
@@ -292,18 +292,24 @@ export const SessionVideoRoomView: React.FC<{
   const [seekBanner, setSeekBanner] = useState<string | null>(null);
   const [qaTitle, setQaTitle] = useState<string>('');
 
+  // Cách ly hoàn toàn luồng chat khi học viên chuyển sang buổi học hoặc khóa học khác (chống dính tin nhắn cũ)
   useEffect(() => {
-    if (sessionDetail.aiChatHistory && sessionDetail.aiChatHistory.length > 0) {
-      setAiMessages(
-        sessionDetail.aiChatHistory.map((m) => ({
-          id: m.id,
-          sender: m.role === 'USER' ? 'STUDENT' : 'AI_TUTOR',
-          text: m.content,
-          citations: m.citations,
-        }))
-      );
-    }
-  }, [sessionDetail.aiChatHistory]);
+    setAiMessages([]);
+    setAiInput('');
+  }, [cohortId, sessionId]);
+
+  useEffect(() => {
+    if (sessionDetail.isPlaceholder) return;
+    const history = sessionDetail.aiChatHistory ?? [];
+    setAiMessages(
+      history.map((m) => ({
+        id: m.id,
+        sender: m.role === 'USER' ? 'STUDENT' : 'AI_TUTOR',
+        text: m.content,
+        citations: m.citations,
+      }))
+    );
+  }, [cohortId, sessionId, sessionDetail.isPlaceholder, sessionDetail.aiChatHistory]);
 
   const persistProgress = (sec: number, completed?: boolean, explicitDurSec?: number) => {
     const rounded = Math.max(0, Math.floor(sec));
@@ -339,11 +345,16 @@ export const SessionVideoRoomView: React.FC<{
     setTimeout(() => setSeekBanner(null), 4000);
   };
 
-  const handleSendAiQuestion = async (e: React.FormEvent) => {
+   const handleSendAiQuestion = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!aiInput.trim()) return;
     const q = aiInput.trim();
     setAiInput('');
+
+    const recentHistory = aiMessages.slice(-4).map((m) => ({
+      role: (m.sender === 'STUDENT' ? 'user' : 'assistant') as 'user' | 'assistant',
+      content: m.text,
+    }));
 
     const userMsg: AiTutorMessage = {
       id: `u-${Date.now()}`,
@@ -352,19 +363,31 @@ export const SessionVideoRoomView: React.FC<{
     };
     setAiMessages((prev) => [...prev, userMsg]);
 
-    const res = await studentLearningApi.askSessionAiTutor(
-      session.id,
-      q,
-      Math.floor(currentSec)
-    );
-    const aiReply: AiTutorMessage = {
-      id: `a-${Date.now()}`,
-      sender: 'AI_TUTOR',
-      text: res.answerMd,
-      citations: res.citations,
-    };
+    try {
+      const res = await studentLearningApi.askSessionAiTutor(
+        session.id,
+        q,
+        Math.floor(currentSec),
+        recentHistory
+      );
+      const aiReply: AiTutorMessage = {
+        id: `a-${Date.now()}`,
+        sender: 'AI_TUTOR',
+        text: res.answerMd,
+        citations: res.citations,
+      };
 
-    setAiMessages((prev) => [...prev, aiReply]);
+      setAiMessages((prev) => [...prev, aiReply]);
+    } catch {
+      setAiMessages((prev) => [
+        ...prev,
+        {
+          id: `a-err-${Date.now()}`,
+          sender: 'AI_TUTOR',
+          text: 'Trợ giảng AI tạm thời chưa phản hồi được câu hỏi này. Bạn vui lòng thử gửi lại sau ít giây nhé.',
+        },
+      ]);
+    }
   };
 
   const handlePostClassQa = async (e: React.FormEvent) => {
@@ -372,13 +395,17 @@ export const SessionVideoRoomView: React.FC<{
     if (!qaTitle.trim()) return;
     const title = qaTitle.trim();
     setQaTitle('');
-    await studentLearningApi.createSessionQuestion(
-      session.id,
-      title,
-      Math.floor(currentSec),
-      title
-    );
-    await refetchDiscussions();
+    try {
+      await studentLearningApi.createSessionQuestion(
+        session.id,
+        title,
+        Math.floor(currentSec),
+        title
+      );
+      await refetchDiscussions();
+    } catch {
+      setQaTitle(title);
+    }
   };
 
   const subtitleToleranceSec =
@@ -928,6 +955,11 @@ export const SessionVideoRoomView: React.FC<{
                     {msg.citations && msg.citations.length > 0 && (
                       <div className="flex flex-wrap gap-2 pt-1">
                         {msg.citations.map((cit, i) => {
+                          // Older PDF citations used zero as a placeholder.
+                          if (cit.jumpSec == null || (cit.jumpSec === 0 && /PDF|trang/i.test(cit.label))) {
+                            return <span key={i} className="text-xs">{cit.label}</span>;
+                          }
+                          const rawSec = cit.jumpSec;
                           const scaledJumpSec = scaleArbitrarySec(cit.jumpSec);
                           const displayCitLabel = cit.label.replace(
                             /\[\d{1,2}:\d{2}(?::\d{2})?\]/,
@@ -937,7 +969,7 @@ export const SessionVideoRoomView: React.FC<{
                             <button
                               key={i}
                               type="button"
-                              onClick={() => handleJumpToSecond(scaledJumpSec, cit.slideLabel)}
+                              onClick={() => handleJumpToSecond(rawSec, cit.slideLabel)}
                               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#D1FAE5] dark:bg-emerald-950 hover:bg-[#10B981] hover:text-white text-[#065F46] dark:text-emerald-300 font-mono text-[11px] font-bold transition-colors cursor-pointer"
                             >
                               <Play className="w-3 h-3 fill-current" />

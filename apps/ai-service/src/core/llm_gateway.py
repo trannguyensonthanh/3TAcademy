@@ -3,7 +3,7 @@
 Vai trò trong kiến trúc 3 tầng (Frontend `apps/web` <-> Backend `apps/api` <-> AI Service `apps/ai-service`):
 - Là điểm truy cập duy nhất từ toàn bộ AI Service tới các mô hình LLM (Cloud Gemini REST API và Self-hosted vLLM).
 - Hiện thực chiến lược chịu lỗi (High Availability) theo chuỗi fallback tuần tự:
-  `GEMINI_MODEL (cấu hình người dùng) -> gemini-3.5-flash -> gemini-3.1-flash-lite -> gemini-3.8-flash -> vLLM (Qwen2.5-7B-Instruct)`.
+  `GEMINI_MODEL (cấu hình người dùng) -> gemini-2.5-flash -> gemini-2.5-flash-lite -> gemini-2.0-flash -> vLLM (Qwen2.5-7B-Instruct)`.
 - Tích hợp cơ chế Circuit Breaker (cooldown 60 giây cho vLLM khi bị lỗi) và dùng chung `httpx.AsyncClient`
   (HTTP keep-alive pool) để gọi bất đồng bộ không chặn event loop của FastAPI.
 
@@ -13,15 +13,243 @@ Liên kết chéo (Cross-layer):
 - Đọc `GEMINI_API_KEY`, `GEMINI_MODEL`, `VLLM_API_BASE`, `VLLM_API_KEY` từ `src/core/config.py`.
 """
 
+from collections import OrderedDict
+import base64
+import copy
+import hashlib
+import json
+import re
+import threading
 import time
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional, Tuple
 import httpx
-from .config import is_valid_gemini_key, settings
+from .config import (
+    GEMINI_FALLBACK_MODELS,
+    GEMINI_FAST_LITE_MODELS,
+    GROQ_FALLBACK_MODELS,
+    is_valid_gemini_key,
+    is_valid_groq_key,
+    mask_api_key,
+    resolve_domain_gemini_key_candidates,
+    resolve_gemini_model_name,
+    settings,
+)
 from .logging import logger
 
-# Biến toàn cục lưu giữ HTTP client tái sử dụng kết nối TCP/TLS và mốc thời gian cooldown cho vLLM.
+# Biến toàn cục lưu giữ HTTP client tái sử dụng kết nối TCP/TLS, mốc cooldown theo (key, model) và bộ đệm TTL LRU trong RAM.
 http_client: httpx.AsyncClient | None = None
 vllm_cooldown_until: float = 0.0
+_cache_lock = threading.Lock()
+_llm_response_cache: "OrderedDict[str, Tuple[float, Any]]" = OrderedDict()
+_cache_hits: int = 0
+_cache_misses: int = 0
+
+_cooldown_lock = threading.Lock()
+_provider_cooldown_until: Dict[str, float] = {}
+_failover_events: int = 0
+_groq_fallback_hits: int = 0
+
+
+def _key_fingerprint(api_key: str) -> str:
+    return hashlib.sha256((api_key or "").encode("utf-8", errors="ignore")).hexdigest()[:12]
+
+
+def mark_key_model_cooldown(
+    api_key: str,
+    model_name: str,
+    status_code: int,
+    err_text: str = "",
+) -> None:
+    """Đánh dấu tạm nghỉ (Circuit-Breaker Cooldown) cho cặp `(key, model)` khi chạm trần RPM/RPD hoặc lỗi khóa."""
+    global _failover_events
+    if not api_key:
+        return
+    fp = _key_fingerprint(api_key)
+    now = time.monotonic()
+    err_low = err_text.lower() if isinstance(err_text, str) else ""
+
+    if status_code == 429:
+        if "perday" in err_low or "per_day" in err_low or "generaterequestsperday" in err_low:
+            dur = 1800.0
+        else:
+            dur = 62.0
+        target_tokens = [f"gemini:{fp}:{model_name}"]
+    elif status_code == 503:
+        dur = 20.0
+        target_tokens = [f"gemini:{fp}:{model_name}"]
+    elif status_code == 404:
+        dur = 3600.0
+        target_tokens = [f"gemini_model:{model_name}"]
+    elif status_code in (400, 403) and (
+        status_code == 403
+        or "api_key_invalid" in err_low
+        or "permission_denied" in err_low
+        or "expired" in err_low
+    ):
+        dur = 1800.0
+        target_tokens = [f"gemini_key:{fp}"]
+    else:
+        return
+
+    with _cooldown_lock:
+        _failover_events += 1
+        until = now + dur
+        for tok in target_tokens:
+            prev = _provider_cooldown_until.get(tok, 0.0)
+            if until > prev:
+                _provider_cooldown_until[tok] = until
+
+
+def is_key_model_available(api_key: str, model_name: str) -> bool:
+    """Kiểm tra cặp `(key, model)` hiện không nằm trong thời gian tạm nghỉ Cooldown."""
+    if not is_valid_gemini_key(api_key):
+        return False
+    fp = _key_fingerprint(api_key)
+    now = time.monotonic()
+    with _cooldown_lock:
+        for tok in (
+            f"gemini_key:{fp}",
+            f"gemini_model:{model_name}",
+            f"gemini:{fp}:{model_name}",
+        ):
+            exp = _provider_cooldown_until.get(tok)
+            if exp is not None:
+                if now < exp:
+                    return False
+                _provider_cooldown_until.pop(tok, None)
+    return True
+
+
+def build_gemini_attempt_plan(
+    domain: str = "default",
+    max_attempts: int = 4,
+) -> List[Tuple[str, str]]:
+    """Lập lịch thử nghiệm ưu tiên xoay khóa trước (`Key-First across Flash-Lite`), bảo vệ quota model RPD thấp (`3.8-flash`)."""
+    candidate_keys = resolve_domain_gemini_key_candidates(domain=domain, advance_rr=True)
+    if not candidate_keys:
+        return []
+
+    user_model = resolve_gemini_model_name(settings.GEMINI_MODEL)
+    lite_tier: List[str] = []
+    if user_model in GEMINI_FAST_LITE_MODELS or "lite" in user_model.lower():
+        lite_tier.append(user_model)
+    for m in GEMINI_FAST_LITE_MODELS:
+        if m not in lite_tier:
+            lite_tier.append(m)
+
+    heavy_tier: List[str] = []
+    if user_model not in lite_tier:
+        heavy_tier.append(user_model)
+    for m in GEMINI_FALLBACK_MODELS:
+        if m not in lite_tier and m not in heavy_tier:
+            heavy_tier.append(m)
+
+    plan: List[Tuple[str, str]] = []
+    # Ưu tiên duyệt ngang qua toàn bộ khóa khỏe trên dòng Flash-Lite (15 RPM / 500 RPD mỗi Project) trước
+    for model_name in lite_tier:
+        for key in candidate_keys:
+            if is_key_model_available(key, model_name):
+                pair = (key, model_name)
+                if pair not in plan:
+                    plan.append(pair)
+                    if len(plan) >= max_attempts:
+                        return plan
+
+    # Dự phòng tầng sâu trên dòng non-lite (ví dụ gemini-3.8-flash: 5 RPM / 20 RPD)
+    for model_name in heavy_tier:
+        for key in candidate_keys:
+            if is_key_model_available(key, model_name):
+                pair = (key, model_name)
+                if pair not in plan:
+                    plan.append(pair)
+                    if len(plan) >= max_attempts:
+                        return plan
+
+    return plan
+
+
+def _resolve_groq_models() -> List[str]:
+    primary = (getattr(settings, "GROQ_MODEL", "") or "").strip()
+    models: List[str] = []
+    if primary:
+        models.append(primary)
+    for m in GROQ_FALLBACK_MODELS:
+        if m not in models:
+            models.append(m)
+    return models
+
+
+def _strip_reasoning_tags(raw_text: str) -> str:
+    return re.sub(r"<think>[\s\S]*?</think>", "", raw_text or "", flags=re.IGNORECASE).strip()
+
+
+def _apply_fast_thinking_config(model_name: str, gen_cfg: Dict[str, Any]) -> Dict[str, Any]:
+    """Tắt ngân sách suy luận ẩn mặc định trên các dòng Gemini 3.x non-lite để giữ độ trễ < 2.5s."""
+    m_low = (model_name or "").lower()
+    if m_low.startswith("gemini-3") and "lite" not in m_low:
+        return {**gen_cfg, "thinkingConfig": {"thinkingBudget": 0}}
+    return gen_cfg
+
+
+def _is_usable_vllm_base(vllm_base: str | None) -> bool:
+    base = (vllm_base or "").strip()
+    if not base:
+        return False
+    placeholder_bases = {
+        "http://localhost:8001/v1",
+        "http://vllm:8000/v1",
+        "http://vllm-server:8000/v1",
+    }
+    vllm_key = (getattr(settings, "VLLM_API_KEY", "") or "").strip()
+    if base in placeholder_bases and vllm_key in ("", "vllm_internal_token"):
+        return False
+    return True
+
+
+def _build_llm_cache_key(
+    mode: str,
+    domain: str,
+    model_name: str,
+    temperature: float,
+    system_instruction: str,
+    prompt: str,
+) -> str:
+    raw = f"{mode}|{domain.strip().lower()}|{model_name}|{temperature:.3f}|{system_instruction}|{prompt}"
+    return hashlib.sha256(raw.encode("utf-8", errors="ignore")).hexdigest()
+
+
+def _cache_get(cache_key: str) -> Any | None:
+    global _cache_hits, _cache_misses
+    ttl = int(getattr(settings, "LLM_CACHE_TTL_SECONDS", 600) or 0)
+    if ttl <= 0:
+        return None
+    now = time.monotonic()
+    with _cache_lock:
+        entry = _llm_response_cache.get(cache_key)
+        if entry is None:
+            _cache_misses += 1
+            return None
+        expires_at, payload = entry
+        if now > expires_at:
+            _llm_response_cache.pop(cache_key, None)
+            _cache_misses += 1
+            return None
+        _llm_response_cache.move_to_end(cache_key)
+        _cache_hits += 1
+        return copy.deepcopy(payload)
+
+
+def _cache_set(cache_key: str, payload: Any) -> None:
+    ttl = int(getattr(settings, "LLM_CACHE_TTL_SECONDS", 600) or 0)
+    max_entries = max(16, int(getattr(settings, "LLM_CACHE_MAX_ENTRIES", 256) or 256))
+    if ttl <= 0:
+        return
+    expires_at = time.monotonic() + float(ttl)
+    with _cache_lock:
+        _llm_response_cache[cache_key] = (expires_at, copy.deepcopy(payload))
+        _llm_response_cache.move_to_end(cache_key)
+        while len(_llm_response_cache) > max_entries:
+            _llm_response_cache.popitem(last=False)
 
 
 def get_http_client() -> httpx.AsyncClient:
@@ -56,95 +284,279 @@ async def close_http_client() -> None:
 
 
 class LLMGateway:
-    """Lớp cổng điều phối gọi LLM bất đồng bộ hỗ trợ chuỗi fallback đa model và tự phục hồi."""
+    """Lớp cổng điều phối gọi LLM bất đồng bộ hỗ trợ Multi-Key Round-Robin, Cooldown chéo bể, TTL Cache và Groq Fallback."""
+
+    @staticmethod
+    def clear_cache() -> None:
+        """Xóa toàn bộ bộ nhớ đệm phản hồi LLM và trạng thái Cooldown trong RAM (dùng cho kiểm thử hoặc làm mới nóng)."""
+        global _cache_hits, _cache_misses, _failover_events, _groq_fallback_hits
+        with _cache_lock:
+            _llm_response_cache.clear()
+            _cache_hits = 0
+            _cache_misses = 0
+        with _cooldown_lock:
+            _provider_cooldown_until.clear()
+            _failover_events = 0
+            _groq_fallback_hits = 0
+
+    @staticmethod
+    def clear_cooldowns() -> None:
+        """Xóa riêng bảng trạng thái tạm nghỉ Cooldown của các khóa/model."""
+        with _cooldown_lock:
+            _provider_cooldown_until.clear()
+
+    @staticmethod
+    def get_cache_stats() -> Dict[str, int]:
+        """Trả về thống kê hiệu quả bộ nhớ đệm LLM (`hits`, `misses`, `size`, `ttlSeconds`)."""
+        with _cache_lock:
+            return {
+                "hits": _cache_hits,
+                "misses": _cache_misses,
+                "size": len(_llm_response_cache),
+                "maxEntries": int(getattr(settings, "LLM_CACHE_MAX_ENTRIES", 256) or 256),
+                "ttlSeconds": int(getattr(settings, "LLM_CACHE_TTL_SECONDS", 600) or 0),
+            }
+
+    @staticmethod
+    def get_pool_health() -> Dict[str, Any]:
+        """Trả về chẩn đoán sức khỏe bể khóa đa nhà cung cấp mà không tiết lộ bất kỳ khóa bí mật nào."""
+        now = time.monotonic()
+        with _cooldown_lock:
+            expired = [k for k, exp in _provider_cooldown_until.items() if now >= exp]
+            for k in expired:
+                _provider_cooldown_until.pop(k, None)
+            active_cooldowns = len(_provider_cooldown_until)
+            failovers = _failover_events
+            groq_hits = _groq_fallback_hits
+        return {
+            "activeCooldownEntries": active_cooldowns,
+            "failoverEvents": failovers,
+            "groqFallbackHits": groq_hits,
+            "groqReady": is_valid_groq_key(getattr(settings, "GROQ_API_KEY", "")),
+            "groqModels": _resolve_groq_models(),
+        }
+
+    @staticmethod
+    async def _call_groq_text(
+        prompt: str,
+        system_instruction: str,
+        temperature: float,
+        max_tokens: int = 1400,
+    ) -> Optional[str]:
+        """Tầng dự phòng chéo nhà cung cấp siêu tốc qua Groq LPU (`qwen/qwen3.8-27b` -> `openai/gpt-oss-120b`)."""
+        global _groq_fallback_hits
+        groq_key = (getattr(settings, "GROQ_API_KEY", "") or "").strip()
+        if not is_valid_groq_key(groq_key):
+            return None
+
+        client = get_http_client()
+        now = time.monotonic()
+        messages: List[Dict[str, str]] = []
+        if system_instruction:
+            messages.append({"role": "system", "content": system_instruction})
+        messages.append({"role": "user", "content": prompt})
+
+        for model_name in _resolve_groq_models():
+            tok = f"groq:{model_name}"
+            with _cooldown_lock:
+                exp = _provider_cooldown_until.get(tok)
+                if exp is not None and now < exp:
+                    continue
+
+            try:
+                res = await client.post(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {groq_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "model": model_name,
+                        "messages": messages,
+                        "temperature": temperature,
+                        "max_tokens": max_tokens,
+                    },
+                    timeout=10.0,
+                )
+                if res.status_code in (429, 503):
+                    with _cooldown_lock:
+                        _provider_cooldown_until[tok] = time.monotonic() + (60.0 if res.status_code == 429 else 15.0)
+                    continue
+                res.raise_for_status()
+                choices = res.json().get("choices") or []
+                if choices:
+                    raw_content = str((choices[0].get("message") or {}).get("content") or "")
+                    cleaned = _strip_reasoning_tags(raw_content)
+                    if cleaned:
+                        with _cooldown_lock:
+                            _groq_fallback_hits += 1
+                        return cleaned
+            except Exception as exc:
+                logger.warning("Groq text fallback candidate failed", model=model_name, error=str(exc))
+
+        return None
+
+    @staticmethod
+    async def _call_groq_structured_json(
+        prompt: str,
+        system_instruction: str,
+        temperature: float,
+        max_tokens: int = 2800,
+    ) -> Optional[Dict[str, Any]]:
+        """Tầng dự phòng chéo nhà cung cấp trả về JSON nghiêm ngặt (`json_object`) qua Groq LPU."""
+        global _groq_fallback_hits
+        groq_key = (getattr(settings, "GROQ_API_KEY", "") or "").strip()
+        if not is_valid_groq_key(groq_key):
+            return None
+
+        client = get_http_client()
+        now = time.monotonic()
+        sys_msg = (system_instruction or "Respond strictly with a valid JSON object.").strip()
+        if "json" not in sys_msg.lower() and "json" not in prompt.lower():
+            sys_msg = f"{sys_msg}\nChỉ trả về đúng một đối tượng JSON hợp lệ (valid JSON object)."
+
+        messages = [
+            {"role": "system", "content": sys_msg},
+            {"role": "user", "content": prompt},
+        ]
+
+        for model_name in _resolve_groq_models():
+            tok = f"groq_json:{model_name}"
+            with _cooldown_lock:
+                exp = _provider_cooldown_until.get(tok)
+                if exp is not None and now < exp:
+                    continue
+
+            try:
+                res = await client.post(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {groq_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "model": model_name,
+                        "messages": messages,
+                        "temperature": temperature,
+                        "max_tokens": min(max_tokens, 4096),
+                        "response_format": {"type": "json_object"},
+                    },
+                    timeout=12.0,
+                )
+                if res.status_code in (429, 503):
+                    with _cooldown_lock:
+                        _provider_cooldown_until[tok] = time.monotonic() + (60.0 if res.status_code == 429 else 15.0)
+                    continue
+                res.raise_for_status()
+                choices = res.json().get("choices") or []
+                if choices:
+                    raw_content = _strip_reasoning_tags(
+                        str((choices[0].get("message") or {}).get("content") or "")
+                    )
+                    if raw_content:
+                        cleaned = re.sub(
+                            r"^```(?:json)?\s*|\s*```$", "", raw_content, flags=re.IGNORECASE
+                        ).strip()
+                        parsed = json.loads(cleaned)
+                        if isinstance(parsed, dict):
+                            with _cooldown_lock:
+                                _groq_fallback_hits += 1
+                            return parsed
+            except Exception as exc:
+                logger.warning("Groq structured JSON candidate failed", model=model_name, error=str(exc))
+
+        return None
 
     @staticmethod
     async def generate_text(
-        prompt: str, system_instruction: str = "", temperature: float = 0.25
+        prompt: str,
+        system_instruction: str = "",
+        temperature: float = 0.25,
+        domain: str = "default",
+        use_cache: bool = True,
     ) -> str:
-        """Sinh văn bản từ LLM thông qua chuỗi fallback Gemini Cloud -> Self-hosted vLLM.
-
-        Mục tiêu:
-            Đảm bảo tính sẵn sàng cao cho mọi tác vụ AI (trả lời RAG, sinh đề quiz, chấm bài tự luận, phân tích CV).
-            Nếu model chính quá tải (HTTP 429/503) hoặc chưa hỗ trợ (404), hệ thống tự trượt sang model kế tiếp
-            trong danh sách ứng viên trước khi dự phòng bằng máy chủ vLLM nội bộ.
-        Liên kết luồng (Cross-layer):
-            - Được gọi bởi `src/rag/agent_graph.py` (node Generate), `src/api/routes/grading_ai.py`,
-              và `src/api/routes/career_ai.py`.
-            - Gọi ra ngoài tới Google Generative Language REST API (`v1beta`) hoặc OpenAI-compatible vLLM API.
-        Đầu vào / Đầu ra:
-            - Input:
-                + `prompt`: Nội dung yêu cầu của người dùng / ngữ cảnh bài học.
-                + `system_instruction`: Chỉ dẫn vai trò hệ thống (System Prompt) định hình phong cách & ràng buộc JSON.
-                + `temperature`: Độ sáng tạo lấy mẫu (mặc định `0.25` ưu tiên chính xác, ít bịa đặt).
-            - Output: Chuỗi văn bản kết quả đã cắt khoảng trắng thừa; ném `RuntimeError` nếu mọi tầng đều thất bại
-              (để caller phía trên kích hoạt fallback heuristic/offline).
-        """
-        # Non-blocking async call to Google Gemini REST API (`GEMINI_MODEL`, default `gemini-3.5-flash`).
-        # Falls back to fallback candidate models, and self-hosted vLLM server if Gemini is unconfigured or unavailable.
+        """Sinh văn bản qua bể khóa Gemini đa dự án (Round-Robin + Cooldown) -> Groq LPU -> vLLM."""
         global vllm_cooldown_until
+        user_model = resolve_gemini_model_name(settings.GEMINI_MODEL)
+        cache_key = _build_llm_cache_key(
+            "text", domain, user_model, temperature, system_instruction, prompt
+        )
+        if use_cache:
+            cached = _cache_get(cache_key)
+            if isinstance(cached, str) and cached:
+                return cached
+
         client = get_http_client()
+        attempt_plan = build_gemini_attempt_plan(domain=domain, max_attempts=4)
 
-        # Bước 1: Kiểm tra Gemini API key hợp lệ; nếu hợp lệ thì xây dựng danh sách model fallback theo thứ tự ưu tiên:
-        # `GEMINI_MODEL (cấu hình) -> gemini-3.5-flash -> gemini-3.1-flash-lite -> gemini-3.8-flash`.
-        api_key = (settings.GEMINI_API_KEY or "").strip()
-        if is_valid_gemini_key(api_key):
-            user_model = (settings.GEMINI_MODEL or "").strip()
-            candidate_models = []
-            # Bỏ qua model cũ `gemini-2.5-flash` nếu còn sót trong cấu hình để ưu tiên thế hệ 3.x mới hơn.
-            if user_model and user_model != "gemini-2.5-flash":
-                candidate_models.append(user_model)
-            for m in ["gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-3.8-flash"]:
-                if m not in candidate_models:
-                    candidate_models.append(m)
-
-            # Bước 2: Thử lần lượt từng model Gemini trong chuỗi ứng viên cho tới khi nhận được phản hồi hợp lệ.
-            for model_name in candidate_models:
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
-                body: Dict[str, Any] = {
-                    "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-                    "generationConfig": {
+        for idx, (api_key, model_name) in enumerate(attempt_plan):
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+            body: Dict[str, Any] = {
+                "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                "generationConfig": _apply_fast_thinking_config(
+                    model_name,
+                    {
                         "temperature": temperature,
                         "maxOutputTokens": 1200,
                     },
-                }
-                if system_instruction:
-                    body["systemInstruction"] = {"parts": [{"text": system_instruction}]}
+                ),
+            }
+            if system_instruction:
+                body["systemInstruction"] = {"parts": [{"text": system_instruction}]}
 
-                try:
-                    # Đặt timeout 10s mỗi model để tránh kẹt quá lâu trước khi chuyển sang model dự phòng.
-                    res = await client.post(url, json=body, timeout=10.0)
-                    # Nếu gặp lỗi tạm thời (404 model chưa mở, 429 hết quota, 503 quá tải), trượt sang model tiếp theo.
-                    if res.status_code in (404, 503, 429) and model_name != candidate_models[-1]:
-                        logger.warning(
-                            "Gemini model returned temporary error, trying next candidate",
-                            model=model_name,
-                            status=res.status_code,
-                        )
-                        continue
-                    res.raise_for_status()
-                    data = res.json()
-                    # Bước 3: Trích xuất nội dung text từ cấu trúc `candidates[0].content.parts`.
-                    candidates: List[Dict[str, Any]] = data.get("candidates") or []
-                    if candidates:
-                        parts = (candidates[0].get("content") or {}).get("parts") or []
-                        text = "".join(str(p.get("text") or "") for p in parts).strip()
-                        if text:
-                            return text
-                except Exception as e:
+            try:
+                res = await client.post(
+                    url,
+                    headers={"x-goog-api-key": api_key},
+                    json=body,
+                    timeout=11.0,
+                )
+                if res.status_code in (400, 403, 404, 429, 503):
+                    err_body = res.text[:260]
+                    mark_key_model_cooldown(api_key, model_name, res.status_code, err_body)
                     logger.warning(
-                        "Gemini REST call failed, trying next candidate or fallback",
+                        "Gemini key/model rotated on upstream status",
+                        domain=domain,
+                        key_mask=mask_api_key(api_key),
                         model=model_name,
-                        error=str(e),
+                        status=res.status_code,
+                        attempt=idx + 1,
                     )
+                    continue
+                res.raise_for_status()
+                data = res.json()
+                candidates: List[Dict[str, Any]] = data.get("candidates") or []
+                if candidates:
+                    parts = (candidates[0].get("content") or {}).get("parts") or []
+                    text = "".join(str(p.get("text") or "") for p in parts if not p.get("thought")).strip()
+                    if text:
+                        if use_cache:
+                            _cache_set(cache_key, text)
+                        return text
+            except Exception as e:
+                logger.warning(
+                    "Gemini REST call failed, rotating to next key/provider",
+                    domain=domain,
+                    key_mask=mask_api_key(api_key),
+                    model=model_name,
+                    error=str(e),
+                )
 
-        # Bước 4: Kiểm tra Circuit Breaker của tầng vLLM — nếu đang trong thời gian chờ 60s hoặc chưa cấu hình
-        # thì từ chối ngay (fail-fast) để không làm treo request.
-        if time.time() < vllm_cooldown_until or not settings.VLLM_API_BASE:
+        # Tầng dự phòng 2 (Cross-Vendor Ultra-Fast LPU): Groq Cloud (`qwen/qwen3.8-27b` -> `openai/gpt-oss-120b`)
+        groq_text = await LLMGateway._call_groq_text(
+            prompt=prompt,
+            system_instruction=system_instruction,
+            temperature=temperature,
+        )
+        if groq_text:
+            if use_cache:
+                _cache_set(cache_key, groq_text)
+            return groq_text
+
+        # Tầng dự phòng 3: Kiểm tra Circuit Breaker của máy chủ vLLM self-hosted
+        if time.time() < vllm_cooldown_until or not _is_usable_vllm_base(settings.VLLM_API_BASE):
             raise RuntimeError("All LLM providers are currently in cooldown or unavailable")
 
-        # Bước 5: Tầng dự phòng cuối cùng — gọi máy chủ vLLM self-hosted theo chuẩn OpenAI Chat Completions API
-        # (mô hình mã nguồn mở `Qwen/Qwen2.5-7B-Instruct`).
         try:
             headers = {}
             if settings.VLLM_API_KEY:
@@ -160,13 +572,216 @@ class LLMGateway:
                     ],
                     "temperature": temperature,
                 },
-                timeout=8.0,
+                timeout=4.0,
             )
             res.raise_for_status()
             data = res.json()
-            return str(data["choices"][0]["message"]["content"]).strip()
+            text_out = str(data["choices"][0]["message"]["content"]).strip()
+            if text_out and use_cache:
+                _cache_set(cache_key, text_out)
+            return text_out
         except Exception as e:
-            # Bước 6: Nếu vLLM cũng lỗi, bật Circuit Breaker trong 60 giây để bảo vệ hiệu năng hệ thống.
             vllm_cooldown_until = time.time() + 60.0
             logger.error("vLLM fallback call failed", error=str(e))
             raise RuntimeError("Failed to generate response from all available LLM backends")
+
+    @staticmethod
+    async def generate_structured_json(
+        prompt: str,
+        system_instruction: str = "",
+        temperature: float = 0.15,
+        max_output_tokens: int = 2800,
+        domain: str = "default",
+        use_cache: bool = True,
+    ) -> Dict[str, Any]:
+        """Sinh JSON cấu trúc qua bể khóa Gemini đa dự án (`responseMimeType='application/json'`) -> dự phòng Groq `json_object`."""
+        user_model = resolve_gemini_model_name(settings.GEMINI_MODEL)
+        cache_key = _build_llm_cache_key(
+            "json", domain, user_model, temperature, system_instruction, prompt
+        )
+        if use_cache:
+            cached = _cache_get(cache_key)
+            if isinstance(cached, dict) and cached:
+                return cached
+
+        client = get_http_client()
+        attempt_plan = build_gemini_attempt_plan(domain=domain, max_attempts=4)
+
+        for idx, (api_key, model_name) in enumerate(attempt_plan):
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+            body: Dict[str, Any] = {
+                "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                "generationConfig": _apply_fast_thinking_config(
+                    model_name,
+                    {
+                        "temperature": temperature,
+                        "maxOutputTokens": max_output_tokens,
+                        "responseMimeType": "application/json",
+                    },
+                ),
+            }
+            if system_instruction:
+                body["systemInstruction"] = {"parts": [{"text": system_instruction}]}
+
+            try:
+                res = await client.post(
+                    url,
+                    headers={"x-goog-api-key": api_key},
+                    json=body,
+                    timeout=14.0,
+                )
+                if res.status_code in (400, 403, 404, 429, 503):
+                    err_body = res.text[:260]
+                    mark_key_model_cooldown(api_key, model_name, res.status_code, err_body)
+                    logger.warning(
+                        "Structured JSON Gemini key/model rotated",
+                        domain=domain,
+                        key_mask=mask_api_key(api_key),
+                        model=model_name,
+                        status=res.status_code,
+                        attempt=idx + 1,
+                    )
+                    continue
+                res.raise_for_status()
+                candidates: List[Dict[str, Any]] = res.json().get("candidates") or []
+                if candidates:
+                    parts = (candidates[0].get("content") or {}).get("parts") or []
+                    raw_text = "".join(str(p.get("text") or "") for p in parts if not p.get("thought")).strip()
+                    if raw_text:
+                        cleaned = re.sub(
+                            r"^```(?:json)?\s*|\s*```$", "", raw_text, flags=re.IGNORECASE
+                        ).strip()
+                        parsed = json.loads(cleaned)
+                        if isinstance(parsed, dict):
+                            if use_cache:
+                                _cache_set(cache_key, parsed)
+                            return copy.deepcopy(parsed)
+            except Exception as exc:
+                logger.warning(
+                    "Structured JSON Gemini call failed, trying next key/provider",
+                    domain=domain,
+                    key_mask=mask_api_key(api_key),
+                    model=model_name,
+                    error=str(exc),
+                )
+
+        # Dự phòng chéo nhà cung cấp qua Groq LPU (`json_object`)
+        groq_parsed = await LLMGateway._call_groq_structured_json(
+            prompt=prompt,
+            system_instruction=system_instruction,
+            temperature=temperature,
+            max_tokens=max_output_tokens,
+        )
+        if isinstance(groq_parsed, dict) and groq_parsed:
+            if use_cache:
+                _cache_set(cache_key, groq_parsed)
+            return copy.deepcopy(groq_parsed)
+
+        raise RuntimeError("Structured JSON LLM backend unavailable or unconfigured")
+
+    @staticmethod
+    async def generate_multimodal_json(
+        prompt: str,
+        inline_base64: Optional[str] = None,
+        mime_type: str = "application/pdf",
+        system_instruction: str = "",
+        temperature: float = 0.0,
+        max_output_tokens: int = 2800,
+        domain: str = "career",
+        use_cache: bool = True,
+        media_bytes: Optional[bytes] = None,
+    ) -> Dict[str, Any]:
+        """Gọi Gemini Multimodal (`inlineData`, ví dụ `application/pdf` ~258 tokens/trang) xoay vòng đa khóa có lưu đệm SHA-256."""
+        effective_b64 = (inline_base64 or "").strip()
+        if not effective_b64 and media_bytes:
+            effective_b64 = base64.b64encode(media_bytes).decode("ascii")
+        if not effective_b64:
+            raise ValueError("Missing inline_base64 or media_bytes for multimodal call")
+
+        user_model = resolve_gemini_model_name(settings.GEMINI_MODEL)
+        blob_digest = hashlib.sha256(effective_b64.encode("ascii", errors="ignore")).hexdigest()
+        cache_key = _build_llm_cache_key(
+            f"mm_json:{mime_type}:{blob_digest}",
+            domain,
+            user_model,
+            temperature,
+            system_instruction,
+            prompt,
+        )
+        if use_cache:
+            cached = _cache_get(cache_key)
+            if isinstance(cached, dict) and cached:
+                return cached
+
+        client = get_http_client()
+        attempt_plan = build_gemini_attempt_plan(domain=domain, max_attempts=4)
+        if not attempt_plan:
+            raise RuntimeError("Multimodal Gemini key unavailable or unconfigured")
+
+        for idx, (api_key, model_name) in enumerate(attempt_plan):
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+            body: Dict[str, Any] = {
+                "contents": [
+                    {
+                        "role": "user",
+                        "parts": [
+                            {"inlineData": {"mimeType": mime_type, "data": effective_b64}},
+                            {"text": prompt},
+                        ],
+                    }
+                ],
+                "generationConfig": _apply_fast_thinking_config(
+                    model_name,
+                    {
+                        "temperature": temperature,
+                        "maxOutputTokens": max_output_tokens,
+                        "responseMimeType": "application/json",
+                    },
+                ),
+            }
+            if system_instruction:
+                body["systemInstruction"] = {"parts": [{"text": system_instruction}]}
+
+            try:
+                res = await client.post(
+                    url,
+                    headers={"x-goog-api-key": api_key},
+                    json=body,
+                    timeout=18.0,
+                )
+                if res.status_code in (400, 403, 404, 429, 503):
+                    err_body = res.text[:260]
+                    mark_key_model_cooldown(api_key, model_name, res.status_code, err_body)
+                    logger.warning(
+                        "Multimodal Gemini key/model rotated",
+                        domain=domain,
+                        key_mask=mask_api_key(api_key),
+                        model=model_name,
+                        status=res.status_code,
+                        attempt=idx + 1,
+                    )
+                    continue
+                res.raise_for_status()
+                candidates: List[Dict[str, Any]] = res.json().get("candidates") or []
+                if candidates:
+                    parts = (candidates[0].get("content") or {}).get("parts") or []
+                    raw_text = "".join(str(p.get("text") or "") for p in parts if not p.get("thought")).strip()
+                    if raw_text:
+                        cleaned = re.sub(
+                            r"^```(?:json)?\s*|\s*```$", "", raw_text, flags=re.IGNORECASE
+                        ).strip()
+                        parsed = json.loads(cleaned)
+                        if isinstance(parsed, dict):
+                            if use_cache:
+                                _cache_set(cache_key, parsed)
+                            return copy.deepcopy(parsed)
+            except Exception as exc:
+                logger.warning(
+                    "Multimodal JSON Gemini call failed, trying next key/model",
+                    domain=domain,
+                    key_mask=mask_api_key(api_key),
+                    model=model_name,
+                    error=str(exc),
+                )
+
+        raise RuntimeError("Multimodal JSON LLM backend unavailable")

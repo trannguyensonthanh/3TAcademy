@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 
-export const AVATAR_MINH_KHOA = '/assets/aistudio/image_49d8b1b9.png';
-export const AVATAR_THU_HA = '/assets/aistudio/image_658e8a8d.png';
-export const AVATAR_HOANG_NAM = '/assets/aistudio/image_27b5cd98.png';
+export const AVATAR_MINH_KHOA =
+  "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='60' fill='%23E2E8F0'/%3E%3Ccircle cx='60' cy='46' r='22' fill='%23F1C2A5'/%3E%3Cpath d='M38 42c0-15 10-24 22-24s22 9 22 24c-4-6-11-9-22-9s-18 3-22 9z' fill='%231E293B'/%3E%3Cpath d='M24 112c4-24 18-36 36-36s32 12 36 36z' fill='%230F172A'/%3E%3Cpath d='M50 76l10 18 10-18z' fill='%23F8FAFC'/%3E%3C/svg%3E";
+export const AVATAR_THU_HA =
+  "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='60' fill='%23D1FAE5'/%3E%3Cpath d='M34 50c0-18 11-30 26-30s26 12 26 30v22H34z' fill='%231E293B'/%3E%3Ccircle cx='60' cy='48' r='20' fill='%23F5CBA7'/%3E%3Cpath d='M26 112c5-23 18-34 34-34s29 11 34 34z' fill='%23065F46'/%3E%3Cpath d='M51 78l9 15 9-15z' fill='%23ECFDF5'/%3E%3C/svg%3E";
 
 /**
  * Resilient Avatar component obeying the Zero-Broken-Image Policy.

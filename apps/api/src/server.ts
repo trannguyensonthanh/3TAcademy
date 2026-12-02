@@ -10,6 +10,11 @@ import {
   getConfiguredSepayWebhookUrls,
   reconcileUnmatchedSepayTransactions,
 } from './modules/order/order.routes.js';
+import { attachProctoringWsBridge } from './modules/assessment/proctoringWsBridge.js';
+import {
+  startStudyReminderScheduler,
+  stopStudyReminderScheduler,
+} from './integrations/studyReminder.service.js';
 
 async function initializeDatabaseOnStartup() {
   try {
@@ -43,6 +48,9 @@ async function initializeDatabaseOnStartup() {
 
     // 3. Reconcile any pending/unmatched SePay webhook transactions without touching existing cohorts/sessions
     await reconcileUnmatchedSepayTransactions();
+
+    // 4. Khởi động bộ lập lịch tự động Nhắc nhở Học tập AI + Gmail SMTP
+    startStudyReminderScheduler();
   } catch (err) {
     logger.warn({ err }, 'Database startup initialization encountered an error');
   }
@@ -56,8 +64,11 @@ const server = app.listen(env.PORT, () => {
   void initializeDatabaseOnStartup();
 });
 
+attachProctoringWsBridge(server);
+
 const gracefulShutdown = async (signal: string) => {
   logger.info(`Received ${signal}. Shutting down gracefully...`);
+  stopStudyReminderScheduler();
   server.close(async () => {
     logger.info('HTTP server closed');
     try {

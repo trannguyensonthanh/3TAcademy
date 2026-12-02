@@ -6,11 +6,25 @@ interface FormattedChatMessageProps {
   className?: string;
 }
 
+function cleanLatexFormula(rawFormula: string): string {
+  return rawFormula
+    .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '($1) / ($2)')
+    .replace(/\\text\{([^{}]+)\}/g, '$1')
+    .replace(/\\(?:cdot|times)/g, ' × ')
+    .replace(/\\(?:leq|le)/g, ' ≤ ')
+    .replace(/\\(?:geq|ge)/g, ' ≥ ')
+    .replace(/\\(?:neq|ne)/g, ' ≠ ')
+    .replace(/\\(?:approx)/g, ' ≈ ')
+    .replace(/\\(?:sum)/g, '∑')
+    .replace(/\\/g, '')
+    .trim();
+}
+
 function renderInlineFormatting(line: string, isUser?: boolean): React.ReactNode[] {
   // Clean stray markdown headers if any remain inline
   const cleanedLine = line.replace(/^#{1,4}\s+/, '');
-  // Match **bold** or `code`
-  const tokenRegex = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+  // Match **bold**, `code`, or $inline_math$
+  const tokenRegex = /(\*\*[^*]+\*\*|`[^`]+`|\$[^$\n]{1,120}\$)/g;
   const parts = cleanedLine.split(tokenRegex);
 
   return parts.map((part, idx) => {
@@ -29,8 +43,12 @@ function renderInlineFormatting(line: string, isUser?: boolean): React.ReactNode
         </strong>
       );
     }
-    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
-      const content = part.slice(1, -1);
+    if (
+      (part.startsWith('`') && part.endsWith('`') && part.length > 2) ||
+      (part.startsWith('$') && part.endsWith('$') && part.length > 2)
+    ) {
+      const rawContent = part.slice(1, -1);
+      const content = part.startsWith('$') ? cleanLatexFormula(rawContent) : rawContent;
       return (
         <span
           key={idx}

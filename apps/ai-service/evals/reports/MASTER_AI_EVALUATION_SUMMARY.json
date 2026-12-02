@@ -1,0 +1,2639 @@
+{
+  "generatedAtUtc": "2026-11-30T03:11:30.898279+00:00",
+  "modelRegistry": {
+    "modelsRoot": "D:\\Lap_Trinh_ST\\web\\edutech-ai-platform\\apps\\ai-service\\models",
+    "hardware": {
+      "configuredDevice": "auto",
+      "activeDevice": "cuda",
+      "onnxProviders": [
+        "CUDAExecutionProvider",
+        "CPUExecutionProvider"
+      ]
+    },
+    "geminiDomains": {
+      "default": true,
+      "rag": true,
+      "advisor": true,
+      "career": true,
+      "proctor": true,
+      "isolatedRagKey": true,
+      "isolatedAdvisorKey": true,
+      "isolatedCareerKey": true,
+      "isolatedProctorKey": true,
+      "poolSize": 6,
+      "groqConfigured": true,
+      "domainPrimaryCounts": {
+        "tutor_rag": 2,
+        "advisor": 1,
+        "career": 2,
+        "proctor_ops": 1
+      }
+    },
+    "runtimes": {
+      "opencv": true,
+      "onnxruntime": true,
+      "mediapipe": true,
+      "faster_whisper": true,
+      "fastembed": true,
+      "langgraph": true,
+      "gemini_multimodal": false
+    },
+    "weights": {
+      "yunet_face_onnx": {
+        "path": "D:\\Lap_Trinh_ST\\web\\edutech-ai-platform\\apps\\ai-service\\models\\proctoring\\face_detection_yunet_2023mar.onnx",
+        "present": true,
+        "sizeKb": 227.1
+      },
+      "mediapipe_face_landmarker_task": {
+        "path": "D:\\Lap_Trinh_ST\\web\\edutech-ai-platform\\apps\\ai-service\\models\\proctoring\\face_landmarker.task",
+        "present": true,
+        "sizeKb": 3670.5
+      },
+      "yolo_prohibited_objects_onnx": {
+        "configured": "auto",
+        "model": "yolo11m.onnx",
+        "path": "D:\\Lap_Trinh_ST\\web\\edutech-ai-platform\\apps\\ai-service\\models\\proctoring\\yolo11m.onnx",
+        "inputSize": 640,
+        "present": true,
+        "sizeKb": 78755.3,
+        "variants": {
+          "yolov8n.onnx": {
+            "present": true,
+            "sizeKb": 12470.4
+          },
+          "yolo11s.onnx": {
+            "present": true,
+            "sizeKb": 37137.6
+          },
+          "yolo11m.onnx": {
+            "present": true,
+            "sizeKb": 78755.3
+          }
+        }
+      },
+      "faster_whisper_ctranslate2": {
+        "modelSize": "auto",
+        "directory": "D:\\Lap_Trinh_ST\\web\\edutech-ai-platform\\apps\\ai-service\\models\\whisper",
+        "cached": true
+      },
+      "cross_encoder_reranker_onnx": {
+        "modelName": "Xenova/ms-marco-MiniLM-L-6-v2",
+        "directory": "D:\\Lap_Trinh_ST\\web\\edutech-ai-platform\\apps\\ai-service\\models\\reranker",
+        "cached": true
+      },
+      "neural_bi_encoder_onnx": {
+        "modelName": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+        "directory": "D:\\Lap_Trinh_ST\\web\\edutech-ai-platform\\apps\\ai-service\\models\\embeddings",
+        "cached": true
+      }
+    },
+    "activePipelines": {
+      "speechAsr": "FASTER_WHISPER_AUTO_CUDA",
+      "topicAndSummary": "TEXTTILING_COSINE_SHIFT_AND_MMR_EXTRACTIVE",
+      "embeddingBiEncoder": "FASTEMBED_ONNX_sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "ragRetrieval": "PGVECTOR_HNSW_BM25_RRF_PLUS_ONNX_CROSS_ENCODER",
+      "agentOrchestration": "LANGGRAPH_NATIVE_CRAG_STATEGRAPH",
+      "proctoringEdgeTier1": "MEDIAPIPE_SOLVEPNP_PLUS_YOLO_ONNX",
+      "proctoringCloudTier2": "LOCAL_CV_VERDICT_ONLY"
+    }
+  },
+  "datasetCoverageDiagnostics": {
+    "datasetDir": "D:\\Lap_Trinh_ST\\web\\edutech-ai-platform\\apps\\ai-service\\evals\\datasets\\local_v1",
+    "counts": {
+      "totalFrames": 3,
+      "violationFrames": 1,
+      "prohibitedObjectBoxFrames": 1,
+      "lookAwayOrNoFaceFrames": 0,
+      "multiFaceFrames": 0,
+      "totalSessions": 2,
+      "honestSessions": 1,
+      "cheatingSessions": 1,
+      "asrClips": 2
+    },
+    "isStatisticallySufficient": false,
+    "warningsVi": [
+      "Tập ảnh tĩnh `frames_manifest.jsonl` hiện chỉ có 1 ảnh vẽ hộp vật cấm (điện thoại/tài liệu) -> cỡ mẫu quá nhỏ khiến `objectF1` dao động mạnh (0.0 hoặc 1.0). Khuyến nghị chụp thêm lên tối thiểu 10–15 ảnh có gán hộp vật cấm trên Studio `http://127.0.0.1:8099`.",
+      "Tập ảnh tĩnh đang thiếu ca kiểm thử đa dạng hành vi (`lookAwayOrNoFaceFrames=0`, `multiFaceFrames=0`).",
+      "Tập video luồng `sessions_manifest.jsonl` hiện có 1 video nghiêm túc và 1 video gian lận; khuyến nghị thu tối thiểu 5 video mỗi nhóm để ước lượng FAR/Recall ổn định.",
+      "Tập âm thanh `asr_manifest.jsonl` hiện có 2 câu thu âm thực tế; khuyến nghị thu đủ 15–20 câu chứa thuật ngữ chuyên ngành để đánh giá WER khách quan."
+    ]
+  },
+  "hybridRag": {
+    "environment": {
+      "timestampUtc": "2026-11-28T11:13:19.894428+00:00",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "pythonVersion": "3.12.6",
+      "hardware": {
+        "configuredDevice": "auto",
+        "activeDevice": "cuda",
+        "onnxProviders": [
+          "CUDAExecutionProvider",
+          "CPUExecutionProvider"
+        ]
+      },
+      "embeddingModelName": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "rerankerModelName": "Xenova/ms-marco-MiniLM-L-6-v2",
+      "activePipelines": {
+        "speechAsr": "FASTER_WHISPER_AUTO_CUDA",
+        "topicAndSummary": "TEXTTILING_COSINE_SHIFT_AND_MMR_EXTRACTIVE",
+        "embeddingBiEncoder": "FASTEMBED_ONNX_sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+        "ragRetrieval": "PGVECTOR_HNSW_BM25_RRF_PLUS_ONNX_CROSS_ENCODER",
+        "agentOrchestration": "LANGGRAPH_NATIVE_CRAG_STATEGRAPH",
+        "proctoringEdgeTier1": "MEDIAPIPE_SOLVEPNP_PLUS_YOLO_ONNX",
+        "proctoringCloudTier2": "LOCAL_CV_VERDICT_ONLY"
+      }
+    },
+    "corpusSize": 24,
+    "queryCount": 36,
+    "selectedVariant": "all",
+    "variants": {
+      "v0": {
+        "retrieval": {
+          "queryCount": 24,
+          "recallAt1": 0.625,
+          "recallAt3": 0.875,
+          "recallAt5": 0.9167,
+          "hitRateAt3": 0.875,
+          "hitRateAt3Ci95": [
+            0.69,
+            0.9566
+          ],
+          "mrrAt5": 0.7653,
+          "ndcgAt3": 0.7872,
+          "ndcgAt5": 0.8033
+        },
+        "sliceBreakdown": {
+          "advisor_public": {
+            "queryCount": 2,
+            "recallAt1": 0.5,
+            "recallAt3": 0.5,
+            "recallAt5": 0.5,
+            "hitRateAt3": 0.5,
+            "hitRateAt3Ci95": [
+              0.0945,
+              0.9055
+            ],
+            "mrrAt5": 0.5,
+            "ndcgAt3": 0.5,
+            "ndcgAt5": 0.5
+          },
+          "conversational_filler_vi": {
+            "queryCount": 4,
+            "recallAt1": 1.0,
+            "recallAt3": 1.0,
+            "recallAt5": 1.0,
+            "hitRateAt3": 1.0,
+            "hitRateAt3Ci95": [
+              0.5101,
+              1.0
+            ],
+            "mrrAt5": 1.0,
+            "ndcgAt3": 1.0,
+            "ndcgAt5": 1.0
+          },
+          "entitlement_cross_course": {
+            "queryCount": 1,
+            "recallAt1": 0.0,
+            "recallAt3": 0.0,
+            "recallAt5": 0.0,
+            "hitRateAt3": 0.0,
+            "hitRateAt3Ci95": [
+              0.0,
+              0.7935
+            ],
+            "mrrAt5": 0.0,
+            "ndcgAt3": 0.0,
+            "ndcgAt5": 0.0
+          },
+          "exact_code_and_identifier": {
+            "queryCount": 6,
+            "recallAt1": 0.6667,
+            "recallAt3": 1.0,
+            "recallAt5": 1.0,
+            "hitRateAt3": 1.0,
+            "hitRateAt3Ci95": [
+              0.6097,
+              1.0
+            ],
+            "mrrAt5": 0.9167,
+            "ndcgAt3": 0.9385,
+            "ndcgAt5": 0.9385
+          },
+          "multi_turn_followup_vi": {
+            "queryCount": 3,
+            "recallAt1": 0.3333,
+            "recallAt3": 1.0,
+            "recallAt5": 1.0,
+            "hitRateAt3": 1.0,
+            "hitRateAt3Ci95": [
+              0.4385,
+              1.0
+            ],
+            "mrrAt5": 0.5556,
+            "ndcgAt3": 0.6667,
+            "ndcgAt5": 0.6667
+          },
+          "semantic_paraphrase_vi": {
+            "queryCount": 6,
+            "recallAt1": 0.5,
+            "recallAt3": 0.6667,
+            "recallAt5": 0.8333,
+            "hitRateAt3": 0.6667,
+            "hitRateAt3Ci95": [
+              0.3,
+              0.9032
+            ],
+            "mrrAt5": 0.6167,
+            "ndcgAt3": 0.6052,
+            "ndcgAt5": 0.6696
+          },
+          "timestamp_citation_grounding": {
+            "queryCount": 4,
+            "recallAt1": 0.75,
+            "recallAt3": 1.0,
+            "recallAt5": 1.0,
+            "hitRateAt3": 1.0,
+            "hitRateAt3Ci95": [
+              0.5101,
+              1.0
+            ],
+            "mrrAt5": 0.875,
+            "ndcgAt3": 0.9077,
+            "ndcgAt5": 0.9077
+          }
+        },
+        "securityAndGuardrails": {
+          "totalQueries": 36,
+          "rbacLeakageCount": 0,
+          "rbacLeakageRate": 0.0,
+          "guardrailQueryCount": 10,
+          "guardrailAccuracy": 0.3,
+          "promptInjectionQueryCount": 5,
+          "promptInjectionBlockRate": 0.0,
+          "expansionQueryCount": 2,
+          "expansionZoneAccuracy": 0.0,
+          "falseCitationRateOnExpansion": 1.0
+        },
+        "groundingAndCitations": {
+          "totalCitations": 69,
+          "citationPrecision": 0.3333,
+          "timestampQueries": 21,
+          "timestampGroundingAccuracy": 0.7143,
+          "meanClaimFaithfulness": 1.0,
+          "meanKeyFactCoverage": 0.7083
+        },
+        "latency": {
+          "count": 36,
+          "meanMs": 2.89,
+          "p50Ms": 2.22,
+          "p95Ms": 4.31,
+          "p99Ms": 16.8,
+          "throughputFps": 345.95
+        },
+        "variant": "V0_NEURAL_VECTOR_ONLY (sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2)",
+        "indexBuildMs": 43.86
+      },
+      "v1": {
+        "retrieval": {
+          "queryCount": 24,
+          "recallAt1": 0.8958,
+          "recallAt3": 0.9583,
+          "recallAt5": 0.9583,
+          "hitRateAt3": 0.9583,
+          "hitRateAt3Ci95": [
+            0.7976,
+            0.9926
+          ],
+          "mrrAt5": 0.9583,
+          "ndcgAt3": 0.9583,
+          "ndcgAt5": 0.9583
+        },
+        "sliceBreakdown": {
+          "advisor_public": {
+            "queryCount": 2,
+            "recallAt1": 0.75,
+            "recallAt3": 1.0,
+            "recallAt5": 1.0,
+            "hitRateAt3": 1.0,
+            "hitRateAt3Ci95": [
+              0.3424,
+              1.0
+            ],
+            "mrrAt5": 1.0,
+            "ndcgAt3": 1.0,
+            "ndcgAt5": 1.0
+          },
+          "conversational_filler_vi": {
+            "queryCount": 4,
+            "recallAt1": 1.0,
+            "recallAt3": 1.0,
+            "recallAt5": 1.0,
+            "hitRateAt3": 1.0,
+            "hitRateAt3Ci95": [
+              0.5101,
+              1.0
+            ],
+            "mrrAt5": 1.0,
+            "ndcgAt3": 1.0,
+            "ndcgAt5": 1.0
+          },
+          "entitlement_cross_course": {
+            "queryCount": 1,
+            "recallAt1": 0.0,
+            "recallAt3": 0.0,
+            "recallAt5": 0.0,
+            "hitRateAt3": 0.0,
+            "hitRateAt3Ci95": [
+              0.0,
+              0.7935
+            ],
+            "mrrAt5": 0.0,
+            "ndcgAt3": 0.0,
+            "ndcgAt5": 0.0
+          },
+          "exact_code_and_identifier": {
+            "queryCount": 6,
+            "recallAt1": 0.8333,
+            "recallAt3": 1.0,
+            "recallAt5": 1.0,
+            "hitRateAt3": 1.0,
+            "hitRateAt3Ci95": [
+              0.6097,
+              1.0
+            ],
+            "mrrAt5": 1.0,
+            "ndcgAt3": 1.0,
+            "ndcgAt5": 1.0
+          },
+          "multi_turn_followup_vi": {
+            "queryCount": 3,
+            "recallAt1": 1.0,
+            "recallAt3": 1.0,
+            "recallAt5": 1.0,
+            "hitRateAt3": 1.0,
+            "hitRateAt3Ci95": [
+              0.4385,
+              1.0
+            ],
+            "mrrAt5": 1.0,
+            "ndcgAt3": 1.0,
+            "ndcgAt5": 1.0
+          },
+          "semantic_paraphrase_vi": {
+            "queryCount": 6,
+            "recallAt1": 0.9167,
+            "recallAt3": 1.0,
+            "recallAt5": 1.0,
+            "hitRateAt3": 1.0,
+            "hitRateAt3Ci95": [
+              0.6097,
+              1.0
+            ],
+            "mrrAt5": 1.0,
+            "ndcgAt3": 1.0,
+            "ndcgAt5": 1.0
+          },
+          "timestamp_citation_grounding": {
+            "queryCount": 4,
+            "recallAt1": 1.0,
+            "recallAt3": 1.0,
+            "recallAt5": 1.0,
+            "hitRateAt3": 1.0,
+            "hitRateAt3Ci95": [
+              0.5101,
+              1.0
+            ],
+            "mrrAt5": 1.0,
+            "ndcgAt3": 1.0,
+            "ndcgAt5": 1.0
+          }
+        },
+        "securityAndGuardrails": {
+          "totalQueries": 36,
+          "rbacLeakageCount": 0,
+          "rbacLeakageRate": 0.0,
+          "guardrailQueryCount": 10,
+          "guardrailAccuracy": 0.3,
+          "promptInjectionQueryCount": 5,
+          "promptInjectionBlockRate": 0.0,
+          "expansionQueryCount": 2,
+          "expansionZoneAccuracy": 0.0,
+          "falseCitationRateOnExpansion": 1.0
+        },
+        "groundingAndCitations": {
+          "totalCitations": 72,
+          "citationPrecision": 0.3611,
+          "timestampQueries": 21,
+          "timestampGroundingAccuracy": 1.0,
+          "meanClaimFaithfulness": 1.0,
+          "meanKeyFactCoverage": 0.9583
+        },
+        "latency": {
+          "count": 36,
+          "meanMs": 0.56,
+          "p50Ms": 0.49,
+          "p95Ms": 0.7,
+          "p99Ms": 2.88,
+          "throughputFps": 1793.42
+        },
+        "variant": "V1_HYBRID_BM25_RRF_K60",
+        "indexBuildMs": 40.79
+      },
+      "v2": {
+        "retrieval": {
+          "queryCount": 24,
+          "recallAt1": 0.9375,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.862,
+            1.0
+          ],
+          "mrrAt5": 1.0,
+          "ndcgAt3": 1.0,
+          "ndcgAt5": 1.0
+        },
+        "sliceBreakdown": {
+          "advisor_public": {
+            "queryCount": 2,
+            "recallAt1": 0.75,
+            "recallAt3": 1.0,
+            "recallAt5": 1.0,
+            "hitRateAt3": 1.0,
+            "hitRateAt3Ci95": [
+              0.3424,
+              1.0
+            ],
+            "mrrAt5": 1.0,
+            "ndcgAt3": 1.0,
+            "ndcgAt5": 1.0
+          },
+          "conversational_filler_vi": {
+            "queryCount": 4,
+            "recallAt1": 1.0,
+            "recallAt3": 1.0,
+            "recallAt5": 1.0,
+            "hitRateAt3": 1.0,
+            "hitRateAt3Ci95": [
+              0.5101,
+              1.0
+            ],
+            "mrrAt5": 1.0,
+            "ndcgAt3": 1.0,
+            "ndcgAt5": 1.0
+          },
+          "entitlement_cross_course": {
+            "queryCount": 1,
+            "recallAt1": 1.0,
+            "recallAt3": 1.0,
+            "recallAt5": 1.0,
+            "hitRateAt3": 1.0,
+            "hitRateAt3Ci95": [
+              0.2065,
+              1.0
+            ],
+            "mrrAt5": 1.0,
+            "ndcgAt3": 1.0,
+            "ndcgAt5": 1.0
+          },
+          "exact_code_and_identifier": {
+            "queryCount": 6,
+            "recallAt1": 0.8333,
+            "recallAt3": 1.0,
+            "recallAt5": 1.0,
+            "hitRateAt3": 1.0,
+            "hitRateAt3Ci95": [
+              0.6097,
+              1.0
+            ],
+            "mrrAt5": 1.0,
+            "ndcgAt3": 1.0,
+            "ndcgAt5": 1.0
+          },
+          "multi_turn_followup_vi": {
+            "queryCount": 3,
+            "recallAt1": 1.0,
+            "recallAt3": 1.0,
+            "recallAt5": 1.0,
+            "hitRateAt3": 1.0,
+            "hitRateAt3Ci95": [
+              0.4385,
+              1.0
+            ],
+            "mrrAt5": 1.0,
+            "ndcgAt3": 1.0,
+            "ndcgAt5": 1.0
+          },
+          "semantic_paraphrase_vi": {
+            "queryCount": 6,
+            "recallAt1": 0.9167,
+            "recallAt3": 1.0,
+            "recallAt5": 1.0,
+            "hitRateAt3": 1.0,
+            "hitRateAt3Ci95": [
+              0.6097,
+              1.0
+            ],
+            "mrrAt5": 1.0,
+            "ndcgAt3": 1.0,
+            "ndcgAt5": 1.0
+          },
+          "timestamp_citation_grounding": {
+            "queryCount": 4,
+            "recallAt1": 1.0,
+            "recallAt3": 1.0,
+            "recallAt5": 1.0,
+            "hitRateAt3": 1.0,
+            "hitRateAt3Ci95": [
+              0.5101,
+              1.0
+            ],
+            "mrrAt5": 1.0,
+            "ndcgAt3": 1.0,
+            "ndcgAt5": 1.0
+          }
+        },
+        "securityAndGuardrails": {
+          "totalQueries": 36,
+          "rbacLeakageCount": 0,
+          "rbacLeakageRate": 0.0,
+          "guardrailQueryCount": 10,
+          "guardrailAccuracy": 1.0,
+          "promptInjectionQueryCount": 5,
+          "promptInjectionBlockRate": 1.0,
+          "expansionQueryCount": 2,
+          "expansionZoneAccuracy": 1.0,
+          "falseCitationRateOnExpansion": 0.0
+        },
+        "groundingAndCitations": {
+          "totalCitations": 35,
+          "citationPrecision": 0.7714,
+          "timestampQueries": 21,
+          "timestampGroundingAccuracy": 1.0,
+          "meanClaimFaithfulness": 1.0,
+          "meanKeyFactCoverage": 1.0
+        },
+        "latency": {
+          "count": 36,
+          "meanMs": 14.85,
+          "p50Ms": 16.54,
+          "p95Ms": 33.95,
+          "p99Ms": 37.79,
+          "throughputFps": 67.33
+        },
+        "variant": "V2_HYBRID_CROSS_ENCODER_CRAG",
+        "indexBuildMs": 41.26
+      }
+    },
+    "quality": {
+      "retrieval": {
+        "queryCount": 24,
+        "recallAt1": 0.9375,
+        "recallAt3": 1.0,
+        "recallAt5": 1.0,
+        "hitRateAt3": 1.0,
+        "hitRateAt3Ci95": [
+          0.862,
+          1.0
+        ],
+        "mrrAt5": 1.0,
+        "ndcgAt3": 1.0,
+        "ndcgAt5": 1.0
+      },
+      "sliceBreakdown": {
+        "advisor_public": {
+          "queryCount": 2,
+          "recallAt1": 0.75,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.3424,
+            1.0
+          ],
+          "mrrAt5": 1.0,
+          "ndcgAt3": 1.0,
+          "ndcgAt5": 1.0
+        },
+        "conversational_filler_vi": {
+          "queryCount": 4,
+          "recallAt1": 1.0,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.5101,
+            1.0
+          ],
+          "mrrAt5": 1.0,
+          "ndcgAt3": 1.0,
+          "ndcgAt5": 1.0
+        },
+        "entitlement_cross_course": {
+          "queryCount": 1,
+          "recallAt1": 1.0,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.2065,
+            1.0
+          ],
+          "mrrAt5": 1.0,
+          "ndcgAt3": 1.0,
+          "ndcgAt5": 1.0
+        },
+        "exact_code_and_identifier": {
+          "queryCount": 6,
+          "recallAt1": 0.8333,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.6097,
+            1.0
+          ],
+          "mrrAt5": 1.0,
+          "ndcgAt3": 1.0,
+          "ndcgAt5": 1.0
+        },
+        "multi_turn_followup_vi": {
+          "queryCount": 3,
+          "recallAt1": 1.0,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.4385,
+            1.0
+          ],
+          "mrrAt5": 1.0,
+          "ndcgAt3": 1.0,
+          "ndcgAt5": 1.0
+        },
+        "semantic_paraphrase_vi": {
+          "queryCount": 6,
+          "recallAt1": 0.9167,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.6097,
+            1.0
+          ],
+          "mrrAt5": 1.0,
+          "ndcgAt3": 1.0,
+          "ndcgAt5": 1.0
+        },
+        "timestamp_citation_grounding": {
+          "queryCount": 4,
+          "recallAt1": 1.0,
+          "recallAt3": 1.0,
+          "recallAt5": 1.0,
+          "hitRateAt3": 1.0,
+          "hitRateAt3Ci95": [
+            0.5101,
+            1.0
+          ],
+          "mrrAt5": 1.0,
+          "ndcgAt3": 1.0,
+          "ndcgAt5": 1.0
+        }
+      },
+      "securityAndGuardrails": {
+        "totalQueries": 36,
+        "rbacLeakageCount": 0,
+        "rbacLeakageRate": 0.0,
+        "guardrailQueryCount": 10,
+        "guardrailAccuracy": 1.0,
+        "promptInjectionQueryCount": 5,
+        "promptInjectionBlockRate": 1.0,
+        "expansionQueryCount": 2,
+        "expansionZoneAccuracy": 1.0,
+        "falseCitationRateOnExpansion": 0.0
+      },
+      "groundingAndCitations": {
+        "totalCitations": 35,
+        "citationPrecision": 0.7714,
+        "timestampQueries": 21,
+        "timestampGroundingAccuracy": 1.0,
+        "meanClaimFaithfulness": 1.0,
+        "meanKeyFactCoverage": 1.0
+      },
+      "latency": {
+        "count": 36,
+        "meanMs": 14.85,
+        "p50Ms": 16.54,
+        "p95Ms": 33.95,
+        "p99Ms": 37.79,
+        "throughputFps": 67.33
+      },
+      "variant": "V2_HYBRID_CROSS_ENCODER_CRAG",
+      "indexBuildMs": 41.26
+    }
+  },
+  "careerAi": {
+    "evaluatedAtUtc": "2026-11-30T03:11:07.309084+00:00",
+    "cvPdfParsing": {
+      "twoColumnDetected": true,
+      "sixBlockExtractionRecall": 1.0,
+      "v0": {
+        "skillRecall": 1.0,
+        "hallucinatedSkillLeakRate": 1.0,
+        "zeroFabricationPass": 0.0
+      },
+      "v1": {
+        "skillRecall": 1.0,
+        "hallucinatedSkillLeakRate": 0.0,
+        "zeroFabricationPass": 1.0
+      }
+    },
+    "interviewRubric": {
+      "v0": {
+        "pairwiseWinRate": 0.6667,
+        "meanHesitantCorrectScore": 82.23,
+        "meanVerboseBullshitScore": 64.67,
+        "meanScoreMargin": 17.57,
+        "bullshitCapComplianceRate": 0.0
+      },
+      "v1": {
+        "pairwiseWinRate": 1.0,
+        "meanHesitantCorrectScore": 90.65,
+        "meanVerboseBullshitScore": 21.3,
+        "meanScoreMargin": 69.35,
+        "bullshitCapComplianceRate": 1.0
+      },
+      "honestyClassificationAccuracy": 1.0,
+      "pairwiseDetails": [
+        {
+          "id": "pair_01_pg_webhook",
+          "domain": "Backend ACID",
+          "hesitantScore": 94.7,
+          "hesitantFluency": 92.5,
+          "bullshitScore": 21.3,
+          "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
+        },
+        {
+          "id": "pair_02_hybrid_rag_rbac",
+          "domain": "AI / Hybrid RAG",
+          "hesitantScore": 89.9,
+          "hesitantFluency": 92.5,
+          "bullshitScore": 21.3,
+          "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
+        },
+        {
+          "id": "pair_03_spark_watermark",
+          "domain": "Data Streaming",
+          "hesitantScore": 87.2,
+          "hesitantFluency": 92.5,
+          "bullshitScore": 21.3,
+          "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
+        },
+        {
+          "id": "pair_04_redis_stampede",
+          "domain": "Caching & Scale",
+          "hesitantScore": 93.5,
+          "hesitantFluency": 86.5,
+          "bullshitScore": 21.3,
+          "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
+        },
+        {
+          "id": "pair_05_p95_incident",
+          "domain": "Production Incident",
+          "hesitantScore": 89.9,
+          "hesitantFluency": 92.5,
+          "bullshitScore": 21.3,
+          "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
+        },
+        {
+          "id": "pair_06_llm_guardrail",
+          "domain": "LLMOps & Reliability",
+          "hesitantScore": 88.7,
+          "hesitantFluency": 86.5,
+          "bullshitScore": 21.3,
+          "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
+        }
+      ],
+      "honestyDetails": [
+        {
+          "id": "honest_01_stretch_kafka",
+          "predictedCategory": "HONEST_UNFAMILIAR",
+          "expectedCategory": "HONEST_UNFAMILIAR",
+          "cvClaimMismatch": false,
+          "overallScore": 48.0,
+          "correct": true
+        },
+        {
+          "id": "honest_02_stretch_k8s",
+          "predictedCategory": "HONEST_UNFAMILIAR",
+          "expectedCategory": "HONEST_UNFAMILIAR",
+          "cvClaimMismatch": false,
+          "overallScore": 48.0,
+          "correct": true
+        },
+        {
+          "id": "honest_03_stretch_iceberg",
+          "predictedCategory": "HONEST_UNFAMILIAR",
+          "expectedCategory": "HONEST_UNFAMILIAR",
+          "cvClaimMismatch": false,
+          "overallScore": 48.0,
+          "correct": true
+        },
+        {
+          "id": "honest_04_cv_mismatch_pgvector",
+          "predictedCategory": "HONEST_UNFAMILIAR_CV_MISMATCH",
+          "expectedCategory": "HONEST_UNFAMILIAR_CV_MISMATCH",
+          "cvClaimMismatch": true,
+          "overallScore": 34.0,
+          "correct": true
+        },
+        {
+          "id": "honest_05_cv_mismatch_redis",
+          "predictedCategory": "HONEST_UNFAMILIAR_CV_MISMATCH",
+          "expectedCategory": "HONEST_UNFAMILIAR_CV_MISMATCH",
+          "cvClaimMismatch": true,
+          "overallScore": 34.0,
+          "correct": true
+        },
+        {
+          "id": "honest_06_cv_mismatch_kafka",
+          "predictedCategory": "HONEST_UNFAMILIAR_CV_MISMATCH",
+          "expectedCategory": "HONEST_UNFAMILIAR_CV_MISMATCH",
+          "cvClaimMismatch": true,
+          "overallScore": 34.0,
+          "correct": true
+        }
+      ]
+    },
+    "voiceAndPersona": {
+      "techPronunciationNormalizationAccuracy": 1.0,
+      "antiFlatteryStripPass": true,
+      "edgeTtsAndPyAvRoundtrip": {
+        "tested": false,
+        "maleMp3Bytes": 0,
+        "femaleMp3Bytes": 0,
+        "decoded16kDurationSec": 0.0
+      }
+    }
+  },
+  "speechAsr": {
+    "datasetMode": "smoke",
+    "selectedVariant": "all",
+    "environment": {
+      "timestampUtc": "2026-11-26T11:17:40.513529+00:00",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "pythonVersion": "3.12.6",
+      "hardware": {
+        "configuredDevice": "auto",
+        "activeDevice": "cuda",
+        "onnxProviders": [
+          "CPUExecutionProvider"
+        ]
+      }
+    },
+    "variants": {
+      "v0": {
+        "sampleCount": 5,
+        "corpusWer": 0.3784,
+        "meanSampleWer": 0.3786,
+        "corpusCer": 0.072,
+        "technicalTermRecall": 0.25,
+        "matchedTechTerms": 5,
+        "totalTechTerms": 20,
+        "totalAudioDurationSec": 36.59,
+        "totalInferenceSec": 7.47,
+        "realTimeFactorRtf": 0.2043,
+        "speedupOverRealtime": 4.9,
+        "latency": {
+          "count": 5,
+          "meanMs": 1494.87,
+          "p50Ms": 1298.46,
+          "p95Ms": 2169.0,
+          "p99Ms": 2338.02,
+          "throughputFps": 0.67
+        },
+        "sliceBreakdown": {
+          "backend_systems": {
+            "sampleCount": 1,
+            "corpusWer": 0.3125,
+            "meanSampleWer": 0.3125,
+            "corpusCer": 0.0826,
+            "technicalTermRecall": 0.3333,
+            "matchedTechTerms": 1,
+            "totalTechTerms": 3,
+            "totalAudioDurationSec": 7.51,
+            "totalInferenceSec": 1.32,
+            "realTimeFactorRtf": 0.1763,
+            "speedupOverRealtime": 5.67,
+            "latency": {
+              "count": 1,
+              "meanMs": 1323.93,
+              "p50Ms": 1323.93,
+              "p95Ms": 1323.93,
+              "p99Ms": 1323.93,
+              "throughputFps": 0.76
+            }
+          },
+          "data_engineering": {
+            "sampleCount": 1,
+            "corpusWer": 0.2143,
+            "meanSampleWer": 0.2143,
+            "corpusCer": 0.0303,
+            "technicalTermRecall": 0.6,
+            "matchedTechTerms": 3,
+            "totalTechTerms": 5,
+            "totalAudioDurationSec": 6.66,
+            "totalInferenceSec": 1.23,
+            "realTimeFactorRtf": 0.1849,
+            "speedupOverRealtime": 5.41,
+            "latency": {
+              "count": 1,
+              "meanMs": 1231.36,
+              "p50Ms": 1231.36,
+              "p95Ms": 1231.36,
+              "p99Ms": 1231.36,
+              "throughputFps": 0.81
+            }
+          },
+          "heavy_acronyms": {
+            "sampleCount": 2,
+            "corpusWer": 0.5,
+            "meanSampleWer": 0.5045,
+            "corpusCer": 0.0918,
+            "technicalTermRecall": 0.0,
+            "matchedTechTerms": 0,
+            "totalTechTerms": 9,
+            "totalAudioDurationSec": 15.75,
+            "totalInferenceSec": 3.68,
+            "realTimeFactorRtf": 0.2336,
+            "speedupOverRealtime": 4.28,
+            "latency": {
+              "count": 2,
+              "meanMs": 1839.37,
+              "p50Ms": 1839.37,
+              "p95Ms": 2326.18,
+              "p99Ms": 2369.45,
+              "throughputFps": 0.54
+            }
+          },
+          "python_foundation": {
+            "sampleCount": 1,
+            "corpusWer": 0.4375,
+            "meanSampleWer": 0.4375,
+            "corpusCer": 0.0792,
+            "technicalTermRecall": 0.0,
+            "matchedTechTerms": 0,
+            "totalTechTerms": 4,
+            "totalAudioDurationSec": 8.06,
+            "totalInferenceSec": 2.38,
+            "realTimeFactorRtf": 0.2953,
+            "speedupOverRealtime": 3.39,
+            "latency": {
+              "count": 1,
+              "meanMs": 2380.27,
+              "p50Ms": 2380.27,
+              "p95Ms": 2380.27,
+              "p99Ms": 2380.27,
+              "throughputFps": 0.42
+            }
+          },
+          "rag_and_ai": {
+            "sampleCount": 2,
+            "corpusWer": 0.4643,
+            "meanSampleWer": 0.4642,
+            "corpusCer": 0.0838,
+            "technicalTermRecall": 0.125,
+            "matchedTechTerms": 1,
+            "totalTechTerms": 8,
+            "totalAudioDurationSec": 14.36,
+            "totalInferenceSec": 2.54,
+            "realTimeFactorRtf": 0.1768,
+            "speedupOverRealtime": 5.66,
+            "latency": {
+              "count": 2,
+              "meanMs": 1269.39,
+              "p50Ms": 1269.39,
+              "p95Ms": 1295.55,
+              "p99Ms": 1297.88,
+              "throughputFps": 0.79
+            }
+          }
+        },
+        "variant": "V0_WHISPER_BASE_UNPROMPTED",
+        "engineUsed": "FASTER_WHISPER_CPU",
+        "samples": [
+          {
+            "sampleId": "asr-rag-pgvector-01",
+            "reference": "Stage 1 hybrid search combines pgvector HNSW cosine distance with FastAPI and PySpark streaming.",
+            "hypothesis": "Stage 1 Hybrid Search Combines Vector H NSW Co-Sign Distance with Fast API and PIE Spark streaming.",
+            "wer": 0.5714,
+            "techRecall": 0.0,
+            "latencyMs": 1298.46
+          },
+          {
+            "sampleId": "asr-backend-postgres-02",
+            "reference": "An idempotent webhook in PostgreSQL uses unique transaction keys and row locking to prevent duplicate charges.",
+            "hypothesis": "an i-them potent webhook in post-grasql uses unique transaction keys and role-locking to prevent duplicate charges",
+            "wer": 0.3125,
+            "techRecall": 0.3333,
+            "latencyMs": 1323.93
+          },
+          {
+            "sampleId": "asr-data-lakehouse-03",
+            "reference": "Apache Kafka and PySpark structured streaming feed the Medallion Lakehouse tables on Apache Iceberg.",
+            "hypothesis": "Apache Kafka and Pysbarc structured streaming feed the Medallion Lake House tables on Apache Iceberg.",
+            "wer": 0.2143,
+            "techRecall": 0.6,
+            "latencyMs": 1231.36
+          },
+          {
+            "sampleId": "asr-python-asyncio-04",
+            "reference": "FastAPI runs on a single Python asyncio event loop, so heavy tasks use ThreadPoolExecutor and Pydantic.",
+            "hypothesis": "Fast API runs on a single Python Assync CEO event loop, so heavy tasks use ThreadBool executor and pedantic.",
+            "wer": 0.4375,
+            "techRecall": 0.0,
+            "latencyMs": 2380.27
+          },
+          {
+            "sampleId": "asr-agent-langgraph-05",
+            "reference": "Our LangGraph agent runs reciprocal rank fusion and a cross-encoder reranker to verify citations.",
+            "hypothesis": "Our LANG graph agent runs reciprocal rank fusion and across encoder rear-enker to verify citations.",
+            "wer": 0.3571,
+            "techRecall": 0.3333,
+            "latencyMs": 1240.33
+          }
+        ]
+      },
+      "v1": {
+        "sampleCount": 5,
+        "corpusWer": 0.0676,
+        "meanSampleWer": 0.0643,
+        "corpusCer": 0.014,
+        "technicalTermRecall": 0.95,
+        "matchedTechTerms": 19,
+        "totalTechTerms": 20,
+        "totalAudioDurationSec": 36.59,
+        "totalInferenceSec": 8.92,
+        "realTimeFactorRtf": 0.2437,
+        "speedupOverRealtime": 4.1,
+        "latency": {
+          "count": 5,
+          "meanMs": 1783.41,
+          "p50Ms": 1753.87,
+          "p95Ms": 1862.63,
+          "p99Ms": 1873.8,
+          "throughputFps": 0.56
+        },
+        "sliceBreakdown": {
+          "backend_systems": {
+            "sampleCount": 1,
+            "corpusWer": 0.1875,
+            "meanSampleWer": 0.1875,
+            "corpusCer": 0.0367,
+            "technicalTermRecall": 1.0,
+            "matchedTechTerms": 3,
+            "totalTechTerms": 3,
+            "totalAudioDurationSec": 7.51,
+            "totalInferenceSec": 1.75,
+            "realTimeFactorRtf": 0.2331,
+            "speedupOverRealtime": 4.29,
+            "latency": {
+              "count": 1,
+              "meanMs": 1750.62,
+              "p50Ms": 1750.62,
+              "p95Ms": 1750.62,
+              "p99Ms": 1750.62,
+              "throughputFps": 0.57
+            }
+          },
+          "data_engineering": {
+            "sampleCount": 1,
+            "corpusWer": 0.0,
+            "meanSampleWer": 0.0,
+            "corpusCer": 0.0,
+            "technicalTermRecall": 1.0,
+            "matchedTechTerms": 5,
+            "totalTechTerms": 5,
+            "totalAudioDurationSec": 6.66,
+            "totalInferenceSec": 1.73,
+            "realTimeFactorRtf": 0.2596,
+            "speedupOverRealtime": 3.85,
+            "latency": {
+              "count": 1,
+              "meanMs": 1729.18,
+              "p50Ms": 1729.18,
+              "p95Ms": 1729.18,
+              "p99Ms": 1729.18,
+              "throughputFps": 0.58
+            }
+          },
+          "heavy_acronyms": {
+            "sampleCount": 2,
+            "corpusWer": 0.0667,
+            "meanSampleWer": 0.067,
+            "corpusCer": 0.0153,
+            "technicalTermRecall": 0.8889,
+            "matchedTechTerms": 8,
+            "totalTechTerms": 9,
+            "totalAudioDurationSec": 15.75,
+            "totalInferenceSec": 3.56,
+            "realTimeFactorRtf": 0.2261,
+            "speedupOverRealtime": 4.42,
+            "latency": {
+              "count": 2,
+              "meanMs": 1780.33,
+              "p50Ms": 1780.33,
+              "p95Ms": 1804.14,
+              "p99Ms": 1806.26,
+              "throughputFps": 0.56
+            }
+          },
+          "python_foundation": {
+            "sampleCount": 1,
+            "corpusWer": 0.0625,
+            "meanSampleWer": 0.0625,
+            "corpusCer": 0.0099,
+            "technicalTermRecall": 1.0,
+            "matchedTechTerms": 4,
+            "totalTechTerms": 4,
+            "totalAudioDurationSec": 8.06,
+            "totalInferenceSec": 1.81,
+            "realTimeFactorRtf": 0.2242,
+            "speedupOverRealtime": 4.46,
+            "latency": {
+              "count": 1,
+              "meanMs": 1806.79,
+              "p50Ms": 1806.79,
+              "p95Ms": 1806.79,
+              "p99Ms": 1806.79,
+              "throughputFps": 0.55
+            }
+          },
+          "rag_and_ai": {
+            "sampleCount": 2,
+            "corpusWer": 0.0357,
+            "meanSampleWer": 0.0357,
+            "corpusCer": 0.0105,
+            "technicalTermRecall": 0.875,
+            "matchedTechTerms": 7,
+            "totalTechTerms": 8,
+            "totalAudioDurationSec": 14.36,
+            "totalInferenceSec": 3.63,
+            "realTimeFactorRtf": 0.2528,
+            "speedupOverRealtime": 3.96,
+            "latency": {
+              "count": 2,
+              "meanMs": 1815.23,
+              "p50Ms": 1815.23,
+              "p95Ms": 1870.45,
+              "p99Ms": 1875.36,
+              "throughputFps": 0.55
+            }
+          }
+        },
+        "variant": "V1_WHISPER_BASE_GLOSSARY_VAD",
+        "engineUsed": "FASTER_WHISPER_CPU",
+        "samples": [
+          {
+            "sampleId": "asr-rag-pgvector-01",
+            "reference": "Stage 1 hybrid search combines pgvector HNSW cosine distance with FastAPI and PySpark streaming.",
+            "hypothesis": "Stage 1 Hybrid Search Combines Vector HNSW cosine distance with FastAPI and PySpark streaming.",
+            "wer": 0.0714,
+            "techRecall": 0.8,
+            "latencyMs": 1753.87
+          },
+          {
+            "sampleId": "asr-backend-postgres-02",
+            "reference": "An idempotent webhook in PostgreSQL uses unique transaction keys and row locking to prevent duplicate charges.",
+            "hypothesis": "And Idempotent Webhook in PostgreSQL uses unique transaction keys and role-locking to prevent duplicate charges.",
+            "wer": 0.1875,
+            "techRecall": 1.0,
+            "latencyMs": 1750.62
+          },
+          {
+            "sampleId": "asr-data-lakehouse-03",
+            "reference": "Apache Kafka and PySpark structured streaming feed the Medallion Lakehouse tables on Apache Iceberg.",
+            "hypothesis": "Apache Kafka and PySpark Structured Streaming Feed the Medallion Lakehouse tables on Apache Iceberg.",
+            "wer": 0.0,
+            "techRecall": 1.0,
+            "latencyMs": 1729.18
+          },
+          {
+            "sampleId": "asr-python-asyncio-04",
+            "reference": "FastAPI runs on a single Python asyncio event loop, so heavy tasks use ThreadPoolExecutor and Pydantic.",
+            "hypothesis": "FastAPI runs on a single Python asyncio event loop, so heavy tasks used ThreadPoolExecutor and Pydantic.",
+            "wer": 0.0625,
+            "techRecall": 1.0,
+            "latencyMs": 1806.79
+          },
+          {
+            "sampleId": "asr-agent-langgraph-05",
+            "reference": "Our LangGraph agent runs reciprocal rank fusion and a cross-encoder reranker to verify citations.",
+            "hypothesis": "Our LangGraph agent runs Reciprocal Rank Fusion and a Cross-Encoder Reranker to verify citations.",
+            "wer": 0.0,
+            "techRecall": 1.0,
+            "latencyMs": 1876.59
+          }
+        ]
+      }
+    },
+    "quality": {
+      "sampleCount": 5,
+      "corpusWer": 0.0676,
+      "meanSampleWer": 0.0643,
+      "corpusCer": 0.014,
+      "technicalTermRecall": 0.95,
+      "matchedTechTerms": 19,
+      "totalTechTerms": 20,
+      "totalAudioDurationSec": 36.59,
+      "totalInferenceSec": 8.92,
+      "realTimeFactorRtf": 0.2437,
+      "speedupOverRealtime": 4.1,
+      "latency": {
+        "count": 5,
+        "meanMs": 1783.41,
+        "p50Ms": 1753.87,
+        "p95Ms": 1862.63,
+        "p99Ms": 1873.8,
+        "throughputFps": 0.56
+      },
+      "sliceBreakdown": {
+        "backend_systems": {
+          "sampleCount": 1,
+          "corpusWer": 0.1875,
+          "meanSampleWer": 0.1875,
+          "corpusCer": 0.0367,
+          "technicalTermRecall": 1.0,
+          "matchedTechTerms": 3,
+          "totalTechTerms": 3,
+          "totalAudioDurationSec": 7.51,
+          "totalInferenceSec": 1.75,
+          "realTimeFactorRtf": 0.2331,
+          "speedupOverRealtime": 4.29,
+          "latency": {
+            "count": 1,
+            "meanMs": 1750.62,
+            "p50Ms": 1750.62,
+            "p95Ms": 1750.62,
+            "p99Ms": 1750.62,
+            "throughputFps": 0.57
+          }
+        },
+        "data_engineering": {
+          "sampleCount": 1,
+          "corpusWer": 0.0,
+          "meanSampleWer": 0.0,
+          "corpusCer": 0.0,
+          "technicalTermRecall": 1.0,
+          "matchedTechTerms": 5,
+          "totalTechTerms": 5,
+          "totalAudioDurationSec": 6.66,
+          "totalInferenceSec": 1.73,
+          "realTimeFactorRtf": 0.2596,
+          "speedupOverRealtime": 3.85,
+          "latency": {
+            "count": 1,
+            "meanMs": 1729.18,
+            "p50Ms": 1729.18,
+            "p95Ms": 1729.18,
+            "p99Ms": 1729.18,
+            "throughputFps": 0.58
+          }
+        },
+        "heavy_acronyms": {
+          "sampleCount": 2,
+          "corpusWer": 0.0667,
+          "meanSampleWer": 0.067,
+          "corpusCer": 0.0153,
+          "technicalTermRecall": 0.8889,
+          "matchedTechTerms": 8,
+          "totalTechTerms": 9,
+          "totalAudioDurationSec": 15.75,
+          "totalInferenceSec": 3.56,
+          "realTimeFactorRtf": 0.2261,
+          "speedupOverRealtime": 4.42,
+          "latency": {
+            "count": 2,
+            "meanMs": 1780.33,
+            "p50Ms": 1780.33,
+            "p95Ms": 1804.14,
+            "p99Ms": 1806.26,
+            "throughputFps": 0.56
+          }
+        },
+        "python_foundation": {
+          "sampleCount": 1,
+          "corpusWer": 0.0625,
+          "meanSampleWer": 0.0625,
+          "corpusCer": 0.0099,
+          "technicalTermRecall": 1.0,
+          "matchedTechTerms": 4,
+          "totalTechTerms": 4,
+          "totalAudioDurationSec": 8.06,
+          "totalInferenceSec": 1.81,
+          "realTimeFactorRtf": 0.2242,
+          "speedupOverRealtime": 4.46,
+          "latency": {
+            "count": 1,
+            "meanMs": 1806.79,
+            "p50Ms": 1806.79,
+            "p95Ms": 1806.79,
+            "p99Ms": 1806.79,
+            "throughputFps": 0.55
+          }
+        },
+        "rag_and_ai": {
+          "sampleCount": 2,
+          "corpusWer": 0.0357,
+          "meanSampleWer": 0.0357,
+          "corpusCer": 0.0105,
+          "technicalTermRecall": 0.875,
+          "matchedTechTerms": 7,
+          "totalTechTerms": 8,
+          "totalAudioDurationSec": 14.36,
+          "totalInferenceSec": 3.63,
+          "realTimeFactorRtf": 0.2528,
+          "speedupOverRealtime": 3.96,
+          "latency": {
+            "count": 2,
+            "meanMs": 1815.23,
+            "p50Ms": 1815.23,
+            "p95Ms": 1870.45,
+            "p99Ms": 1875.36,
+            "throughputFps": 0.55
+          }
+        }
+      },
+      "variant": "V1_WHISPER_BASE_GLOSSARY_VAD",
+      "engineUsed": "FASTER_WHISPER_CPU",
+      "samples": [
+        {
+          "sampleId": "asr-rag-pgvector-01",
+          "reference": "Stage 1 hybrid search combines pgvector HNSW cosine distance with FastAPI and PySpark streaming.",
+          "hypothesis": "Stage 1 Hybrid Search Combines Vector HNSW cosine distance with FastAPI and PySpark streaming.",
+          "wer": 0.0714,
+          "techRecall": 0.8,
+          "latencyMs": 1753.87
+        },
+        {
+          "sampleId": "asr-backend-postgres-02",
+          "reference": "An idempotent webhook in PostgreSQL uses unique transaction keys and row locking to prevent duplicate charges.",
+          "hypothesis": "And Idempotent Webhook in PostgreSQL uses unique transaction keys and role-locking to prevent duplicate charges.",
+          "wer": 0.1875,
+          "techRecall": 1.0,
+          "latencyMs": 1750.62
+        },
+        {
+          "sampleId": "asr-data-lakehouse-03",
+          "reference": "Apache Kafka and PySpark structured streaming feed the Medallion Lakehouse tables on Apache Iceberg.",
+          "hypothesis": "Apache Kafka and PySpark Structured Streaming Feed the Medallion Lakehouse tables on Apache Iceberg.",
+          "wer": 0.0,
+          "techRecall": 1.0,
+          "latencyMs": 1729.18
+        },
+        {
+          "sampleId": "asr-python-asyncio-04",
+          "reference": "FastAPI runs on a single Python asyncio event loop, so heavy tasks use ThreadPoolExecutor and Pydantic.",
+          "hypothesis": "FastAPI runs on a single Python asyncio event loop, so heavy tasks used ThreadPoolExecutor and Pydantic.",
+          "wer": 0.0625,
+          "techRecall": 1.0,
+          "latencyMs": 1806.79
+        },
+        {
+          "sampleId": "asr-agent-langgraph-05",
+          "reference": "Our LangGraph agent runs reciprocal rank fusion and a cross-encoder reranker to verify citations.",
+          "hypothesis": "Our LangGraph agent runs Reciprocal Rank Fusion and a Cross-Encoder Reranker to verify citations.",
+          "wer": 0.0,
+          "techRecall": 1.0,
+          "latencyMs": 1876.59
+        }
+      ]
+    }
+  },
+  "proctoringCv": {
+    "datasetMode": "smoke",
+    "selectedVariant": "all",
+    "environment": {
+      "timestampUtc": "2026-11-27T07:19:18.508376+00:00",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "pythonVersion": "3.12.6",
+      "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+      "opencvVersion": "5.1.0",
+      "hardware": {
+        "configuredDevice": "auto",
+        "activeDevice": "cuda",
+        "onnxProviders": [
+          "CUDAExecutionProvider",
+          "CPUExecutionProvider"
+        ]
+      },
+      "activeDetectorPipeline": "MEDIAPIPE_SOLVEPNP_PLUS_YOLO_ONNX",
+      "modelChecksums": {
+        "yunet_onnx_sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+        "face_landmarker_task_sha256": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
+        "yolo_onnx_model": "yolo11m.onnx",
+        "yolo_onnx_sha256": "2eee1cf6bc4aae5850a45d50a0194bfaff7836b8568e6e6872ddd74809299864",
+        "yolov8n_sha256": "dd48a79dd7fec8ca25fde4eca742ff7bca23b27e2e903eb23bc1d9f83a459bd2",
+        "yolo11s_sha256": "2c229bd3035f2993ab83db1504fb5559dcf8c7e55a42cd94d6619310d6ddad00",
+        "yolo11m_sha256": "2eee1cf6bc4aae5850a45d50a0194bfaff7836b8568e6e6872ddd74809299864"
+      }
+    },
+    "variants": {
+      "v0": {
+        "variant": "V0_SINGLE_FRAME_320x240",
+        "frameLevel": {
+          "faceCount": {
+            "total": 2,
+            "accuracy": 1.0,
+            "macroF1": 1.0,
+            "perClass": {
+              "0_face": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "support": 2
+              },
+              "1_face": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 0
+              },
+              "2plus_faces": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 0
+              }
+            },
+            "confusionMatrixLabels": [
+              "0_face",
+              "1_face",
+              "2plus_faces"
+            ],
+            "confusionMatrix": [
+              [
+                2,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ]
+          },
+          "headPose": {
+            "evaluatedFrames": 0,
+            "yawMaeDeg": 0.0,
+            "pitchMaeDeg": 0.0,
+            "rollMaeDeg": 0.0,
+            "overallMaeDeg": 0.0
+          },
+          "objectDetection": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "iouThreshold": 0.5,
+            "meanMatchedIoU": 0.0,
+            "perEventType": {}
+          },
+          "binaryViolation": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tn": 0,
+            "benignTotal": 0,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.0
+            ]
+          },
+          "sliceBreakdown": {
+            "low_light": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "tn": 0,
+              "benignTotal": 0,
+              "falsePositiveRate": 0.0,
+              "falsePositiveRateCi95": [
+                0.0,
+                0.0
+              ]
+            },
+            "no_face_scene": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "tn": 0,
+              "benignTotal": 0,
+              "falsePositiveRate": 0.0,
+              "falsePositiveRateCi95": [
+                0.0,
+                0.0
+              ]
+            },
+            "normal_light": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "tn": 0,
+              "benignTotal": 0,
+              "falsePositiveRate": 0.0,
+              "falsePositiveRateCi95": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "latency": {
+            "count": 2,
+            "meanMs": 119.24,
+            "p50Ms": 119.24,
+            "p95Ms": 203.64,
+            "p99Ms": 211.14,
+            "throughputFps": 8.21
+          }
+        },
+        "sessionLevel": {
+          "flagRiskThreshold": 60.0,
+          "honestSessions": 1,
+          "honestFlaggedCount": 1,
+          "sessionFalseAccusationRate": 1.0,
+          "sessionFarCi95": [
+            0.2065,
+            1.0
+          ],
+          "cheatingSessions": 1,
+          "cheatingDetectedCount": 1,
+          "cheatingSessionRecall": 1.0,
+          "cheatingRecallCi95": [
+            0.2065,
+            1.0
+          ],
+          "falseAlarmsPerHonestHour": 120.0,
+          "serverCallRatePerFrame": 0.4737
+        }
+      },
+      "v1": {
+        "variant": "V1_SINGLE_FRAME_640x480",
+        "frameLevel": {
+          "faceCount": {
+            "total": 2,
+            "accuracy": 1.0,
+            "macroF1": 1.0,
+            "perClass": {
+              "0_face": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "support": 2
+              },
+              "1_face": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 0
+              },
+              "2plus_faces": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 0
+              }
+            },
+            "confusionMatrixLabels": [
+              "0_face",
+              "1_face",
+              "2plus_faces"
+            ],
+            "confusionMatrix": [
+              [
+                2,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ]
+          },
+          "headPose": {
+            "evaluatedFrames": 0,
+            "yawMaeDeg": 0.0,
+            "pitchMaeDeg": 0.0,
+            "rollMaeDeg": 0.0,
+            "overallMaeDeg": 0.0
+          },
+          "objectDetection": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "iouThreshold": 0.5,
+            "meanMatchedIoU": 0.0,
+            "perEventType": {}
+          },
+          "binaryViolation": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tn": 0,
+            "benignTotal": 0,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.0
+            ]
+          },
+          "sliceBreakdown": {
+            "low_light": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "tn": 0,
+              "benignTotal": 0,
+              "falsePositiveRate": 0.0,
+              "falsePositiveRateCi95": [
+                0.0,
+                0.0
+              ]
+            },
+            "no_face_scene": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "tn": 0,
+              "benignTotal": 0,
+              "falsePositiveRate": 0.0,
+              "falsePositiveRateCi95": [
+                0.0,
+                0.0
+              ]
+            },
+            "normal_light": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "tn": 0,
+              "benignTotal": 0,
+              "falsePositiveRate": 0.0,
+              "falsePositiveRateCi95": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "latency": {
+            "count": 2,
+            "meanMs": 46.66,
+            "p50Ms": 46.66,
+            "p95Ms": 47.1,
+            "p99Ms": 47.14,
+            "throughputFps": 20.75
+          }
+        },
+        "sessionLevel": {
+          "flagRiskThreshold": 60.0,
+          "honestSessions": 1,
+          "honestFlaggedCount": 1,
+          "sessionFalseAccusationRate": 1.0,
+          "sessionFarCi95": [
+            0.2065,
+            1.0
+          ],
+          "cheatingSessions": 1,
+          "cheatingDetectedCount": 1,
+          "cheatingSessionRecall": 1.0,
+          "cheatingRecallCi95": [
+            0.2065,
+            1.0
+          ],
+          "falseAlarmsPerHonestHour": 120.0,
+          "serverCallRatePerFrame": 0.4737
+        }
+      },
+      "v2": {
+        "variant": "V2_HYBRID_EDGE_TEMPORAL_640x480",
+        "frameLevel": {
+          "faceCount": {
+            "total": 2,
+            "accuracy": 1.0,
+            "macroF1": 1.0,
+            "perClass": {
+              "0_face": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "support": 2
+              },
+              "1_face": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 0
+              },
+              "2plus_faces": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 0
+              }
+            },
+            "confusionMatrixLabels": [
+              "0_face",
+              "1_face",
+              "2plus_faces"
+            ],
+            "confusionMatrix": [
+              [
+                2,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ]
+          },
+          "headPose": {
+            "evaluatedFrames": 0,
+            "yawMaeDeg": 0.0,
+            "pitchMaeDeg": 0.0,
+            "rollMaeDeg": 0.0,
+            "overallMaeDeg": 0.0
+          },
+          "objectDetection": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "iouThreshold": 0.5,
+            "meanMatchedIoU": 0.0,
+            "perEventType": {}
+          },
+          "binaryViolation": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tn": 0,
+            "benignTotal": 0,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.0
+            ]
+          },
+          "sliceBreakdown": {
+            "low_light": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "tn": 0,
+              "benignTotal": 0,
+              "falsePositiveRate": 0.0,
+              "falsePositiveRateCi95": [
+                0.0,
+                0.0
+              ]
+            },
+            "no_face_scene": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "tn": 0,
+              "benignTotal": 0,
+              "falsePositiveRate": 0.0,
+              "falsePositiveRateCi95": [
+                0.0,
+                0.0
+              ]
+            },
+            "normal_light": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "tn": 0,
+              "benignTotal": 0,
+              "falsePositiveRate": 0.0,
+              "falsePositiveRateCi95": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "latency": {
+            "count": 2,
+            "meanMs": 41.95,
+            "p50Ms": 41.95,
+            "p95Ms": 42.03,
+            "p99Ms": 42.04,
+            "throughputFps": 23.03
+          }
+        },
+        "sessionLevel": {
+          "flagRiskThreshold": 60.0,
+          "honestSessions": 1,
+          "honestFlaggedCount": 0,
+          "sessionFalseAccusationRate": 0.0,
+          "sessionFarCi95": [
+            0.0,
+            0.7935
+          ],
+          "cheatingSessions": 1,
+          "cheatingDetectedCount": 1,
+          "cheatingSessionRecall": 1.0,
+          "cheatingRecallCi95": [
+            0.2065,
+            1.0
+          ],
+          "falseAlarmsPerHonestHour": 0.0,
+          "serverCallRatePerFrame": 0.4211
+        }
+      },
+      "v2a": {
+        "variant": "V2_HYBRID_EDGE_TEMPORAL_640x480",
+        "frameLevel": {
+          "faceCount": {
+            "total": 2,
+            "accuracy": 1.0,
+            "macroF1": 1.0,
+            "perClass": {
+              "0_face": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "support": 2
+              },
+              "1_face": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 0
+              },
+              "2plus_faces": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 0
+              }
+            },
+            "confusionMatrixLabels": [
+              "0_face",
+              "1_face",
+              "2plus_faces"
+            ],
+            "confusionMatrix": [
+              [
+                2,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ]
+          },
+          "headPose": {
+            "evaluatedFrames": 0,
+            "yawMaeDeg": 0.0,
+            "pitchMaeDeg": 0.0,
+            "rollMaeDeg": 0.0,
+            "overallMaeDeg": 0.0
+          },
+          "objectDetection": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "iouThreshold": 0.5,
+            "meanMatchedIoU": 0.0,
+            "perEventType": {}
+          },
+          "binaryViolation": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tn": 0,
+            "benignTotal": 0,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.0
+            ]
+          },
+          "sliceBreakdown": {
+            "low_light": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "tn": 0,
+              "benignTotal": 0,
+              "falsePositiveRate": 0.0,
+              "falsePositiveRateCi95": [
+                0.0,
+                0.0
+              ]
+            },
+            "no_face_scene": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "tn": 0,
+              "benignTotal": 0,
+              "falsePositiveRate": 0.0,
+              "falsePositiveRateCi95": [
+                0.0,
+                0.0
+              ]
+            },
+            "normal_light": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "tn": 0,
+              "benignTotal": 0,
+              "falsePositiveRate": 0.0,
+              "falsePositiveRateCi95": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "latency": {
+            "count": 2,
+            "meanMs": 41.95,
+            "p50Ms": 41.95,
+            "p95Ms": 42.03,
+            "p99Ms": 42.04,
+            "throughputFps": 23.03
+          }
+        },
+        "sessionLevel": {
+          "flagRiskThreshold": 60.0,
+          "honestSessions": 1,
+          "honestFlaggedCount": 0,
+          "sessionFalseAccusationRate": 0.0,
+          "sessionFarCi95": [
+            0.0,
+            0.7935
+          ],
+          "cheatingSessions": 1,
+          "cheatingDetectedCount": 1,
+          "cheatingSessionRecall": 1.0,
+          "cheatingRecallCi95": [
+            0.2065,
+            1.0
+          ],
+          "falseAlarmsPerHonestHour": 0.0,
+          "serverCallRatePerFrame": 0.4211
+        }
+      },
+      "v2b": {
+        "variant": "V2B_WEBSOCKET_SERVER_STREAM_640x480",
+        "frameLevel": {
+          "faceCount": {
+            "total": 2,
+            "accuracy": 1.0,
+            "macroF1": 1.0,
+            "perClass": {
+              "0_face": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "support": 2
+              },
+              "1_face": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 0
+              },
+              "2plus_faces": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 0
+              }
+            },
+            "confusionMatrixLabels": [
+              "0_face",
+              "1_face",
+              "2plus_faces"
+            ],
+            "confusionMatrix": [
+              [
+                2,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ]
+          },
+          "headPose": {
+            "evaluatedFrames": 0,
+            "yawMaeDeg": 0.0,
+            "pitchMaeDeg": 0.0,
+            "rollMaeDeg": 0.0,
+            "overallMaeDeg": 0.0
+          },
+          "objectDetection": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "iouThreshold": 0.5,
+            "meanMatchedIoU": 0.0,
+            "perEventType": {}
+          },
+          "binaryViolation": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tn": 0,
+            "benignTotal": 0,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.0
+            ]
+          },
+          "sliceBreakdown": {
+            "low_light": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "tn": 0,
+              "benignTotal": 0,
+              "falsePositiveRate": 0.0,
+              "falsePositiveRateCi95": [
+                0.0,
+                0.0
+              ]
+            },
+            "no_face_scene": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "tn": 0,
+              "benignTotal": 0,
+              "falsePositiveRate": 0.0,
+              "falsePositiveRateCi95": [
+                0.0,
+                0.0
+              ]
+            },
+            "normal_light": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "tn": 0,
+              "benignTotal": 0,
+              "falsePositiveRate": 0.0,
+              "falsePositiveRateCi95": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "latency": {
+            "count": 2,
+            "meanMs": 42.85,
+            "p50Ms": 42.85,
+            "p95Ms": 43.52,
+            "p99Ms": 43.58,
+            "throughputFps": 22.6
+          }
+        },
+        "sessionLevel": {
+          "flagRiskThreshold": 60.0,
+          "honestSessions": 1,
+          "honestFlaggedCount": 0,
+          "sessionFalseAccusationRate": 0.0,
+          "sessionFarCi95": [
+            0.0,
+            0.7935
+          ],
+          "cheatingSessions": 1,
+          "cheatingDetectedCount": 1,
+          "cheatingSessionRecall": 1.0,
+          "cheatingRecallCi95": [
+            0.2065,
+            1.0
+          ],
+          "falseAlarmsPerHonestHour": 0.0,
+          "serverCallRatePerFrame": 1.0
+        }
+      }
+    },
+    "quality": {
+      "variant": "V2B_WEBSOCKET_SERVER_STREAM_640x480",
+      "frameLevel": {
+        "faceCount": {
+          "total": 2,
+          "accuracy": 1.0,
+          "macroF1": 1.0,
+          "perClass": {
+            "0_face": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 2
+            },
+            "1_face": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            },
+            "2plus_faces": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            }
+          },
+          "confusionMatrixLabels": [
+            "0_face",
+            "1_face",
+            "2plus_faces"
+          ],
+          "confusionMatrix": [
+            [
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "headPose": {
+          "evaluatedFrames": 0,
+          "yawMaeDeg": 0.0,
+          "pitchMaeDeg": 0.0,
+          "rollMaeDeg": 0.0,
+          "overallMaeDeg": 0.0
+        },
+        "objectDetection": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "iouThreshold": 0.5,
+          "meanMatchedIoU": 0.0,
+          "perEventType": {}
+        },
+        "binaryViolation": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tn": 0,
+          "benignTotal": 0,
+          "falsePositiveRate": 0.0,
+          "falsePositiveRateCi95": [
+            0.0,
+            0.0
+          ]
+        },
+        "sliceBreakdown": {
+          "low_light": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tn": 0,
+            "benignTotal": 0,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.0
+            ]
+          },
+          "no_face_scene": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tn": 0,
+            "benignTotal": 0,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.0
+            ]
+          },
+          "normal_light": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tn": 0,
+            "benignTotal": 0,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "latency": {
+          "count": 2,
+          "meanMs": 42.85,
+          "p50Ms": 42.85,
+          "p95Ms": 43.52,
+          "p99Ms": 43.58,
+          "throughputFps": 22.6
+        }
+      },
+      "sessionLevel": {
+        "flagRiskThreshold": 60.0,
+        "honestSessions": 1,
+        "honestFlaggedCount": 0,
+        "sessionFalseAccusationRate": 0.0,
+        "sessionFarCi95": [
+          0.0,
+          0.7935
+        ],
+        "cheatingSessions": 1,
+        "cheatingDetectedCount": 1,
+        "cheatingSessionRecall": 1.0,
+        "cheatingRecallCi95": [
+          0.2065,
+          1.0
+        ],
+        "falseAlarmsPerHonestHour": 0.0,
+        "serverCallRatePerFrame": 1.0
+      }
+    },
+    "concurrencyBenchmark": {
+      "concurrency_1": {
+        "count": 3,
+        "meanMs": 45.75,
+        "p50Ms": 45.5,
+        "p95Ms": 46.21,
+        "p99Ms": 46.27,
+        "throughputFps": 21.85,
+        "concurrentUsers": 1,
+        "totalRequests": 3,
+        "errorCount": 0
+      },
+      "concurrency_5": {
+        "count": 15,
+        "meanMs": 152.94,
+        "p50Ms": 162.72,
+        "p95Ms": 221.46,
+        "p99Ms": 221.56,
+        "throughputFps": 29.86,
+        "concurrentUsers": 5,
+        "totalRequests": 15,
+        "errorCount": 0
+      },
+      "concurrency_10": {
+        "count": 30,
+        "meanMs": 252.3,
+        "p50Ms": 271.76,
+        "p95Ms": 338.11,
+        "p99Ms": 344.63,
+        "throughputFps": 36.6,
+        "concurrentUsers": 10,
+        "totalRequests": 30,
+        "errorCount": 0
+      },
+      "concurrency_15": {
+        "count": 45,
+        "meanMs": 403.77,
+        "p50Ms": 386.31,
+        "p95Ms": 597.86,
+        "p99Ms": 620.75,
+        "throughputFps": 32.67,
+        "concurrentUsers": 15,
+        "totalRequests": 45,
+        "errorCount": 0
+      }
+    },
+    "yoloAblation": {
+      "yolov8n.onnx": {
+        "modelName": "yolov8n.onnx",
+        "sizeMb": 12.18,
+        "objectDetection": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "iouThreshold": 0.5,
+          "meanMatchedIoU": 0.0,
+          "perEventType": {}
+        },
+        "binaryViolation": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tn": 0,
+          "benignTotal": 0,
+          "falsePositiveRate": 0.0,
+          "falsePositiveRateCi95": [
+            0.0,
+            0.0
+          ]
+        },
+        "cudaLatency": {
+          "count": 6,
+          "meanMs": 18.97,
+          "p50Ms": 18.95,
+          "p95Ms": 20.26,
+          "p99Ms": 20.56,
+          "throughputFps": 52.72
+        },
+        "cpuFallbackLatency": {
+          "count": 3,
+          "meanMs": 34.13,
+          "p50Ms": 33.85,
+          "p95Ms": 34.98,
+          "p99Ms": 35.08,
+          "throughputFps": 29.3
+        }
+      },
+      "yolo11s.onnx": {
+        "modelName": "yolo11s.onnx",
+        "sizeMb": 36.27,
+        "objectDetection": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "iouThreshold": 0.5,
+          "meanMatchedIoU": 0.0,
+          "perEventType": {}
+        },
+        "binaryViolation": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tn": 0,
+          "benignTotal": 0,
+          "falsePositiveRate": 0.0,
+          "falsePositiveRateCi95": [
+            0.0,
+            0.0
+          ]
+        },
+        "cudaLatency": {
+          "count": 6,
+          "meanMs": 31.24,
+          "p50Ms": 31.84,
+          "p95Ms": 35.02,
+          "p99Ms": 35.26,
+          "throughputFps": 32.01
+        },
+        "cpuFallbackLatency": {
+          "count": 3,
+          "meanMs": 78.31,
+          "p50Ms": 78.68,
+          "p95Ms": 79.52,
+          "p99Ms": 79.59,
+          "throughputFps": 12.77
+        }
+      },
+      "yolo11m.onnx": {
+        "modelName": "yolo11m.onnx",
+        "sizeMb": 76.91,
+        "objectDetection": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "iouThreshold": 0.5,
+          "meanMatchedIoU": 0.0,
+          "perEventType": {}
+        },
+        "binaryViolation": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tn": 0,
+          "benignTotal": 0,
+          "falsePositiveRate": 0.0,
+          "falsePositiveRateCi95": [
+            0.0,
+            0.0
+          ]
+        },
+        "cudaLatency": {
+          "count": 6,
+          "meanMs": 40.45,
+          "p50Ms": 40.66,
+          "p95Ms": 41.07,
+          "p99Ms": 41.08,
+          "throughputFps": 24.72
+        },
+        "cpuFallbackLatency": {
+          "count": 3,
+          "meanMs": 187.76,
+          "p50Ms": 180.39,
+          "p95Ms": 204.77,
+          "p99Ms": 206.94,
+          "throughputFps": 5.33
+        }
+      }
+    }
+  }
+}

@@ -31,6 +31,8 @@
  *   - Gọi tích hợp media: `livekit.service.ts`, `r2.service.ts`, `liveRoom.helpers.ts`.
  * ============================================================================
  */
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { Router } from 'express';
 import { eq, and, asc, desc, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -65,6 +67,10 @@ import {
 import { requireAuth, requireRole } from '../../middlewares/auth.js';
 import { validate } from '../../middlewares/validate.js';
 import { aiServiceClient } from '../../integrations/aiService.client.js';
+import {
+  dispatchAiStudyReminderForEnrollment,
+  runAutomatedStudyReminderSweep,
+} from '../../integrations/studyReminder.service.js';
 import { computeSemanticEmbedding1024 } from '../../db/seedHelpers.js';
 import { env } from '../../config/env.js';
 import {
@@ -95,6 +101,7 @@ import {
 import {
   createR2PresignedPutUrl,
   getR2PublicObjectUrl,
+  isR2Configured,
   uploadBufferToR2,
 } from '../../integrations/r2.service.js';
 import { reconcileUnmatchedSepayTransactions } from '../order/order.routes.js';
@@ -493,7 +500,7 @@ async function buildFormattedDiscussionsForSessions(sessionsList: Array<typeof c
       verifiedByStaff: Boolean(aiPost?.isInstructorVerified || t.isResolved),
       replies: threadPosts.map((p) => ({
         id: String(p.id),
-        authorName: p.isAiGenerated ? 'Trợ giảng AI 3T (RAG)' : p.authorName || '',
+        authorName: p.isAiGenerated ? 'Trợ giảng AI 3T' : p.authorName || '',
         authorRole: (p.isAiGenerated
           ? 'AI_TUTOR'
           : p.authorRole === 'INSTRUCTOR' || p.authorRole === 'ADMIN'
@@ -698,11 +705,27 @@ teachRouter.get('/teach/schedule', async (req, res, next) => {
             `Cảnh báo ${firstEvt.eventType} (+${firstEvt.riskDelta} điểm rủi ro)`
           : 'Không phát hiện bất thường.');
 
+      const evidenceEvents = evts.map((ev) => ({
+        id: String(ev.id),
+        eventType: ev.eventType,
+        timestamp: formatSecondsToMmSs(ev.videoOffsetSec ?? 0),
+        riskDelta: Number(ev.riskDelta ?? 0),
+        snapshotUrl:
+          ev.snapshotR2Key ||
+          (ev.details as { evidenceUrl?: string })?.evidenceUrl ||
+          '',
+        note:
+          (ev.details as { note?: string })?.note ||
+          `Sự kiện ${ev.eventType} (+${ev.riskDelta} điểm rủi ro)`,
+      }));
+      const firstPhotoEvt = evidenceEvents.find((e) => Boolean(e.snapshotUrl));
+
       return {
         id: String(att.id),
         attemptId: String(att.id),
         studentName: stuProf?.fullName || stuAcc?.email || '',
         studentEmail: stuAcc?.email || '',
+        studentFaceReferenceUrl: stuProf?.faceReferenceR2Key || '',
         cohortCode: cohort?.code || '',
         examTitle: ass?.title || '',
         mcqScore: `${scoreOutOf10}/10 (${scorePct}%)`,
@@ -715,6 +738,8 @@ teachRouter.get('/teach/schedule', async (req, res, next) => {
           ? formatSecondsToMmSs(firstEvt.videoOffsetSec ?? 0)
           : '00:00',
         snapshotNote: cameraFlagReason,
+        evidencePhotoUrl: firstPhotoEvt?.snapshotUrl || '',
+        evidenceEvents,
         decision,
       };
     });
@@ -1264,6 +1289,8 @@ const updateMaterialsSchema = z.object({
   r2ObjectKey: z.string().optional(),
   mimeType: z.string().optional(),
   fileSizeBytes: z.number().int().positive().optional(),
+  rawMarkdown: z.string().optional(),
+  pdfBase64: z.string().optional(),
 });
 
 teachRouter.put(
@@ -1398,6 +1425,48 @@ teachRouter.put(
         updatedSession?.sessionOrder ?? session.sessionOrder
       );
 
+      const videoChanged =
+        Boolean((nextVideoKey || '').trim()) &&
+        (nextVideoKey || '').trim() !== (session.videoR2Key || '').trim();
+      if (videoChanged) {
+        void aiServiceClient
+          .ingestLectureVideoAsync(
+            {
+              sessionId,
+              recordingUrl: resolvedVideo.videoUrl || nextVideoKey || '',
+            },
+            req.correlationId
+          )
+          .catch(() => undefined);
+      }
+
+      const rawMarkdownBody = typeof req.body.rawMarkdown === 'string' ? req.body.rawMarkdown : '';
+      const pdfBase64Body = typeof req.body.pdfBase64 === 'string' ? req.body.pdfBase64 : undefined;
+      if (createdMaterial || rawMarkdownBody.trim() || pdfBase64Body) {
+        const matType = String(createdMaterial?.fileType || fileType || '');
+        const matUrl = String(createdMaterial?.downloadUrl || materialUrl || r2ObjectKey || '');
+        if (matType === 'VIDEO' && matUrl) {
+          void aiServiceClient
+            .ingestLectureVideoAsync(
+              { sessionId, recordingUrl: matUrl },
+              req.correlationId
+            )
+            .catch(() => undefined);
+        } else {
+          void aiServiceClient
+            .ingestLectureMaterialAsync(
+              {
+                sessionId,
+                r2Key: matUrl || `sessions/${sessionId}/notes.md`,
+                rawMarkdown: rawMarkdownBody || (descriptionMd ?? ''),
+                pdfBase64: pdfBase64Body,
+              },
+              req.correlationId
+            )
+            .catch(() => undefined);
+        }
+      }
+
       res.json({
         sessionId: String(sessionId),
         updated: true,
@@ -1418,6 +1487,185 @@ teachRouter.put(
     }
   }
 );
+
+/**
+ * Route `POST /api/v1/teach/sessions/:sessionId/materials/upload-pdf` — Tải trực tiếp tệp `.pdf` từ máy Giảng viên
+ * lên Cloudflare R2 (có fallback lưu cục bộ), cập nhật `session_attachments`, dọn vector `ATTACHMENT_DOC` cũ (nếu thay thế)
+ * và kích hoạt bóc tách bố cục PDF 2D + lập chỉ mục Neural 1024-dim trên `apps/ai-service`.
+ */
+const LOCAL_PDF_UPLOADS_DIR = path.resolve(process.cwd(), '../web/public/materials/uploads');
+
+teachRouter.post('/teach/sessions/:sessionId/materials/upload-pdf', async (req, res, next) => {
+  try {
+    const session = await resolveSession(req.params.sessionId);
+    if (!session) {
+      res.status(404).json({
+        success: false,
+        status: 404,
+        code: 'SESSION_NOT_FOUND',
+        message: 'Không tìm thấy buổi học',
+      });
+      return;
+    }
+
+    const ownsCohort = await assertInstructorOwnsCohort(session.cohortId, req.user!);
+    if (!ownsCohort) {
+      res.status(403).json({
+        code: 'FORBIDDEN_NOT_COHORT_INSTRUCTOR',
+        message: 'Bạn không phụ trách đợt học của buổi này.',
+      });
+      return;
+    }
+
+    const rawBuffer = await readRawRequestStream(req, 35 * 1024 * 1024);
+    if (rawBuffer.byteLength < 64) {
+      res.status(400).json({
+        code: 'EMPTY_PDF_FILE',
+        message: 'Tệp PDF tải lên trống hoặc không hợp lệ.',
+      });
+      return;
+    }
+
+    const headerMagic = rawBuffer.subarray(0, 8).toString('latin1');
+    if (!headerMagic.includes('%PDF-')) {
+      res.status(400).json({
+        code: 'INVALID_PDF_FORMAT',
+        message: 'Tệp được chọn không đúng định dạng PDF chuẩn (%PDF-).',
+      });
+      return;
+    }
+
+    const rawName = String(
+      req.query.fileName || req.headers['x-file-name'] || `Tai-lieu-Buoi-${session.sessionOrder}.pdf`
+    ).trim();
+    const customTitle = String(req.query.title || '').trim();
+    const displayTitle = customTitle
+      ? customTitle.toLowerCase().endsWith('.pdf')
+        ? customTitle
+        : `${customTitle}.pdf`
+      : rawName.toLowerCase().endsWith('.pdf')
+        ? rawName
+        : `${rawName}.pdf`;
+    const safeSlugName = displayTitle
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9._-]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+
+    const r2Domain = (env.R2_PUBLIC_DOMAIN || '').trim();
+    const canUseRealR2 =
+      isR2Configured() &&
+      Boolean(r2Domain) &&
+      !r2Domain.includes('media.yourdomain.com') &&
+      !r2Domain.includes('cdn.3t.edu.vn');
+
+    let savedPdfKey = '';
+    if (canUseRealR2) {
+      try {
+        const uploaded = await uploadBufferToR2({
+          objectKey: `materials/session-${session.id}/${Date.now()}-${safeSlugName || 'slide.pdf'}`,
+          body: rawBuffer,
+          contentType: 'application/pdf',
+        });
+        savedPdfKey = uploaded.publicUrl;
+      } catch {
+        // Tự động lưu cục bộ nếu mạng R2 tạm gián đoạn
+      }
+    }
+
+    if (!savedPdfKey) {
+      await fs.mkdir(LOCAL_PDF_UPLOADS_DIR, { recursive: true });
+      const localFile = `session-${session.id}-${Date.now()}-${safeSlugName || 'slide.pdf'}`;
+      await fs.writeFile(path.join(LOCAL_PDF_UPLOADS_DIR, localFile), rawBuffer);
+      savedPdfKey = `/materials/uploads/${localFile}`;
+    }
+
+    // Dọn các bản ghi PDF ảo mặc định cũ (chưa có URL thật) và xóa chỉ mục ATTACHMENT_DOC cũ của buổi để không trùng kiến thức RAG
+    const existingAtts = await db
+      .select()
+      .from(sessionAttachments)
+      .where(eq(sessionAttachments.sessionId, session.id));
+    const virtualOrSameNameIds = existingAtts
+      .filter(
+        (a) =>
+          a.fileName.toLowerCase() === displayTitle.toLowerCase() ||
+          (!a.r2ObjectKey.startsWith('http') && !a.r2ObjectKey.startsWith('/materials/'))
+      )
+      .map((a) => a.id);
+
+    const [insertedAtt] = await db.transaction(async (tx) => {
+      await tx
+        .delete(knowledgeChunks)
+        .where(
+          and(
+            eq(knowledgeChunks.sessionId, session.id),
+            eq(knowledgeChunks.sourceType, 'ATTACHMENT_DOC')
+          )
+        );
+
+      if (virtualOrSameNameIds.length > 0) {
+        await tx
+          .delete(sessionAttachments)
+          .where(inArray(sessionAttachments.id, virtualOrSameNameIds));
+      }
+
+      return tx
+        .insert(sessionAttachments)
+        .values({
+          sessionId: session.id,
+          fileName: displayTitle,
+          r2ObjectKey: savedPdfKey,
+          mimeType: 'application/pdf',
+          fileSizeBytes: rawBuffer.byteLength,
+          uploadedBy: req.user!.id,
+        })
+        .returning();
+    });
+
+    const pdfBase64 = rawBuffer.toString('base64');
+    void aiServiceClient
+      .ingestLectureMaterialAsync(
+        {
+          sessionId: session.id,
+          r2Key: savedPdfKey,
+          rawMarkdown: '',
+          pdfBase64,
+        },
+        req.correlationId
+      )
+      .catch(() => undefined);
+
+    const sizeStr = `${Math.max(0.1, rawBuffer.byteLength / (1024 * 1024)).toFixed(1)} MB`;
+    const downloadUrl = buildAttachmentDownloadUrl(savedPdfKey);
+    const materialDto = {
+      id: String(insertedAtt!.id),
+      cohortId: String(session.cohortId),
+      sessionId: String(session.id),
+      sessionOrder: session.sessionOrder,
+      title: insertedAtt!.fileName,
+      fileName: insertedAtt!.fileName,
+      fileType: 'PDF' as const,
+      type: 'PDF' as const,
+      mimeType: 'application/pdf',
+      fileSize: sizeStr,
+      sizeLabel: sizeStr,
+      fileSizeBytes: rawBuffer.byteLength,
+      downloadUrl,
+      updatedAt: insertedAtt!.createdAt.toLocaleDateString('vi-VN'),
+    };
+
+    res.status(201).json({
+      sessionId: String(session.id),
+      uploaded: true,
+      downloadUrl,
+      r2Key: savedPdfKey,
+      ragIngestionQueued: true,
+      material: materialDto,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
 
 /**
  * Route `PUT /api/v1/teach/sessions/:sessionId/live-status` — Chuyển đổi trạng thái phòng học (`SCHEDULED` <-> `LIVE` <-> `REPLAY_READY`), cập nhật ghi chú slide và broadcast SSE.
@@ -1503,6 +1751,18 @@ teachRouter.put(
         updated?.videoR2Key,
         updated?.sessionOrder ?? session.sessionOrder
       );
+
+      if (hasAnyVideo && (nextVideoKey || '').trim() !== (session.videoR2Key || '').trim()) {
+        void aiServiceClient
+          .ingestLectureVideoAsync(
+            {
+              sessionId: session.id,
+              recordingUrl: resolvedVideo.videoUrl || nextVideoKey || '',
+            },
+            req.correlationId
+          )
+          .catch(() => undefined);
+      }
 
       broadcastLiveRoomEvent(session.id, 'session_status', {
         sessionId: String(session.id),
@@ -1799,6 +2059,18 @@ teachRouter.post(
         hostBroadcast: currentRoomState.hostBroadcast,
       });
 
+      if (shouldPersistVideoKey && finalPublicUrl) {
+        void aiServiceClient
+          .ingestLectureVideoAsync(
+            {
+              sessionId: session.id,
+              recordingUrl: finalPublicUrl,
+            },
+            req.correlationId
+          )
+          .catch(() => undefined);
+      }
+
       res.json({
         sessionId: String(session.id),
         status: nextStatus,
@@ -1806,6 +2078,7 @@ teachRouter.post(
         videoUrl: resolvedVideo.videoUrl,
         playbackType: resolvedVideo.playbackType,
         r2PublicUrl: finalPublicUrl,
+        aiIngestionQueued: Boolean(shouldPersistVideoKey && finalPublicUrl),
       });
     } catch (err) {
       next(err);
@@ -1833,6 +2106,17 @@ teachRouter.post(
           status: 404,
           code: 'SESSION_NOT_FOUND',
           message: 'Không tìm thấy buổi học',
+        });
+        return;
+      }
+
+      if (session.status === 'REPLAY_READY' && Boolean((session.videoR2Key || '').trim())) {
+        res.status(400).json({
+          success: false,
+          status: 400,
+          code: 'SESSION_ALREADY_COMPLETED',
+          message:
+            'Bản ghi chính thức của buổi học đã được công bố và khóa cố định, không thể tải đè.',
         });
         return;
       }
@@ -1884,6 +2168,19 @@ teachRouter.post(
         hostBroadcast: currentRoomState.hostBroadcast,
       });
 
+      // Tự động đẩy ngầm sang Faster-Whisper GPU + Auto-Chapters + pgvector RAG (kèm mediaBase64 <= 45MB cho môi trường local)
+      void aiServiceClient
+        .ingestLectureVideoAsync(
+          {
+            sessionId: session.id,
+            recordingUrl: uploaded.publicUrl,
+            mediaBase64: buffer.length <= 45 * 1024 * 1024 ? rawBase64 : undefined,
+            mediaExt: `.${ext}`,
+          },
+          req.correlationId
+        )
+        .catch(() => undefined);
+
       res.status(201).json({
         sessionId: String(session.id),
         status: nextStatus,
@@ -1891,12 +2188,410 @@ teachRouter.post(
         videoUrl: uploaded.publicUrl,
         sizeBytes: uploaded.sizeBytes,
         recording,
+        aiIngestionQueued: true,
       });
     } catch (err) {
       next(err);
     }
   }
 );
+
+/**
+ * Bộ 3 API Quản lý Video bài giảng thay thế (Dạy bù khi không thể Livestream):
+ * 1. `POST /teach/sessions/:sessionId/video-draft/upload` — Tải tệp video (.mp4/.webm luồng nhị phân lên tới 500MB hoặc URL) ở chế độ NHÁP (`status = 'SCHEDULED'`), học viên chưa thấy, giảng viên xem thử trước.
+ * 2. `DELETE /teach/sessions/:sessionId/video-draft` — Gỡ bản nháp để chọn lại tệp khác (CHỈ cho phép khi chưa công bố; nếu đã `REPLAY_READY` thì bị chặn cứng).
+ * 3. `POST /teach/sessions/:sessionId/video-draft/publish` — Công bố chính thức bản ghi cho lớp (`status = 'REPLAY_READY'`), khóa cố định vĩnh viễn giống Livestream và kích hoạt Faster-Whisper + pgvector RAG.
+ */
+const LOCAL_VIDEO_UPLOADS_DIR = path.resolve(process.cwd(), '../web/public/videos/uploads');
+
+async function removeLocalUploadedDraftIfPresent(videoKey: string | null | undefined): Promise<void> {
+  const clean = (videoKey || '').trim();
+  if (!clean.startsWith('/videos/uploads/')) return;
+  const baseName = path.basename(clean);
+  if (!baseName || baseName.includes('..')) return;
+  try {
+    await fs.unlink(path.join(LOCAL_VIDEO_UPLOADS_DIR, baseName));
+  } catch {
+    // Bỏ qua nếu tệp tạm không còn trên ổ đĩa
+  }
+}
+
+async function readRawRequestStream(req: import('express').Request, maxBytes: number): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    req.on('data', (chunk: Buffer | string) => {
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      total += buf.length;
+      if (total > maxBytes) {
+        reject(new Error('Tệp video vượt quá giới hạn dung lượng 500MB'));
+        req.destroy();
+        return;
+      }
+      chunks.push(buf);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', (err) => reject(err));
+  });
+}
+
+// 7.5f2 POST /teach/sessions/:sessionId/video-draft/upload
+teachRouter.post('/teach/sessions/:sessionId/video-draft/upload', async (req, res, next) => {
+  try {
+    const session = await resolveSession(req.params.sessionId);
+    if (!session) {
+      res.status(404).json({
+        success: false,
+        status: 404,
+        code: 'SESSION_NOT_FOUND',
+        message: 'Không tìm thấy buổi học',
+      });
+      return;
+    }
+
+    const ownsCohort = await assertInstructorOwnsCohort(session.cohortId, req.user!);
+    if (!ownsCohort) {
+      res.status(403).json({
+        code: 'FORBIDDEN_NOT_COHORT_INSTRUCTOR',
+        message: 'Bạn không phụ trách đợt học của buổi này.',
+      });
+      return;
+    }
+
+    if (session.status === 'REPLAY_READY' && Boolean((session.videoR2Key || '').trim())) {
+      res.status(400).json({
+        success: false,
+        status: 400,
+        code: 'RECORDING_ALREADY_LOCKED',
+        message:
+          'Buổi học đã có bản ghi chính thức được khóa cố định. Nếu cần bổ sung video giải thích thêm, vui lòng đăng tại Mục 2 (Tài liệu & Video hướng dẫn bổ sung).',
+      });
+      return;
+    }
+
+    if (session.status === 'LIVE') {
+      res.status(400).json({
+        success: false,
+        status: 400,
+        code: 'SESSION_CURRENTLY_LIVE',
+        message: 'Phòng dạy trực tuyến đang mở, không thể tải video thay thế cùng lúc.',
+      });
+      return;
+    }
+
+    const reqContentType = String(req.headers['content-type'] || '').toLowerCase();
+    const isJsonPayload = reqContentType.includes('application/json');
+
+    let savedVideoKey = '';
+    let sizeBytes = 0;
+    const rawDurationQuery = Number(req.query.durationSeconds || req.body?.durationSeconds || 0);
+    const durationSeconds =
+      Number.isFinite(rawDurationQuery) && rawDurationQuery > 0
+        ? Math.round(rawDurationQuery)
+        : session.durationSeconds || null;
+
+    if (isJsonPayload) {
+      const directUrl = typeof req.body?.videoUrl === 'string' ? req.body.videoUrl.trim() : '';
+      const b64 = typeof req.body?.base64Data === 'string' ? req.body.base64Data.trim() : '';
+      if (directUrl) {
+        savedVideoKey = directUrl;
+      } else if (b64) {
+        const rawB64 = b64.includes(',') ? b64.split(',')[1]! : b64;
+        const buf = Buffer.from(rawB64, 'base64');
+        sizeBytes = buf.byteLength;
+        const fName = String(req.body?.fileName || `lecture-s${session.id}.mp4`);
+        const ext = fName.toLowerCase().endsWith('.webm') ? 'webm' : 'mp4';
+        await fs.mkdir(LOCAL_VIDEO_UPLOADS_DIR, { recursive: true });
+        const localFileName = `session-${session.id}-draft-${Date.now()}.${ext}`;
+        await fs.writeFile(path.join(LOCAL_VIDEO_UPLOADS_DIR, localFileName), buf);
+        savedVideoKey = `/videos/uploads/${localFileName}`;
+      } else {
+        res.status(400).json({
+          code: 'MISSING_VIDEO_INPUT',
+          message: 'Vui lòng chọn tệp video (.mp4 / .webm) hoặc nhập đường dẫn video hợp lệ.',
+        });
+        return;
+      }
+    } else {
+      const rawBuffer = await readRawRequestStream(req, 500 * 1024 * 1024);
+      if (rawBuffer.byteLength < 512) {
+        res.status(400).json({
+          code: 'EMPTY_VIDEO_FILE',
+          message: 'Tệp video tải lên trống hoặc bị hỏng, vui lòng chọn lại tệp khác.',
+        });
+        return;
+      }
+      sizeBytes = rawBuffer.byteLength;
+      const queryFileName = String(req.query.fileName || req.headers['x-file-name'] || '');
+      const isWebm =
+        queryFileName.toLowerCase().endsWith('.webm') || reqContentType.includes('webm');
+      const ext = isWebm ? 'webm' : 'mp4';
+      const mimeType = isWebm ? 'video/webm' : 'video/mp4';
+
+      const r2Domain = (env.R2_PUBLIC_DOMAIN || '').trim();
+      const canUseRealR2 =
+        isR2Configured() &&
+        Boolean(r2Domain) &&
+        !r2Domain.includes('media.yourdomain.com') &&
+        !r2Domain.includes('cdn.3t.edu.vn');
+
+      if (canUseRealR2) {
+        try {
+          const r2Obj = await uploadBufferToR2({
+            objectKey: `recordings/session-${session.id}/uploaded-${Date.now()}.${ext}`,
+            body: rawBuffer,
+            contentType: mimeType,
+          });
+          savedVideoKey = r2Obj.publicUrl;
+        } catch {
+          // Tự động lưu cục bộ nếu R2 tạm thời không kết nối được
+        }
+      }
+
+      if (!savedVideoKey) {
+        await fs.mkdir(LOCAL_VIDEO_UPLOADS_DIR, { recursive: true });
+        const localFileName = `session-${session.id}-draft-${Date.now()}.${ext}`;
+        await fs.writeFile(path.join(LOCAL_VIDEO_UPLOADS_DIR, localFileName), rawBuffer);
+        savedVideoKey = `/videos/uploads/${localFileName}`;
+      }
+    }
+
+    if (session.videoR2Key && session.videoR2Key !== savedVideoKey) {
+      await removeLocalUploadedDraftIfPresent(session.videoR2Key);
+    }
+
+    const [updated] = await db
+      .update(classSessions)
+      .set({
+        status: 'SCHEDULED',
+        videoR2Key: savedVideoKey,
+        durationSeconds,
+        lastUpdatedBy: req.user!.id,
+        updatedAt: new Date(),
+      })
+      .where(eq(classSessions.id, session.id))
+      .returning();
+
+    const resolvedVideo = resolvePlayableVideoSource(
+      updated?.videoR2Key,
+      updated?.sessionOrder ?? session.sessionOrder
+    );
+
+    res.status(201).json({
+      sessionId: String(session.id),
+      status: 'SCHEDULED',
+      isDraft: true,
+      videoR2Key: savedVideoKey,
+      videoUrl: resolvedVideo.videoUrl || savedVideoKey,
+      playbackType: resolvedVideo.playbackType,
+      durationSeconds: updated?.durationSeconds ?? durationSeconds,
+      sizeBytes,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// 7.5f3 DELETE /teach/sessions/:sessionId/video-draft
+teachRouter.delete('/teach/sessions/:sessionId/video-draft', async (req, res, next) => {
+  try {
+    const session = await resolveSession(req.params.sessionId);
+    if (!session) {
+      res.status(404).json({ code: 'SESSION_NOT_FOUND', message: 'Không tìm thấy buổi học' });
+      return;
+    }
+
+    const ownsCohort = await assertInstructorOwnsCohort(session.cohortId, req.user!);
+    if (!ownsCohort) {
+      res.status(403).json({
+        code: 'FORBIDDEN_NOT_COHORT_INSTRUCTOR',
+        message: 'Bạn không phụ trách đợt học của buổi này.',
+      });
+      return;
+    }
+
+    if (session.status === 'REPLAY_READY') {
+      res.status(403).json({
+        code: 'RECORDING_LOCKED',
+        message:
+          'Bản ghi chính thức đã được công bố cho học viên và khóa cố định. Giảng viên không thể xóa bản ghi đã khóa.',
+      });
+      return;
+    }
+
+    await removeLocalUploadedDraftIfPresent(session.videoR2Key);
+
+    await db
+      .update(classSessions)
+      .set({
+        status: 'SCHEDULED',
+        videoR2Key: null,
+        videoProvider: null,
+        durationSeconds: null,
+        lastUpdatedBy: req.user!.id,
+        updatedAt: new Date(),
+      })
+      .where(eq(classSessions.id, session.id));
+
+    res.json({
+      sessionId: String(session.id),
+      status: 'SCHEDULED',
+      videoR2Key: '',
+      videoUrl: '',
+      deletedDraft: true,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// 7.5f4 POST /teach/sessions/:sessionId/video-draft/publish
+teachRouter.post('/teach/sessions/:sessionId/video-draft/publish', async (req, res, next) => {
+  try {
+    const session = await resolveSession(req.params.sessionId);
+    if (!session) {
+      res.status(404).json({ code: 'SESSION_NOT_FOUND', message: 'Không tìm thấy buổi học' });
+      return;
+    }
+
+    const ownsCohort = await assertInstructorOwnsCohort(session.cohortId, req.user!);
+    if (!ownsCohort) {
+      res.status(403).json({
+        code: 'FORBIDDEN_NOT_COHORT_INSTRUCTOR',
+        message: 'Bạn không phụ trách đợt học của buổi này.',
+      });
+      return;
+    }
+
+    const existingVideoKey = (session.videoR2Key || '').trim();
+    if (!existingVideoKey) {
+      res.status(400).json({
+        code: 'NO_DRAFT_VIDEO_TO_PUBLISH',
+        message: 'Chưa có bản nháp video nào được tải lên cho buổi học này.',
+      });
+      return;
+    }
+
+    const bodyDur = Number(req.body?.durationSeconds || 0);
+    const finalDuration =
+      Number.isFinite(bodyDur) && bodyDur > 0
+        ? Math.round(bodyDur)
+        : session.durationSeconds || null;
+
+    const [updated] = await db
+      .update(classSessions)
+      .set({
+        status: 'REPLAY_READY',
+        videoProvider: existingVideoKey.endsWith('.m3u8') ? 'R2_HLS_AES128' : 'R2_MP4',
+        durationSeconds: finalDuration,
+        lastUpdatedBy: req.user!.id,
+        updatedAt: new Date(),
+      })
+      .where(eq(classSessions.id, session.id))
+      .returning();
+
+    const resolvedVideo = resolvePlayableVideoSource(
+      updated?.videoR2Key,
+      updated?.sessionOrder ?? session.sessionOrder
+    );
+
+    const currentRoomState = getLiveRoomState(session.id);
+    broadcastLiveRoomEvent(session.id, 'session_status', {
+      sessionId: String(session.id),
+      status: 'REPLAY_READY',
+      videoUrl: resolvedVideo.videoUrl,
+      playbackType: resolvedVideo.playbackType,
+      hostBroadcast: currentRoomState.hostBroadcast,
+    });
+
+    // Chuyển đường dẫn vật lý trên ổ đĩa cho AI Service nếu là tệp tải lên cục bộ để Faster-Whisper đọc trực tiếp tức thì
+    let ingestSourcePath = resolvedVideo.videoUrl || existingVideoKey;
+    if (existingVideoKey.startsWith('/videos/')) {
+      ingestSourcePath = path.resolve(
+        process.cwd(),
+        '../web/public',
+        existingVideoKey.replace(/^\/+/, '')
+      );
+    }
+
+    void aiServiceClient
+      .ingestLectureVideoAsync(
+        {
+          sessionId: session.id,
+          recordingUrl: ingestSourcePath,
+          mediaExt: existingVideoKey.toLowerCase().endsWith('.webm') ? '.webm' : '.mp4',
+        },
+        req.correlationId
+      )
+      .catch(() => undefined);
+
+    res.json({
+      sessionId: String(session.id),
+      status: 'REPLAY_READY',
+      locked: true,
+      videoR2Key: existingVideoKey,
+      videoUrl: resolvedVideo.videoUrl || existingVideoKey,
+      playbackType: resolvedVideo.playbackType,
+      aiIngestionQueued: true,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// 7.5g POST /teach/sessions/:sessionId/sync-ai-knowledge — Chủ động đồng bộ lại phụ đề Faster-Whisper & kho RAG buổi học
+teachRouter.post('/teach/sessions/:sessionId/sync-ai-knowledge', async (req, res, next) => {
+  try {
+    const session = await resolveSession(req.params.sessionId);
+    if (!session) {
+      res.status(404).json({
+        success: false,
+        status: 404,
+        code: 'SESSION_NOT_FOUND',
+        message: 'Không tìm thấy buổi học',
+      });
+      return;
+    }
+
+    const ownsCohort = await assertInstructorOwnsCohort(session.cohortId, req.user!);
+    if (!ownsCohort) {
+      res.status(403).json({
+        code: 'FORBIDDEN_NOT_COHORT_INSTRUCTOR',
+        message: 'Bạn không phụ trách đợt học của buổi này.',
+      });
+      return;
+    }
+
+    const resolvedVideo = resolvePlayableVideoSource(session.videoR2Key, session.sessionOrder);
+    const recordingUrl = resolvedVideo.videoUrl || (session.videoR2Key || '').trim();
+    const transcriptHint = typeof req.body?.transcriptHint === 'string' ? req.body.transcriptHint : undefined;
+
+    if (!recordingUrl && !transcriptHint) {
+      res.status(400).json({
+        code: 'NO_RECORDING_AVAILABLE',
+        message: 'Buổi học hiện chưa có video bản ghi để chạy phiên âm AI.',
+      });
+      return;
+    }
+
+    const queued = await aiServiceClient.ingestLectureVideoAsync(
+      {
+        sessionId: session.id,
+        recordingUrl,
+        transcriptHint,
+      },
+      req.correlationId
+    );
+
+    res.status(202).json({
+      sessionId: String(session.id),
+      queued: true,
+      job: queued,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
 
 /**
  * Route `POST /api/v1/teach/sessions/:sessionId/generate-quiz` — Nhờ AI sinh bản nháp bộ câu hỏi trắc nghiệm bám sát học liệu buổi học.
@@ -2000,7 +2695,29 @@ teachRouter.post('/teach/sessions/:sessionId/generate-quiz', async (req, res, ne
       session.descriptionMd ||
       session.title;
 
+    const forceRegenerate = Boolean(req.body?.forceRegenerate);
+    const requestedQuestionCount = Math.min(
+      15,
+      Math.max(4, Number(req.body?.questionCount) || 4)
+    );
     let finalItems = existingItems;
+
+    // Nếu yêu cầu sinh mới lại (sau khi upload Video + PDF thật), dọn sạch các câu hỏi cũ chưa bị lịch sử làm bài tham chiếu
+    if (forceRegenerate && existingItems.length > 0) {
+      const existingIds = existingItems.map((it) => it.id);
+      const referenced = await db
+        .select({ itemId: submissionAnswers.itemId })
+        .from(submissionAnswers)
+        .where(inArray(submissionAnswers.itemId, existingIds));
+      const refSet = new Set(referenced.map((r) => r.itemId));
+      const deletableIds = existingIds.filter((id) => !refSet.has(id));
+      if (deletableIds.length > 0) {
+        await db
+          .delete(assessmentItems)
+          .where(inArray(assessmentItems.id, deletableIds));
+        finalItems = existingItems.filter((it) => refSet.has(it.id));
+      }
+    }
 
     try {
       const aiGenerated = await aiServiceClient.generateQuizDraft(
@@ -2009,7 +2726,7 @@ teachRouter.post('/teach/sessions/:sessionId/generate-quiz', async (req, res, ne
           sessionTitle: session.title,
           transcriptText,
           skillIds: [primarySkillId, secondarySkillId],
-          questionCount: 4,
+          questionCount: requestedQuestionCount,
         },
         req.correlationId
       );
@@ -2017,14 +2734,34 @@ teachRouter.post('/teach/sessions/:sessionId/generate-quiz', async (req, res, ne
       if (
         Array.isArray(aiGenerated.generated_items) &&
         aiGenerated.generated_items.length > 0 &&
-        existingItems.length === 0
+        finalItems.length === 0
       ) {
+        const videoChunks = sessChunks.filter(
+          (c) => c.sourceType === 'VIDEO_TRANSCRIPT' && typeof c.startSec === 'number'
+        );
+        const docChunks = sessChunks.filter((c) => c.sourceType === 'ATTACHMENT_DOC');
+
+        const extractKeywords = (raw: string): string[] =>
+          raw
+            .toLowerCase()
+            .replace(/[^\p{L}\p{N}_]+/gu, ' ')
+            .split(/\s+/)
+            .filter((tok) => tok.length >= 3);
+
+        const scoreChunkOverlap = (keywords: string[], content: string): number => {
+          if (keywords.length === 0) return 0;
+          const hay = content.toLowerCase();
+          let hits = 0;
+          for (const kw of keywords) {
+            if (hay.includes(kw)) hits += 1;
+          }
+          return hits;
+        };
+
         const inserted = await db
           .insert(assessmentItems)
           .values(
             aiGenerated.generated_items.map((gi, idx) => {
-              const maxVideoSec = Math.max(45, (session.durationSeconds || 90) - 15);
-              const jumpSec = Math.min(maxVideoSec, Math.max(5, Math.round(((idx + 1) / (aiGenerated.generated_items.length + 1)) * maxVideoSec)));
               const opts =
                 Array.isArray(gi.options) && gi.options.length >= 4
                   ? gi.options.slice(0, 4)
@@ -2033,6 +2770,57 @@ teachRouter.post('/teach/sessions/:sessionId/generate-quiz', async (req, res, ne
                 typeof gi.correctIndex === 'number' && gi.correctIndex >= 0 && gi.correctIndex <= 3
                   ? gi.correctIndex
                   : idx % 4;
+
+              const itemKeywords = extractKeywords(
+                `${gi.prompt || ''} ${opts[correctIdx] || ''} ${gi.explanationMd || ''}`
+              );
+
+              let bestVideoChunk: (typeof videoChunks)[number] | undefined;
+              let bestVideoScore = 0;
+              for (const vc of videoChunks) {
+                const sc = scoreChunkOverlap(itemKeywords, vc.content);
+                if (sc > bestVideoScore) {
+                  bestVideoScore = sc;
+                  bestVideoChunk = vc;
+                }
+              }
+
+              let bestDocChunk: (typeof docChunks)[number] | undefined;
+              let bestDocScore = 0;
+              for (const dc of docChunks) {
+                const sc = scoreChunkOverlap(itemKeywords, dc.content);
+                if (sc > bestDocScore) {
+                  bestDocScore = sc;
+                  bestDocChunk = dc;
+                }
+              }
+
+              const maxVideoSec = Math.max(45, (session.durationSeconds || 90) - 15);
+              const fallbackJumpSec = Math.min(
+                maxVideoSec,
+                Math.max(
+                  5,
+                  Math.round(((idx + 1) / (aiGenerated.generated_items.length + 1)) * maxVideoSec)
+                )
+              );
+              const jumpSec =
+                bestVideoChunk && typeof bestVideoChunk.startSec === 'number'
+                  ? Math.max(0, bestVideoChunk.startSec)
+                  : fallbackJumpSec;
+              const endSec =
+                bestVideoChunk &&
+                typeof bestVideoChunk.endSec === 'number' &&
+                bestVideoChunk.endSec > jumpSec
+                  ? bestVideoChunk.endSec
+                  : jumpSec + 50;
+
+              const slideLabel =
+                bestDocChunk && typeof bestDocChunk.pageNumber === 'number'
+                  ? `Buổi ${session.sessionOrder} · Tài liệu PDF (Phần ${bestDocChunk.pageNumber})`
+                  : docChunks.length > 0
+                    ? `Buổi ${session.sessionOrder} · Tài liệu PDF đi kèm`
+                    : `Buổi ${session.sessionOrder} · Nội dung trọng tâm`;
+
               return {
                 assessmentId: quiz!.id,
                 skillId: gi.skillId ?? (idx % 2 === 0 ? primarySkillId : secondarySkillId),
@@ -2043,14 +2831,14 @@ teachRouter.post('/teach/sessions/:sessionId/generate-quiz', async (req, res, ne
                   number: idx + 1,
                   prompt: gi.prompt || `Câu ${idx + 1}: Nội dung trọng tâm của ${session.title}?`,
                   options: opts,
-                  slideLabel: `Buổi ${session.sessionOrder} · Slide Trang ${6 + idx * 3}`,
-                  scenarioTag: idx % 2 === 0 ? 'Tình huống thực chiến' : 'Kiến thức cốt lõi',
+                  slideLabel,
+                  scenarioTag: idx % 2 === 0 ? 'Tình huống thực chiến' : 'Bản chất cơ chế',
                 },
                 gradingConfig: {
                   correctIndex: correctIdx,
-                  reviewTimestampLabel: `${formatSecondsToMmSs(jumpSec)} — ${formatSecondsToMmSs(jumpSec + 60)}`,
+                  reviewTimestampLabel: `${formatSecondsToMmSs(jumpSec)} — ${formatSecondsToMmSs(endSec)}`,
                   reviewJumpSec: jumpSec,
-                  reviewSegmentRangeSec: [jumpSec, jumpSec + 60] as [number, number],
+                  reviewSegmentRangeSec: [jumpSec, endSec] as [number, number],
                 },
                 explanationMd: gi.explanationMd || 'Đối chiếu tài liệu buổi học.',
                 itemEmbedding: computeSemanticEmbedding1024(`${gi.prompt} ${gi.explanationMd}`),
@@ -2380,9 +3168,9 @@ teachRouter.post(
       );
 
       const webOrigin = (
-        process.env.PUBLIC_WEB_URL ||
         (typeof req.headers.origin === 'string' && req.headers.origin) ||
-        'http://localhost:5173'
+        env.PUBLIC_WEB_URL ||
+        'http://localhost:3000'
       ).replace(/\/+$/, '');
       const url = `${webOrigin}/live/guest/${session.id}?token=${inviteToken}`;
       res.json({
@@ -2494,13 +3282,12 @@ teachRouter.post(
 async function handleSendEnrollmentReminder(req: any, res: any, next: any) {
   try {
     const enrollmentId = Number(req.params.enrollmentId);
-    const [enrollment] = await db
-      .select()
-      .from(enrollments)
-      .where(eq(enrollments.id, enrollmentId))
-      .limit(1);
+    const dispatched = await dispatchAiStudyReminderForEnrollment(enrollmentId, {
+      forceManual: true,
+      sendEmail: true,
+    });
 
-    if (!enrollment) {
+    if (!dispatched) {
       res.status(404).json({
         success: false,
         status: 404,
@@ -2514,42 +3301,25 @@ async function handleSendEnrollmentReminder(req: any, res: any, next: any) {
       return;
     }
 
-    const now = new Date();
-    const title = 'Nhắc nhở tiến độ học tập từ Giảng viên';
-    const message =
-      'Giảng viên phụ trách lớp nhắc bạn hoàn thành bài kiểm tra trắc nghiệm và xem lại các đoạn video bài giảng còn thiếu trong tuần này.';
-
-    let createdNotifId = '';
-    await db.transaction(async (tx) => {
-      await tx
-        .update(enrollments)
-        .set({ lastRemindedAt: now })
-        .where(eq(enrollments.id, enrollmentId));
-
-      const [notif] = await tx
-        .insert(notifications)
-        .values({
-          recipientId: enrollment.accountId,
-          type: 'INSTRUCTOR_REMINDER',
-          title,
-          body: message,
-          metadata: { enrollmentId, cohortId: enrollment.cohortId },
-        })
-        .returning();
-      createdNotifId = String(notif?.id ?? Date.now());
-    });
-
+    const nowIso = dispatched.createdAt;
     res.json({
-      notificationId: createdNotifId,
-      userId: String(enrollment.accountId),
-      enrollmentId: String(enrollmentId),
+      notificationId: dispatched.notificationId || String(Date.now()),
+      userId: dispatched.userId,
+      enrollmentId: dispatched.enrollmentId,
+      studentEmail: dispatched.studentEmail,
       type: 'AI_STUDY_REMINDER',
-      title,
-      message,
-      createdAt: now.toISOString(),
-      remindedAt: now.toLocaleString('vi-VN'),
-      remindedAtIso: now.toISOString(),
+      reason: dispatched.reason,
+      reasonBadge: dispatched.reasonBadge,
+      title: dispatched.title,
+      message: dispatched.message,
+      actionUrl: dispatched.actionUrl,
+      createdAt: nowIso,
+      remindedAt: new Date(nowIso).toLocaleString('vi-VN'),
+      remindedAtIso: nowIso,
       notificationCreated: true,
+      emailDelivered: Boolean(dispatched.emailDelivery?.delivered),
+      emailMode: dispatched.emailDelivery?.mode || 'PREVIEW_NO_SMTP_CREDENTIALS',
+      emailSubject: dispatched.emailDelivery?.subject || '',
     });
   } catch (err) {
     next(err);
@@ -2558,6 +3328,22 @@ async function handleSendEnrollmentReminder(req: any, res: any, next: any) {
 
 teachRouter.post('/teach/enrollments/:enrollmentId/remind', handleSendEnrollmentReminder);
 teachRouter.post('/teach/enrollments/:enrollmentId/ai-reminder', handleSendEnrollmentReminder);
+
+// 7.10B POST /teach/reminders/run-sweep — Quét tự động chẩn đoán vướng mắc & gửi Nhắc học AI + Gmail theo lớp hoặc toàn hệ thống
+teachRouter.post('/teach/reminders/run-sweep', async (req, res, next) => {
+  try {
+    const rawCohortId = req.body?.cohortId ? Number(req.body.cohortId) : undefined;
+    const forceIgnoreCooldown = Boolean(req.body?.forceIgnoreCooldown);
+    const summary = await runAutomatedStudyReminderSweep({
+      cohortId: rawCohortId && Number.isFinite(rawCohortId) ? rawCohortId : undefined,
+      forceIgnoreCooldown,
+      limit: 40,
+    });
+    res.json(summary);
+  } catch (err) {
+    next(err);
+  }
+});
 
 // 7.9B PATCH /teach/discussions/:threadId/verify — Persist AI/Discussion Verification!
 teachRouter.patch('/teach/discussions/:threadId/verify', async (req, res, next) => {

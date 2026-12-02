@@ -203,7 +203,7 @@ export const HomeView: React.FC = () => {
                 {[
                   {
                     value: `${publishedCount} Lộ trình`,
-                    label: 'Chương trình đào tạo chuyên sâu chuẩn Production',
+                    label: 'Chương trình đào tạo thực chiến sát doanh nghiệp',
                   },
                   {
                     value: `${activeCohortsVal} Đợt mở`,
@@ -214,11 +214,11 @@ export const HomeView: React.FC = () => {
                     label:
                       reviewsCountVal > 0
                         ? `Đánh giá thực tế từ ${reviewsCountVal} lượt phản hồi học viên`
-                        : 'Trợ giảng AI RAG trích dẫn bài giảng từng giây',
+                        : 'Trợ giảng AI giải đáp theo từng mốc bài giảng',
                   },
                   {
                     value: `${String(sessionsCountVal).padStart(2, '0')} Buổi`,
-                    label: 'Học trực tiếp, vượt Quiz >= 70% & thi cuối khóa',
+                    label: 'Học trực tiếp, hoàn thành bài tập & thi tốt nghiệp',
                   },
                 ].map((stat) => (
                   <div

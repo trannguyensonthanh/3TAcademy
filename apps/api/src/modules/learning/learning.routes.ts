@@ -252,7 +252,7 @@ export async function buildFormattedDiscussions(
       verifiedByStaff: Boolean(aiPost?.isInstructorVerified || t.isResolved),
       replies: threadPosts.map((p) => ({
         id: String(p.id),
-        authorName: p.isAiGenerated ? 'Trợ giảng AI 3T (RAG)' : p.authorName || '',
+        authorName: p.isAiGenerated ? 'Trợ giảng AI 3T' : p.authorName || '',
         authorRole: (p.isAiGenerated
           ? 'AI_TUTOR'
           : p.authorRole === 'INSTRUCTOR' || p.authorRole === 'ADMIN'
@@ -332,7 +332,7 @@ function mapClassSessionDto(
     scheduledStart: s.scheduledStart ? s.scheduledStart.toISOString() : '',
     scheduledEnd: s.scheduledEnd ? s.scheduledEnd.toISOString() : '',
     status: effectiveStatus,
-    videoR2Key: s.videoR2Key || '',
+    videoR2Key: effectiveStatus === 'REPLAY_READY' ? s.videoR2Key || '' : '',
     videoProvider: (s.videoProvider || 'R2_HLS_AES128') as 'R2_HLS_AES128' | 'BUNNY_STREAM',
     livekitRoomName: s.livekitRoomName,
     durationSeconds: s.durationSeconds || 5400,
@@ -803,16 +803,29 @@ learningRouter.get('/me/dashboard', requireAuth, async (req, res, next) => {
         };
       }),
       attemptTrend,
-      notifications: userNotifs.map((n) => ({
-        id: String(n.id),
-        type: n.type,
-        title: n.title,
-        body: n.body,
-        isRead: n.isRead,
-        readAt: n.readAt ? n.readAt.toISOString() : undefined,
-        actedAt: n.actedAt ? n.actedAt.toISOString() : undefined,
-        createdAt: n.createdAt.toISOString(),
-      })),
+      notifications: userNotifs.map((n) => {
+        const meta = (n.metadata || {}) as {
+          cohortId?: number | string;
+          cohortCode?: string;
+          actionUrl?: string;
+          reasonBadge?: string;
+        };
+        return {
+          id: String(n.id),
+          type: n.type,
+          title: n.title,
+          body: n.body,
+          message: n.body,
+          cohortId: meta.cohortId ? String(meta.cohortId) : undefined,
+          cohortCode: meta.cohortCode,
+          actionUrl: meta.actionUrl,
+          reasonBadge: meta.reasonBadge,
+          isRead: n.isRead,
+          readAt: n.readAt ? n.readAt.toISOString() : undefined,
+          actedAt: n.actedAt ? n.actedAt.toISOString() : undefined,
+          createdAt: n.createdAt.toISOString(),
+        };
+      }),
     });
   } catch (err) {
     next(err);
@@ -1470,43 +1483,86 @@ learningRouter.get(
         };
       });
 
+      // Tách rõ nguồn Video (`VIDEO_TRANSCRIPT`) và nguồn Tài liệu PDF (`ATTACHMENT_DOC`)
+      // để PDF không bao giờ bị gán mốc giây giả tạo chen vào Phụ đề hoặc Thanh chia chương của Video!
+      const videoAllChunks = chunks.filter((ch) => ch.sourceType === 'VIDEO_TRANSCRIPT');
+      const chapterMarkerChunks = videoAllChunks.filter((ch) =>
+        ch.content.trim().startsWith('[Chương bài giảng]')
+      );
+      const fineVideoChunks = videoAllChunks.filter(
+        (ch) => !ch.content.trim().startsWith('[Chương bài giảng]')
+      );
+
       const aiCitations = chunks.map((ch, idx) => {
-        const sec = ch.startSec ?? idx * 15 + 10;
+        const isDoc = ch.sourceType === 'ATTACHMENT_DOC';
+        const sec = isDoc ? 0 : (ch.startSec ?? idx * 15 + 10);
         return {
           timestampSec: sec,
-          timestampLabel: formatSecondsToMmSs(sec),
-          topic: ch.pageNumber ? `Slide Trang ${ch.pageNumber}` : `Phần ${idx + 1}`,
+          timestampLabel: isDoc
+            ? `PDF Trang ${ch.pageNumber ?? 1}`
+            : formatSecondsToMmSs(sec),
+          topic: isDoc
+            ? `Tài liệu PDF · Trang ${ch.pageNumber ?? 1}`
+            : ch.pageNumber
+              ? `Slide Trang ${ch.pageNumber}`
+              : `Phần ${idx + 1}`,
           snippet: ch.content,
         };
       });
 
-      const transcript = chunks.map((ch, idx) => {
-        const sec = ch.startSec ?? idx * 15 + 10;
-        const slidePage = ch.pageNumber ?? idx * 4 + 8;
+      const transcriptSource =
+        fineVideoChunks.length > 0
+          ? fineVideoChunks
+          : chunks.filter((ch) => ch.sourceType !== 'ATTACHMENT_DOC');
+
+      const transcript = transcriptSource.map((ch, idx) => {
+        const sec = ch.startSec ?? idx * 30;
+        const slidePage = ch.pageNumber ?? idx + 1;
+        // Cắt bỏ tiền tố tiêu đề buổi học nếu có để lời thoại tự nhiên hơn
+        const cleanCueText = ch.content.includes(' — ')
+          ? ch.content.slice(ch.content.indexOf(' — ') + 3).trim()
+          : ch.content;
         return {
           id: `cue-${ch.id}`,
           sec,
           startSec: sec,
-          endSec: ch.endSec ?? (idx + 1) * 15 + 10,
+          endSec: ch.endSec ?? sec + 45,
           timeLabel: formatSecondsToMmSs(sec),
           speaker: staffInfo.instructorName,
-          text: ch.content,
+          text: cleanCueText,
           slidePage,
-          slideLabel: `Slide Trang ${slidePage}`,
+          slideLabel: ch.pageNumber ? `Tài liệu Trang ${ch.pageNumber}` : `Đoạn ${idx + 1}`,
         };
       });
 
-      const chapters = chunks.map((ch, idx) => {
-        const sec = ch.startSec ?? idx * 15 + 10;
-        const slidePage = ch.pageNumber ?? idx * 4 + 8;
+      const chapterSource =
+        chapterMarkerChunks.length > 0
+          ? chapterMarkerChunks
+          : fineVideoChunks.filter(
+              (_, idx) =>
+                fineVideoChunks.length <= 6 ||
+                idx % Math.ceil(fineVideoChunks.length / 6) === 0
+            );
+
+      const chapters = chapterSource.map((ch, idx) => {
+        const sec = ch.startSec ?? idx * 60;
+        const rawTitle = ch.content.replace(/^\[Chương bài giảng\]\s*/i, '').trim();
+        const prefixedChapterMatch = rawTitle.match(/^(Phần\s+\d+\s*:\s*[^:\n]{2,95}):/i);
+        const colonPos = rawTitle.indexOf(':');
+        const cleanTitle = prefixedChapterMatch
+          ? prefixedChapterMatch[1]!.trim()
+          : colonPos > 0 && colonPos < 80
+            ? rawTitle.slice(0, colonPos).trim()
+            : `Phần ${idx + 1}: ${rawTitle.slice(0, 68)}`;
         return {
           id: `chap-${ch.id}`,
           sec,
           startSec: sec,
+          endSec: ch.endSec ?? sec + 60,
           timeLabel: formatSecondsToMmSs(sec),
-          title: `Phần ${idx + 1}: ${ch.content.slice(0, 72)}`,
-          slideRange: `Slide ${slidePage}`,
-          slideLabel: `Slide Trang ${slidePage}`,
+          title: cleanTitle,
+          slideRange: ch.pageNumber ? `Trang ${ch.pageNumber}` : `Phần ${idx + 1}`,
+          slideLabel: ch.pageNumber ? `Trang ${ch.pageNumber}` : `Phần ${idx + 1}`,
         };
       });
 
@@ -1526,7 +1582,7 @@ learningRouter.get(
         id: string;
         role: 'AI' | 'USER';
         content: string;
-        citations?: Array<{ label: string; jumpSec: number; slideLabel: string }>;
+        citations?: Array<{ label: string; jumpSec?: number; slideLabel: string }>;
         createdAt: string;
       }> = [];
 
@@ -1542,7 +1598,7 @@ learningRouter.get(
           role: m.role === 'assistant' ? 'AI' : 'USER',
           content: m.content,
           citations: Array.isArray(m.citations)
-            ? (m.citations as Array<{ label: string; jumpSec: number; slideLabel: string }>)
+            ? (m.citations as Array<{ label: string; jumpSec?: number; slideLabel: string }>)
             : [],
           createdAt: m.createdAt.toISOString(),
         }));
@@ -1836,6 +1892,15 @@ const tutorAskSchema = z.object({
   question: z.string().min(2),
   currentVideoSec: z.number().int().min(0).optional(),
   currentTimestampSec: z.number().int().min(0).optional(),
+  chatHistory: z
+    .array(
+      z.object({
+        role: z.string(),
+        content: z.string(),
+      })
+    )
+    .max(8)
+    .optional(),
 });
 
 learningRouter.post(
@@ -1850,6 +1915,7 @@ learningRouter.post(
         question,
         currentVideoSec,
         currentTimestampSec,
+        chatHistory: clientChatHistory,
       } = req.body;
       const accountId = req.user!.id;
       const userRole = req.user!.role;
@@ -1876,19 +1942,56 @@ learningRouter.post(
       const resolvedCohortId = session.cohortId;
       const resolvedSessionId = session.id;
 
-      // Bước 1: Kiểm tra phân quyền RBAC bắt buộc (học viên phải ghi danh lớp học này mới được gọi AI Service hoặc RAG nội bộ)
-      if (userRole !== 'ADMIN' && userRole !== 'INSTRUCTOR') {
-        const [activeEnroll] = await db
-          .select()
-          .from(enrollments)
-          .where(
-            and(
-              eq(enrollments.accountId, accountId),
-              eq(enrollments.cohortId, resolvedCohortId)
+      // Bước 1: Tải song song danh sách khóa đã mua (`Entitlements`), hồ sơ năng lực Elo-IRT và phiên chat riêng của buổi học này
+      const [myEnrollRows, [sessionCohort], [learnerProf], learnerSkills, existingChatSessions] =
+        await Promise.all([
+          db
+            .select({
+              cohortId: enrollments.cohortId,
+              status: enrollments.status,
+              courseId: cohorts.courseId,
+              courseTitle: courses.title,
+            })
+            .from(enrollments)
+            .innerJoin(cohorts, eq(enrollments.cohortId, cohorts.id))
+            .innerJoin(courses, eq(cohorts.courseId, courses.id))
+            .where(eq(enrollments.accountId, accountId)),
+          db.select().from(cohorts).where(eq(cohorts.id, resolvedCohortId)).limit(1),
+          db
+            .select({ fullName: userProfiles.fullName, careerGoal: userProfiles.careerGoal })
+            .from(userProfiles)
+            .where(eq(userProfiles.accountId, accountId))
+            .limit(1),
+          db
+            .select({
+              code: skills.code,
+              name: skills.name,
+              masteryScore: studentSkillStates.masteryScore,
+            })
+            .from(studentSkillStates)
+            .innerJoin(skills, eq(studentSkillStates.skillId, skills.id))
+            .where(eq(studentSkillStates.accountId, accountId)),
+          db
+            .select()
+            .from(chatSessions)
+            .where(
+              and(
+                eq(chatSessions.accountId, accountId),
+                eq(chatSessions.sessionId, resolvedSessionId),
+                eq(chatSessions.scope, 'SESSION_TUTOR')
+              )
             )
-          )
-          .limit(1);
-        if (!activeEnroll || (activeEnroll.status !== 'ACTIVE' && activeEnroll.status !== 'COMPLETED')) {
+            .orderBy(desc(chatSessions.createdAt))
+            .limit(1),
+        ]);
+
+      const validEnrollments = myEnrollRows.filter(
+        (e) => e.status === 'ACTIVE' || e.status === 'COMPLETED'
+      );
+
+      if (userRole !== 'ADMIN' && userRole !== 'INSTRUCTOR') {
+        const hasCohortAccess = validEnrollments.some((e) => e.cohortId === resolvedCohortId);
+        if (!hasCohortAccess) {
           res.status(403).json({
             success: false,
             status: 403,
@@ -1903,39 +2006,84 @@ learningRouter.post(
         }
       }
 
+      const resolvedCourseId = sessionCohort?.courseId;
+      const enrolledCourseIds = Array.from(
+        new Set([
+          ...(resolvedCourseId ? [resolvedCourseId] : []),
+          ...validEnrollments.map((e) => e.courseId),
+        ])
+      );
+      const enrolledCourseTitles = Array.from(new Set(validEnrollments.map((e) => e.courseTitle)));
+      const structuredLearnerProfile = {
+        fullName: learnerProf?.fullName || '',
+        careerGoal: learnerProf?.careerGoal || '',
+        enrolledCourseTitles,
+        skillMastery: learnerSkills.map((sk) => ({
+          code: sk.code,
+          name: sk.name,
+          score: normalizeMasteryScore(sk.masteryScore),
+        })),
+      };
+
+      // Tải tối đa 4 tin nhắn gần nhất của ĐÚNG buổi học này từ PostgreSQL (`Sliding Window History`)
+      let chatSess = existingChatSessions[0];
+      let slidingHistory: Array<{ role: string; content: string }> = [];
+      if (chatSess) {
+        const recentDbMsgs = await db
+          .select({ role: chatMessages.role, content: chatMessages.content })
+          .from(chatMessages)
+          .where(eq(chatMessages.chatSessionId, chatSess.id))
+          .orderBy(desc(chatMessages.createdAt))
+          .limit(4);
+        slidingHistory = recentDbMsgs.reverse();
+      } else if (Array.isArray(clientChatHistory) && clientChatHistory.length > 0) {
+        slidingHistory = clientChatHistory.slice(-4);
+      }
+
+      const tutorStartMs = Date.now();
       let tutorResult: {
         answerMd: string;
         detectedTopic: string;
-        citations: Array<{ label: string; jumpSec: number; slideLabel: string }>;
+        epistemicMode?: string;
+        citations: Array<{ label: string; jumpSec?: number; slideLabel: string }>;
       } | null = null;
 
-      // Bước 2: Ưu tiên gọi Python AI Microservice (`POST /api/v1/ai/tutor/ask` — 5-node CRAG LangGraph + Cross-Encoder Reranker)
+      // Bước 2: Ưu tiên gọi Python AI Microservice (`POST /api/v1/ai/tutor/ask` — 3-Zone CRAG + Entitlements + Elo-IRT Profile)
       try {
         const aiTutor = await aiServiceClient.askSessionTutor(
           {
             cohortId: resolvedCohortId,
             sessionId: resolvedSessionId,
+            courseId: resolvedCourseId,
+            accountId,
             question,
             currentVideoSec: videoSec,
+            enrolledCourseIds,
+            learnerProfile: structuredLearnerProfile,
+            chatHistory: slidingHistory,
           },
           req.correlationId
         );
         if (aiTutor && typeof aiTutor.answerMd === 'string' && aiTutor.answerMd.trim().length > 0) {
-          const normalizedCitations = (aiTutor.citations ?? []).map((c) => {
-            const jumpSec = Math.max(0, Math.round(Number(c.jumpSec ?? c.startSec ?? videoSec ?? 0)));
-            const mm = String(Math.floor(jumpSec / 60)).padStart(2, '0');
-            const ss = String(jumpSec % 60).padStart(2, '0');
-            return {
-              label: c.label || `Buổi ${session.sessionOrder} · ${mm}:${ss}`,
-              jumpSec,
-              slideLabel:
-                c.slideLabel ||
-                (c.pageNumber ? `Buổi ${session.sessionOrder} · Slide Trang ${c.pageNumber}` : `Buổi ${session.sessionOrder} · Học liệu`),
-            };
-          });
+          const isExpansionOrBlocked =
+            aiTutor.epistemicMode === 'RELATED_TECH_EXPANSION' ||
+            aiTutor.epistemicMode === 'GUARDRAIL_BLOCKED';
+          const normalizedCitations = isExpansionOrBlocked
+            ? []
+            : (aiTutor.citations ?? []).map(c => {
+                const sec = c.jumpSec ?? c.startSec;
+                if (typeof sec === 'number' && Number.isFinite(sec) && sec >= 0 && c.sourceType === 'VIDEO_TRANSCRIPT') {
+                  const jumpSec = Math.floor(sec);
+                  const stamp = [Math.floor(jumpSec / 60), jumpSec % 60].map(n => String(n).padStart(2, '0')).join(':');
+                  return { jumpSec, label: '[' + stamp + ']', slideLabel: 'Đoạn giảng trên video' };
+                }
+                const label = c.pageNumber && c.pageNumber > 0 ? 'Tài liệu trang ' + c.pageNumber : 'Tài liệu buổi học';
+                return { label, slideLabel: label };
+              });
           tutorResult = {
             answerMd: aiTutor.answerMd,
             detectedTopic: aiTutor.detectedTopic || session.title,
+            epistemicMode: aiTutor.epistemicMode,
             citations: normalizedCitations,
           };
         }
@@ -1943,7 +2091,7 @@ learningRouter.post(
         // AI Service tạm ngắt hoặc timeout -> tự động hạ cấp mượt sang RAG nội bộ Node.js
       }
 
-      // Bước 3 (Fallback): Chạy Hybrid RAG + Gemini Cascade / Deterministic nội bộ tại `ragAi.service.ts`
+      // Bước 3 (Fallback): Chạy Hybrid RAG 3-Zone + Entitlements nội bộ tại `ragAi.service.ts`
       if (!tutorResult) {
         try {
           tutorResult = await askCourseTutorRag({
@@ -1953,6 +2101,9 @@ learningRouter.post(
             sessionId: resolvedSessionId,
             question,
             currentVideoSec: videoSec,
+            enrolledCourseIds,
+            learnerProfile: structuredLearnerProfile,
+            chatHistory: slidingHistory,
           });
         } catch (err: any) {
           if (err?.statusCode === 403) {
@@ -1974,18 +2125,6 @@ learningRouter.post(
 
       const { answerMd, detectedTopic, citations } = tutorResult;
 
-      let [chatSess] = await db
-        .select()
-        .from(chatSessions)
-        .where(
-          and(
-            eq(chatSessions.accountId, accountId),
-            eq(chatSessions.sessionId, resolvedSessionId),
-            eq(chatSessions.scope, 'SESSION_TUTOR')
-          )
-        )
-        .limit(1);
-
       if (!chatSess) {
         const [created] = await db
           .insert(chatSessions)
@@ -2001,6 +2140,9 @@ learningRouter.post(
       }
 
       if (chatSess) {
+        const measuredLatencyMs = Math.max(1, Date.now() - tutorStartMs);
+        const estPromptTokens = Math.max(24, Math.ceil(question.length / 3.5) + 180);
+        const estCompletionTokens = Math.max(20, Math.ceil(answerMd.length / 3.5));
         await db.insert(chatMessages).values([
           {
             chatSessionId: chatSess.id,
@@ -2012,9 +2154,13 @@ learningRouter.post(
             chatSessionId: chatSess.id,
             role: 'assistant',
             content: answerMd,
+            detectedTopic,
             citations,
             llmProvider: 'gemini',
-            llmModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash',
+            llmModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+            promptTokens: estPromptTokens,
+            completionTokens: estCompletionTokens,
+            latencyMs: measuredLatencyMs,
           },
         ]);
       }
@@ -2022,6 +2168,7 @@ learningRouter.post(
       res.json({
         answerMd,
         detectedTopic,
+        epistemicMode: tutorResult.epistemicMode,
         citations,
       });
     } catch (err) {
@@ -2525,7 +2672,11 @@ learningRouter.get('/live/sessions/:sessionId', requireAuth, async (req, res, ne
       participantName: currentProfile?.fullName || req.user!.email,
       isHost,
     });
-    const videoSource = resolvePlayableVideoSource(session.videoR2Key, session.sessionOrder);
+    const callerRole = String(req.user?.role || '').toUpperCase();
+    const canPreviewDraft = callerRole === 'INSTRUCTOR' || callerRole === 'ADMIN';
+    const effectiveVideoKey =
+      session.status !== 'SCHEDULED' || canPreviewDraft ? session.videoR2Key : null;
+    const videoSource = resolvePlayableVideoSource(effectiveVideoKey, session.sessionOrder);
     const labels = cohort
       ? formatScheduleLabels(cohort.scheduleSlots)
       : { scheduleLabel: '', timeRangeLabel: '' };
@@ -2556,7 +2707,7 @@ learningRouter.get('/live/sessions/:sessionId', requireAuth, async (req, res, ne
       };
     });
 
-    const hasSavedVideo = Boolean((session.videoR2Key || '').trim());
+    const hasSavedVideo = Boolean((effectiveVideoKey || '').trim());
     const transcript = hasSavedVideo
       ? chunks.map((ch, idx) => {
           const sec = ch.startSec ?? idx * 15 + 10;

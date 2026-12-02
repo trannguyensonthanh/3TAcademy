@@ -3,7 +3,6 @@ import {
   BarChart3,
   BookOpen,
   CalendarPlus,
-  CalendarClock,
   Users,
   Receipt,
   Award,
@@ -24,9 +23,11 @@ import {
   LogOut,
   UserPlus,
   AlertCircle,
-  Sparkles,
   Shield,
   GraduationCap,
+  RotateCcw,
+  Video,
+  Loader2,
 } from 'lucide-react';
 import { useAcademy, AdminSidebarTab } from '../context/AcademyContext';
 import {
@@ -55,21 +56,6 @@ import {
   CourseRatingDistributionChart,
 } from '../components/charts';
 
-interface WeeklyTimetableRow {
-  cohortCode: string;
-  cohortName: string;
-  instructor: string;
-  days: {
-    mon?: string;
-    tue?: string;
-    wed?: string;
-    thu?: string;
-    fri?: string;
-    sat?: string;
-    sun?: string;
-  };
-}
-
 interface CurriculumVersionItem {
   versionId: string;
   versionLabel: string;
@@ -85,14 +71,13 @@ export const AdminPortalView: React.FC = () => {
     setAdminSidebarTab,
     courses,
     cohorts: contextCohorts,
-    createCohort,
-    updateCohortSchedule,
     receipts,
     certificates: contextCertificates,
     toggleCertificateRevoke,
     currentUser,
     setRole,
     navigate,
+    updateSessionDetails,
   } = useAcademy();
 
   const { data: overviewData, refetch: refetchAdminOverview } = useAsyncData(
@@ -161,6 +146,42 @@ export const AdminPortalView: React.FC = () => {
   const [editingCohortScheduleId, setEditingCohortScheduleId] = useState<string | null>(null);
   const [newCohortInstructor, setNewCohortInstructor] = useState('TS. Lê Minh Khoa');
   const [cohortCreatedNotice, setCohortCreatedNotice] = useState<string | null>(null);
+  const [selectedRecordingCohortId, setSelectedRecordingCohortId] = useState<string>('');
+  const [confirmResetSessionId, setConfirmResetSessionId] = useState<string | null>(null);
+  const [resettingSessionId, setResettingSessionId] = useState<string | null>(null);
+  const [recordingResetNotice, setRecordingResetNotice] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  const allAdminCohortSessions = overviewData?.cohortSessions ?? [];
+  const activeRecordingCohortId =
+    selectedRecordingCohortId || cohorts[0]?.id || allAdminCohortSessions[0]?.cohortId || '';
+  const filteredRecordingSessions = allAdminCohortSessions.filter(
+    (s) => String(s.cohortId) === String(activeRecordingCohortId)
+  );
+
+  const handleAdminResetSessionRecording = async (sessionId: string) => {
+    setRecordingResetNotice(null);
+    setResettingSessionId(sessionId);
+    try {
+      const res = await adminApi.resetSessionRecording(sessionId);
+      setConfirmResetSessionId(null);
+      updateSessionDetails(sessionId, { status: 'SCHEDULED', videoR2Key: '' });
+      setRecordingResetNotice({
+        type: 'success',
+        text: res.message || 'Đã thu hồi bản ghi và mở khóa buổi học thành công.',
+      });
+      await refetchAdminOverview();
+    } catch (err) {
+      setRecordingResetNotice({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Không thể đặt lại bản ghi lúc này.',
+      });
+    } finally {
+      setResettingSessionId(null);
+    }
+  };
 
   // Tab 4: Học viên, Giảng viên & Quản trị viên
   const accounts: AdminUserAccountItem[] = overviewData?.accounts ?? [];
@@ -493,7 +514,7 @@ export const AdminPortalView: React.FC = () => {
 
     if (editingCohortScheduleId) {
       setCohortCreatedNotice(
-        `Đã cập nhật lịch học "${formattedSchedule}" (schedule_slots JSONB) cho lớp ${newCohortCode}!`
+        `Đã cập nhật lịch học "${formattedSchedule}" cho lớp ${newCohortCode}!`
       );
       setEditingCohortScheduleId(null);
     } else {
@@ -670,7 +691,7 @@ export const AdminPortalView: React.FC = () => {
   const combinedReceipts =
     (sepayTransactionsData && sepayTransactionsData.length > 0
       ? sepayTransactionsData.map((tx) => ({
-          orderCode: tx.orderCode ?? 'UNMATCHED',
+          orderCode: tx.orderCode ?? 'Chưa khớp mã đơn',
           cohortCode: tx.cohortCode || 'Chưa gắn mã lớp',
           courseTitle:
             tx.courseTitle ||
@@ -792,7 +813,7 @@ export const AdminPortalView: React.FC = () => {
 
           const monthlyComboData = recentMonths.map((m) => {
             const txInMonth = allTx.filter((tx) => {
-              const dt = new Date(tx.processedAt);
+              const dt = new Date(tx.processedAtIso || tx.processedAt);
               return (
                 !Number.isNaN(dt.getTime()) &&
                 dt.getFullYear() === m.year &&
@@ -1049,18 +1070,18 @@ export const AdminPortalView: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Biểu đồ Kép Kết hợp Cột & Đường (Combo Bar + Line Chart) */}
+                  {/* Biểu đồ Tăng trưởng Doanh thu & Ghi danh mới */}
                   <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <div className="text-xs font-mono font-bold text-[#059669] dark:text-[#34D399]">
-                          BIỂU ĐỒ KÉP KẾT HỢP CỘT &amp; ĐƯỜNG (COMBO BAR + LINE CHART)
+                          TĂNG TRƯỞNG DOANH THU &amp; GHI DANH MỚI
                         </div>
                         <h2 className="text-base sm:text-lg font-bold mt-0.5">
-                          Doanh thu học phí VietQR (`orders.amount_vnd`) &amp; Học viên ghi danh mới theo tháng
+                          Doanh thu học phí VietQR &amp; Học viên ghi danh mới theo tháng
                         </h2>
                         <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                          Di chuột vào từng tháng để xem chi tiết doanh thu học phí, số lượng học viên mới và tỷ lệ đối soát tự động qua SePay.
+                          Di chuột vào từng tháng để xem chi tiết doanh thu học phí, số lượng học viên mới và tỷ lệ đối soát tự động.
                         </p>
                       </div>
                       <span className="text-xs font-mono font-semibold text-[#059669] dark:text-[#34D399]">
@@ -1071,7 +1092,7 @@ export const AdminPortalView: React.FC = () => {
                     <ComboBarLineChart data={monthlyComboData} />
                   </div>
 
-                  {/* Danh sách các lớp có buổi học trực tuyến trong ngày (100% từ DB class_sessions) */}
+                  {/* Danh sách các lớp có buổi học trực tuyến trong ngày */}
                   <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
@@ -1079,7 +1100,7 @@ export const AdminPortalView: React.FC = () => {
                           Các lớp có buổi học trực tuyến hôm nay
                         </h2>
                         <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                          Đồng bộ trực tiếp từ bảng lịch học `class_sessions` trong ngày
+                          Cập nhật trực tiếp theo lịch giảng dạy trực tuyến trong ngày
                         </p>
                       </div>
                       <span className="text-xs font-mono font-semibold text-[#10B981]">
@@ -1151,7 +1172,7 @@ export const AdminPortalView: React.FC = () => {
                         {enrollmentsList.filter((e) => e.riskLevel === 'HIGH').length}
                       </div>
                       <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                        Phân loại mức độ chuyên cần và chuyên cần của học viên trên toàn hệ thống.
+                        Phân loại mức độ chuyên cần và tiến độ học tập của học viên trên toàn hệ thống.
                       </p>
                     </div>
 
@@ -1204,7 +1225,7 @@ export const AdminPortalView: React.FC = () => {
                           </span>
                         </div>
                         <h2 className="text-base sm:text-lg font-bold">
-                          So sánh Đang học (`ACTIVE`), Tốt nghiệp (`COMPLETED`) &amp; Bỏ học (`REVOKED`)
+                          So sánh Đang theo học, Đã tốt nghiệp &amp; Bảo lưu / Rút hồ sơ
                         </h2>
                         <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                           Đối chiếu chất lượng hoàn thành khóa học giữa các đợt mở lớp K01, K02, K04.
@@ -1217,24 +1238,24 @@ export const AdminPortalView: React.FC = () => {
                         segments={[
                           {
                             key: 'active',
-                            label: 'Đang theo học (ACTIVE)',
+                            label: 'Đang theo học',
                             color: '#0EA5E9',
                           },
                           {
                             key: 'completed',
-                            label: 'Đã tốt nghiệp (COMPLETED)',
+                            label: 'Đã tốt nghiệp',
                             color: '#10B981',
                           },
                           {
                             key: 'revoked',
-                            label: 'Bảo lưu / Bỏ học (REVOKED)',
+                            label: 'Bảo lưu / Rút hồ sơ',
                             color: '#EF4444',
                           },
                         ]}
                       />
                     </div>
 
-                    {/* Biểu đồ 2: Hoạt động & Hiệu năng Hệ thống AI (AI Token, Questions & Latency Chart) */}
+                    {/* Biểu đồ 2: Hoạt động & Hiệu năng Hệ thống AI */}
                     <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 flex flex-col justify-between space-y-4">
                       <div className="space-y-1">
                         <div className="flex items-center justify-between gap-2">
@@ -1249,7 +1270,7 @@ export const AdminPortalView: React.FC = () => {
                           Số câu hỏi giải đáp &amp; Tốc độ phản hồi Trợ giảng AI
                         </h2>
                         <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                          Thống kê trực tiếp từ bảng `chat_messages` theo tuần và độ trễ phản hồi thực tế của hệ thống.
+                          Thống kê lưu lượng câu hỏi được giải đáp theo tuần và tốc độ phản hồi thực tế của hệ thống.
                         </p>
                       </div>
 
@@ -1273,18 +1294,18 @@ export const AdminPortalView: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Hàng 2: Biểu đồ 3 — Đánh giá Khóa học (course_reviews.rating) */}
+                  {/* Hàng 2: Biểu đồ 3 — Đánh giá Khóa học */}
                   <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <div className="text-xs font-mono font-bold text-[#059669] dark:text-[#34D399]">
-                          3. PHÂN BỔ ĐÁNH GIÁ KHÓA HỌC (`course_reviews.rating` 1 – 5 SAO)
+                          3. PHÂN BỔ ĐÁNH GIÁ KHÓA HỌC (1 – 5 SAO)
                         </div>
                         <h2 className="text-base sm:text-lg font-bold mt-0.5">
                           Mức độ hài lòng của học viên thực tế trên hệ thống
                         </h2>
                         <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                          Đồng bộ trực tiếp từ bảng `course_reviews` do học viên đã ghi danh gửi đánh giá.
+                          Tổng hợp từ đánh giá thực tế của học viên đã theo học tại học viện.
                         </p>
                       </div>
                       <span className="text-xs font-mono font-bold text-[#059669] dark:text-[#34D399]">
@@ -1886,19 +1907,19 @@ export const AdminPortalView: React.FC = () => {
                           }
                           className="w-full px-3 py-2 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-xs font-bold"
                         >
-                          <option value={1}>Thứ 2 (dayOfWeek = 1)</option>
-                          <option value={2}>Thứ 3 (dayOfWeek = 2)</option>
-                          <option value={3}>Thứ 4 (dayOfWeek = 3)</option>
-                          <option value={4}>Thứ 5 (dayOfWeek = 4)</option>
-                          <option value={5}>Thứ 6 (dayOfWeek = 5)</option>
-                          <option value={6}>Thứ 7 (dayOfWeek = 6)</option>
-                          <option value={0}>Chủ Nhật (dayOfWeek = 0)</option>
+                          <option value={1}>Thứ 2</option>
+                          <option value={2}>Thứ 3</option>
+                          <option value={3}>Thứ 4</option>
+                          <option value={4}>Thứ 5</option>
+                          <option value={5}>Thứ 6</option>
+                          <option value={6}>Thứ 7</option>
+                          <option value={0}>Chủ Nhật</option>
                         </select>
                       </div>
 
                       <div className="sm:col-span-3">
                         <label className="block text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] mb-1">
-                          Giờ bắt đầu (`startTime`)
+                          Giờ bắt đầu
                         </label>
                         <input
                           type="time"
@@ -1913,7 +1934,7 @@ export const AdminPortalView: React.FC = () => {
 
                       <div className="sm:col-span-3">
                         <label className="block text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] mb-1">
-                          Giờ kết thúc (`endTime`)
+                          Giờ kết thúc
                         </label>
                         <input
                           type="time"
@@ -1950,7 +1971,7 @@ export const AdminPortalView: React.FC = () => {
                   <div className="flex items-center gap-2 text-xs">
                     <Clock className="w-4 h-4 text-[#059669] dark:text-[#34D399] shrink-0" />
                     <span className="text-[#475569] dark:text-[#94A3B8]">
-                      Xem trước chuỗi hiển thị (`formatScheduleSlots`):
+                      Xem trước lịch học hiển thị:
                     </span>
                     <strong className="text-[#065F46] dark:text-[#34D399] font-bold">
                       {formatScheduleSlots(newCohortScheduleSlots)}
@@ -1978,8 +1999,8 @@ export const AdminPortalView: React.FC = () => {
                 ) : (
                   <span className="text-xs text-[#475569] dark:text-[#94A3B8]">
                     {editingCohortScheduleId
-                      ? `Đang chỉnh sửa lịch học (scheduleSlots) cho lớp ${newCohortCode}.`
-                      : 'Lưu mảng scheduleSlots chuẩn JSONB xuống hệ thống và tự động kiểm tra xung đột ca học.'}
+                      ? `Đang chỉnh sửa lịch học cho lớp ${newCohortCode}.`
+                      : 'Hệ thống tự động kiểm tra trùng lịch giảng viên và khởi tạo danh sách buổi học.'}
                   </span>
                 )}
 
@@ -1998,17 +2019,17 @@ export const AdminPortalView: React.FC = () => {
                     className="px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer"
                   >
                     {editingCohortScheduleId
-                      ? 'Lưu cập nhật Ca học (scheduleSlots)'
+                      ? 'Lưu cập nhật lịch học'
                       : 'Tạo đợt mở lớp'}
                   </button>
                 </div>
               </div>
             </form>
 
-            {/* Danh sách các đợt mở lớp kèm Phiên bản Đề cương & Thẻ Ca Học (scheduleSlots) */}
+            {/* Danh sách các đợt mở lớp kèm Phiên bản Đề cương & Thẻ Ca Học */}
             <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-3">
               <h2 className="text-base font-bold">
-                Danh sách các đợt mở lớp &amp; Các ca học trong tuần (`scheduleSlots` — {cohorts.length} lớp)
+                Danh sách các đợt mở lớp &amp; Lịch học trong tuần ({cohorts.length} lớp)
               </h2>
 
               <div className="space-y-3">
@@ -2099,7 +2120,7 @@ export const AdminPortalView: React.FC = () => {
                             className="inline-flex items-center gap-1 text-[11px] font-bold text-[#059669] dark:text-[#34D399] hover:underline cursor-pointer"
                           >
                             <Edit3 className="w-3 h-3" />
-                            <span>Chỉnh sửa ca học (`scheduleSlots`)</span>
+                            <span>Chỉnh sửa lịch học</span>
                           </button>
                           <button
                             type="button"
@@ -2120,6 +2141,148 @@ export const AdminPortalView: React.FC = () => {
                     </div>
                   );
                 })}
+              </div>
+            </div>
+
+            {/* QUẢN LÝ BẢN GHI BUỔI HỌC (QUYỀN RIÊNG CỦA ADMIN: THU HỒI / ĐẶT LẠI BẢN GHI KHI CẦN KIỂM TRA HOẶC XỬ LÝ SỰ CỐ) */}
+            <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <Video className="w-5 h-5 text-[#10B981]" />
+                    <h2 className="text-base font-bold">
+                      Quản lý Bản ghi Buổi học theo Lớp (Quyền thu hồi riêng cho Quản trị viên)
+                    </h2>
+                  </div>
+                  <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                    Bản ghi sau khi chốt được khóa cố định đối với Giảng viên. Quản trị viên có thể thu hồi &amp; đặt lại một buổi học về trạng thái chưa diễn ra (tự động dọn đồng bộ phụ đề &amp; dữ liệu bóc băng video cũ, giữ nguyên Slide và bài kiểm tra).
+                  </p>
+                </div>
+
+                <div className="w-full sm:w-72">
+                  <select
+                    value={activeRecordingCohortId}
+                    onChange={(e) => {
+                      setSelectedRecordingCohortId(e.target.value);
+                      setConfirmResetSessionId(null);
+                      setRecordingResetNotice(null);
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-xs font-bold"
+                  >
+                    {cohorts.map((ch) => (
+                      <option key={ch.id} value={ch.id}>
+                        {ch.code} — {ch.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {recordingResetNotice && (
+                <div
+                  className={`p-3 rounded-xl text-xs font-semibold border ${
+                    recordingResetNotice.type === 'error'
+                      ? 'bg-rose-500/10 border-rose-500/40 text-rose-700 dark:text-rose-300'
+                      : 'bg-[#ECFDF5] dark:bg-emerald-950/60 border-[#10B981]/50 text-[#065F46] dark:text-[#34D399]'
+                  }`}
+                >
+                  {recordingResetNotice.text}
+                </div>
+              )}
+
+              <div className="space-y-2.5">
+                {filteredRecordingSessions.length === 0 ? (
+                  <p className="text-xs text-[#475569] dark:text-[#94A3B8] py-2">
+                    Lớp học đang chọn hiện chưa có danh sách buổi học.
+                  </p>
+                ) : (
+                  filteredRecordingSessions.map((sess) => {
+                    const canReset =
+                      sess.isLockedReplay || sess.hasDraftVideo || sess.status === 'LIVE';
+                    return (
+                      <div
+                        key={sess.id}
+                        className="p-3.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] flex flex-wrap items-center justify-between gap-3 text-xs"
+                      >
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono font-bold text-[#059669] dark:text-[#34D399]">
+                              Buổi {sess.sessionOrder}
+                            </span>
+                            <span className="font-bold text-sm truncate">{sess.title}</span>
+                            {sess.isLockedReplay ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 font-semibold text-[11px]">
+                                <Lock className="w-3 h-3" />
+                                <span>Đã công bố &amp; khóa bản ghi</span>
+                              </span>
+                            ) : sess.hasDraftVideo ? (
+                              <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 font-semibold text-[11px]">
+                                Đang lưu bản nháp video
+                              </span>
+                            ) : sess.status === 'LIVE' ? (
+                              <span className="px-2 py-0.5 rounded bg-rose-500/15 text-rose-600 font-semibold text-[11px]">
+                                Đang phát trực tuyến
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-[#475569] dark:text-[#94A3B8] font-medium text-[11px]">
+                                Chưa có bản ghi
+                              </span>
+                            )}
+                          </div>
+                          {sess.videoR2Key && (
+                            <p className="font-mono text-[11px] text-[#64748B] truncate max-w-xl">
+                              Nguồn video: {sess.videoR2Key}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          {canReset ? (
+                            confirmResetSessionId === sess.id ? (
+                              <div className="flex items-center gap-2">
+                                <span className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                                  Xác nhận gỡ bản ghi?
+                                </span>
+                                <button
+                                  type="button"
+                                  disabled={resettingSessionId === sess.id}
+                                  onClick={() => setConfirmResetSessionId(null)}
+                                  className="px-2.5 py-1.5 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#111A15] font-semibold cursor-pointer"
+                                >
+                                  Hủy
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={resettingSessionId === sess.id}
+                                  onClick={() => void handleAdminResetSessionRecording(sess.id)}
+                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                                >
+                                  {resettingSessionId === sess.id ? (
+                                    <Loader2 className="w-3 h-3 animate-spin" />
+                                  ) : (
+                                    <RotateCcw className="w-3 h-3" />
+                                  )}
+                                  <span>Đồng ý đặt lại</span>
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmResetSessionId(sess.id)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#111A15] border border-rose-500/40 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 font-bold cursor-pointer"
+                              >
+                                <RotateCcw className="w-3 h-3" />
+                                <span>Đặt lại bản ghi</span>
+                              </button>
+                            )
+                          ) : (
+                            <span className="text-[11px] text-[#94A3B8]">Sẵn sàng dạy / tải mới</span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
               </div>
             </div>
           </div>
@@ -2468,7 +2631,7 @@ export const AdminPortalView: React.FC = () => {
                   <span className="font-bold text-[#0F172A] dark:text-[#ECFDF5]">
                     Lưu ý:
                   </span>{' '}
-                  Tài khoản mới sẽ có trạng thái <em>&quot;Chưa phân công lớp&quot;</em>. Bạn có thể phân công giảng dạy hoặc xếp lớp cho học viên sau tại mục <strong>&quot;Quản lý Đợt học&quot;</strong>.
+                  Tài khoản mới sẽ có trạng thái <em>&quot;Chưa phân công lớp&quot;</em>. Bạn có thể phân công giảng dạy hoặc xếp lớp cho học viên sau tại mục <strong>&quot;Mở lớp khai giảng&quot;</strong>.
                 </div>
 
                 {formValidationError && (

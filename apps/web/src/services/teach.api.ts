@@ -46,18 +46,32 @@ export interface CourseSkillOption {
   role?: string;
 }
 
+export interface ExamCameraEvidenceEvent {
+  id: string;
+  eventType: string;
+  timestamp: string;
+  riskDelta: number;
+  snapshotUrl: string;
+  note: string;
+}
+
 /** Bản ghi ca thi cuối khóa bị hệ thống AI Proctoring gắn cờ bất thường, chờ Giảng viên xem xét hậu kiểm. */
 export interface ExamCameraReviewItem {
   id: string;
   studentName: string;
   studentEmail?: string;
+  studentFaceReferenceUrl?: string;
   cohortCode: string;
   examTitle?: string;
   mcqScore: string;
   submittedAt?: string;
+  totalRiskScore?: number;
+  integrityStatus?: string;
   cameraFlagReason: string;
   cameraTimestamp: string;
   snapshotNote: string;
+  evidencePhotoUrl?: string;
+  evidenceEvents?: ExamCameraEvidenceEvent[];
   decision: 'PENDING' | 'APPROVED' | 'RETAKE_REQUIRED';
 }
 
@@ -197,6 +211,39 @@ export const teachApi = {
       method: 'PUT',
       body: JSON.stringify(payload),
     }),
+
+  /**
+   * **Mục tiêu:** Tải trực tiếp tệp `.pdf` từ máy tính giảng viên lên Cloudflare R2, lưu vào `session_attachments` và tự động bóc tách nạp kho tri thức Neural RAG.
+   */
+  uploadSessionPdfMaterial: (
+    sessionId: string,
+    file: File,
+    customTitle?: string
+  ) => {
+    const titleQuery =
+      customTitle && customTitle.trim()
+        ? `&title=${encodeURIComponent(customTitle.trim())}`
+        : '';
+    return httpRequest<{
+      sessionId: string;
+      uploaded: boolean;
+      downloadUrl: string;
+      r2Key: string;
+      ragIngestionQueued: boolean;
+      material: CohortMaterial;
+    }>(
+      `/teach/sessions/${encodeURIComponent(sessionId)}/materials/upload-pdf?fileName=${encodeURIComponent(
+        file.name
+      )}${titleQuery}`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': file.type || 'application/pdf',
+        },
+        body: file,
+      }
+    );
+  },
 
   /**
    * **Mục tiêu:** Chuyển trạng thái phát sóng buổi học (`SCHEDULED` -> `LIVE` -> `REPLAY_READY`), gắn link video replay R2 hoặc cập nhật slide/ghi chú đang giảng để đồng bộ ngay qua SSE tới toàn bộ học viên.
@@ -373,6 +420,89 @@ export const teachApi = {
     }),
 
   /**
+   * **Mục tiêu:** Tải tệp video bài giảng thay thế (.mp4 / .webm luồng nhị phân lên tới 500MB, hoặc URL) ở chế độ NHÁP (`SCHEDULED`) để giảng viên kiểm tra trước khi công bố cho học viên.
+   */
+  uploadSessionDraftVideo: (
+    sessionId: string,
+    input: { file?: File; videoUrl?: string; durationSeconds?: number }
+  ) => {
+    const durParam =
+      input.durationSeconds && input.durationSeconds > 0
+        ? `&durationSeconds=${Math.round(input.durationSeconds)}`
+        : '';
+    if (input.file) {
+      return httpRequest<{
+        sessionId: string;
+        status: 'SCHEDULED';
+        isDraft: boolean;
+        videoR2Key: string;
+        videoUrl: string;
+        playbackType: 'MP4' | 'HLS' | 'NONE';
+        durationSeconds?: number | null;
+        sizeBytes: number;
+      }>(
+        `/teach/sessions/${encodeURIComponent(sessionId)}/video-draft/upload?fileName=${encodeURIComponent(
+          input.file.name
+        )}${durParam}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': input.file.type || 'application/octet-stream',
+          },
+          body: input.file,
+        }
+      );
+    }
+    return httpRequest<{
+      sessionId: string;
+      status: 'SCHEDULED';
+      isDraft: boolean;
+      videoR2Key: string;
+      videoUrl: string;
+      playbackType: 'MP4' | 'HLS' | 'NONE';
+      durationSeconds?: number | null;
+      sizeBytes: number;
+    }>(`/teach/sessions/${encodeURIComponent(sessionId)}/video-draft/upload`, {
+      method: 'POST',
+      body: JSON.stringify({
+        videoUrl: input.videoUrl,
+        durationSeconds: input.durationSeconds,
+      }),
+    });
+  },
+
+  /**
+   * **Mục tiêu:** Gỡ bản nháp video chưa công bố để giảng viên chọn lại tệp khác (bị chặn cứng nếu đã công bố chính thức).
+   */
+  deleteSessionDraftVideo: (sessionId: string) =>
+    httpRequest<{
+      sessionId: string;
+      status: 'SCHEDULED';
+      videoR2Key: string;
+      videoUrl: string;
+      deletedDraft: boolean;
+    }>(`/teach/sessions/${encodeURIComponent(sessionId)}/video-draft`, {
+      method: 'DELETE',
+    }),
+
+  /**
+   * **Mục tiêu:** Công bố chính thức video nháp thành bản ghi buổi học (`REPLAY_READY`), khóa cố định vĩnh viễn và kích hoạt Faster-Whisper + RAG.
+   */
+  publishSessionDraftVideo: (sessionId: string, durationSeconds?: number) =>
+    httpRequest<{
+      sessionId: string;
+      status: 'REPLAY_READY';
+      locked: boolean;
+      videoR2Key: string;
+      videoUrl: string;
+      playbackType: 'MP4' | 'HLS' | 'NONE';
+      aiIngestionQueued: boolean;
+    }>(`/teach/sessions/${encodeURIComponent(sessionId)}/video-draft/publish`, {
+      method: 'POST',
+      body: JSON.stringify(durationSeconds ? { durationSeconds } : {}),
+    }),
+
+  /**
    * **Mục tiêu:** Kích hoạt AI tự động biên soạn bộ câu hỏi trắc nghiệm nháp (`DRAFT`) dựa trên transcript, tóm tắt và danh sách kỹ năng của buổi học.
    * **Liên kết luồng (Cross-layer):**
    *   - Gọi từ: `InstructorPortalView.tsx`, `AcademyContext.tsx`.
@@ -496,10 +626,28 @@ export const teachApi = {
     httpRequest<{
       notificationId: string;
       enrollmentId: string;
+      studentEmail?: string;
       type: 'AI_STUDY_REMINDER';
+      reason?: string;
+      reasonBadge?: string;
       title: string;
+      message?: string;
+      actionUrl?: string;
       createdAt: string;
+      emailDelivered?: boolean;
+      emailMode?: string;
     }>(`/teach/enrollments/${encodeURIComponent(enrollmentId)}/ai-reminder`, {
       method: 'POST',
+    }),
+
+  runStudyReminderSweep: (payload?: { cohortId?: string; forceIgnoreCooldown?: boolean }) =>
+    httpRequest<{
+      scannedCount: number;
+      sentCount: number;
+      skippedCount: number;
+      smtpConfigured: boolean;
+    }>('/teach/reminders/run-sweep', {
+      method: 'POST',
+      body: JSON.stringify(payload || {}),
     }),
 };

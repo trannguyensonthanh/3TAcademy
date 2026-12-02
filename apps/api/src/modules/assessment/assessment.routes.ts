@@ -67,6 +67,10 @@ import {
 } from '../../db/helpers.js';
 import { computeProgressiveSkillMastery } from './skillMasteryModel.js';
 import { aiServiceClient } from '../../integrations/aiService.client.js';
+import {
+  saveProctoringJpegBuffer,
+  stripBase64ImagePrefix,
+} from '../../integrations/proctoringStorage.service.js';
 
 export const assessmentRouter = Router();
 
@@ -103,6 +107,10 @@ type NormalizedProctoringType =
   | 'NO_FACE'
   | 'MULTI_FACE'
   | 'FACE_MISMATCH'
+  | 'AUDIO_SPEECH_DETECTED'
+  | 'EARPHONE_DETECTED'
+  | 'BOOK_DETECTED'
+  | 'WINDOW_FOCUS_LOST'
   | 'TAB_HIDDEN'
   | 'FULLSCREEN_EXIT'
   | 'PHONE_DETECTED';
@@ -110,17 +118,20 @@ type NormalizedProctoringType =
 /**
  * Phân loại sự kiện giám sát thi (Proctoring) thành sự kiện lành tính (`benign: true`, 0 điểm rủi ro)
  * hoặc sự kiện vi phạm chuẩn hóa kèm trọng số điểm rủi ro (`FACE_MISMATCH: +50`, `PHONE_DETECTED: +45`,
- * `MULTI_FACE: +40`, `TAB_HIDDEN: +20`, `FULLSCREEN_EXIT/NO_FACE: +15`).
+ * `MULTI_FACE: +40`, `AUDIO_SPEECH_DETECTED: +20`, `TAB_HIDDEN: +20`, `FULLSCREEN_EXIT/NO_FACE: +15`, `WINDOW_FOCUS_LOST: +10`).
  */
-function classifyIncomingProctoringEvent(
+export function classifyIncomingProctoringEvent(
   rawType: string,
   details?: Record<string, unknown>
 ): { benign: true } | { benign: false; eventType: NormalizedProctoringType; riskDelta: number } {
   const upper = (rawType || '').trim().toUpperCase();
 
-  // Benign heartbeat / camera ready events must NEVER add risk!
+  // Benign heartbeat / camera ready / VLM-cleared false positive events must NEVER add risk!
   if (
     upper === 'CAMERA_NORMAL' ||
+    upper === 'AUDIO_NORMAL' ||
+    upper === 'BENIGN_OBJECT_CLEARED' ||
+    upper === 'LOOK_AWAY_WARNING' ||
     upper === 'FACE_VERIFIED' ||
     upper === 'HEARTBEAT' ||
     upper === 'WEBCAM_READY'
@@ -132,9 +143,13 @@ function classifyIncomingProctoringEvent(
     FACE_MISMATCH: 50,
     PHONE_DETECTED: 45,
     MULTI_FACE: 40,
+    EARPHONE_DETECTED: 35,
+    BOOK_DETECTED: 25,
+    AUDIO_SPEECH_DETECTED: 20,
     TAB_HIDDEN: 20,
     FULLSCREEN_EXIT: 15,
     NO_FACE: 15,
+    WINDOW_FOCUS_LOST: 10,
   };
 
   if (upper in canonicalRisk) {
@@ -142,16 +157,23 @@ function classifyIncomingProctoringEvent(
     return { benign: false, eventType: et, riskDelta: canonicalRisk[et] };
   }
 
-  if (upper.includes('PHONE')) {
-    return { benign: false, eventType: 'PHONE_DETECTED', riskDelta: 45 };
+  if (upper.includes('EARPHONE') || upper.includes('HEADSET') || upper.includes('HEADPHONE')) {
+    return { benign: false, eventType: 'EARPHONE_DETECTED', riskDelta: 35 };
   }
-  if (upper.includes('MULTI_FACE') || details?.faceCount && Number(details.faceCount) > 1) {
+  if (upper.includes('BOOK') || upper.includes('CHEAT_SHEET')) {
+    return { benign: false, eventType: 'BOOK_DETECTED', riskDelta: 25 };
+  }
+  if (upper.includes('PHONE') || upper.includes('SECOND_SCREEN')) {
+    const delta = upper.includes('PHONE') ? 45 : 20;
+    return { benign: false, eventType: 'PHONE_DETECTED', riskDelta: delta };
+  }
+  if (upper.includes('MULTI_FACE') || (details?.faceCount && Number(details.faceCount) > 1)) {
     return { benign: false, eventType: 'MULTI_FACE', riskDelta: 35 };
   }
   if (upper.includes('MISMATCH')) {
     return { benign: false, eventType: 'FACE_MISMATCH', riskDelta: 50 };
   }
-  if (upper.includes('LOOK_AWAY') || upper.includes('NO_FACE')) {
+  if (upper.includes('LOOK_AWAY') || upper.includes('GAZE') || upper.includes('NO_FACE')) {
     return { benign: false, eventType: 'NO_FACE', riskDelta: 15 };
   }
   if (upper.includes('FULLSCREEN')) {
@@ -165,7 +187,7 @@ function classifyIncomingProctoringEvent(
  * Kiểm tra quyền truy cập bài kiểm tra theo vai trò (`ADMIN`, `INSTRUCTOR` đúng lớp, `STUDENT` đã ghi danh)
  * và tính cờ `allCohortSessionsCompleted` (học viên đã hoàn thành đủ tất cả các buổi học hay chưa).
  */
-async function verifyAssessmentAccess(params: {
+export async function verifyAssessmentAccess(params: {
   assessment: typeof assessments.$inferSelect;
   userId: number;
   userRole: string;
@@ -243,7 +265,7 @@ async function verifyAssessmentAccess(params: {
  * với trạng thái ban đầu `integrityStatus = 'CLEAN'` và `totalRiskScore = 0`.
  * Đảm bảo sự kiện Proctoring luôn có `attemptId` gắn vào, không bao giờ bị thất lạc.
  */
-async function getOrCreateOpenAttempt(params: {
+export async function getOrCreateOpenAttempt(params: {
   assessment: typeof assessments.$inferSelect;
   accountId: number;
 }) {
@@ -895,7 +917,7 @@ assessmentRouter.get('/assessments/:assessmentId', requireAuth, async (req, res,
       return;
     }
 
-    const [items, allSkills, myAttempts] = await Promise.all([
+    const [items, allSkills, myAttempts, [myProfile]] = await Promise.all([
       db
         .select()
         .from(assessmentItems)
@@ -912,6 +934,14 @@ assessmentRouter.get('/assessments/:assessmentId', requireAuth, async (req, res,
           )
         )
         .orderBy(desc(assessmentAttempts.startedAt)),
+      db
+        .select({
+          faceReferenceR2Key: userProfiles.faceReferenceR2Key,
+          faceEmbedding: userProfiles.faceEmbedding,
+        })
+        .from(userProfiles)
+        .where(eq(userProfiles.accountId, req.user!.id))
+        .limit(1),
     ]);
 
     const skillMap = new Map(allSkills.map((s) => [s.id, s]));
@@ -987,6 +1017,13 @@ assessmentRouter.get('/assessments/:assessmentId', requireAuth, async (req, res,
       status: assessment.status,
       hasPassedFinalExam,
       isRetakeLocked,
+      proctoringIdentity: {
+        requiresFaceEnrollment: isFinalExam,
+        hasReferenceFace: Boolean(
+          Array.isArray(myProfile?.faceEmbedding) && myProfile.faceEmbedding.length === 512
+        ),
+        faceReferenceUrl: myProfile?.faceReferenceR2Key || '',
+      },
       promptConfig: sanitizedPromptConfig,
       items: sanitizedPromptConfig,
       questions: sanitizedPromptConfig,
@@ -1633,6 +1670,20 @@ assessmentRouter.post(
             ? 'FLAGGED'
             : attempt.integrityStatus;
 
+      let snapshotUrl: string | null = null;
+      try {
+        const jpegBuf = stripBase64ImagePrefix(imageBase64);
+        if (jpegBuf.byteLength > 256) {
+          snapshotUrl = await saveProctoringJpegBuffer({
+            category: 'evidence',
+            ownerKey: `att-${attempt.id}`,
+            jpegBuffer: jpegBuf,
+          });
+        }
+      } catch {
+        // Không làm gián đoạn phiên thi nếu lưu ảnh bằng chứng tạm gián đoạn
+      }
+
       await db.transaction(async (tx) => {
         await tx.insert(proctoringEvents).values({
           attemptId: attempt.id,
@@ -1641,6 +1692,7 @@ assessmentRouter.post(
           videoOffsetSec,
           confidence: Math.min(1, Math.max(0, Number(cvResult.confidence ?? 0.9))),
           riskDelta: appliedRisk.toFixed(2),
+          snapshotR2Key: snapshotUrl,
           details: {
             detectorTier1: cvResult.detectorTier1,
             yoloObjectDetectorActive: cvResult.yoloObjectDetectorActive,
@@ -1648,6 +1700,7 @@ assessmentRouter.post(
             headPose: cvResult.headPose,
             prohibitedObjects: cvResult.prohibitedObjects,
             vlmTier2Escalation: cvResult.vlmTier2Escalation,
+            evidenceUrl: snapshotUrl,
             note: cvResult.message,
           },
         });
@@ -1666,11 +1719,191 @@ assessmentRouter.post(
         assessmentId: String(assessment.id),
         recorded: true,
         ...cvResult,
+        evidenceUrl: snapshotUrl,
         eventType: classified.eventType,
         riskDelta: appliedRisk,
         newTotalRiskScore: newTotalRisk,
         integrityStatus: newIntegrityStatus,
         timestamp: new Date().toISOString(),
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+/**
+ * Route `POST /api/v1/assessments/:assessmentId/verify-checkin-face` — Xác thực danh tính thí sinh đầu giờ thi
+ * bằng mô hình sinh trắc học ArcFace 512 chiều đối chiếu với ảnh mẫu đã đăng ký trong Hồ sơ cá nhân.
+ */
+const verifyCheckinFaceSchema = z.object({
+  imageBase64: z.string().min(64),
+});
+
+assessmentRouter.post(
+  '/assessments/:assessmentId/verify-checkin-face',
+  requireAuth,
+  validate(verifyCheckinFaceSchema),
+  async (req, res, next) => {
+    try {
+      const assessment = await resolveAssessment(req.params.assessmentId);
+      if (!assessment) {
+        res.status(404).json({
+          success: false,
+          status: 404,
+          code: 'ASSESSMENT_NOT_FOUND',
+          message: 'Không tìm thấy bài thi',
+        });
+        return;
+      }
+
+      const [prof] = await db
+        .select({
+          faceReferenceR2Key: userProfiles.faceReferenceR2Key,
+          faceEmbedding: userProfiles.faceEmbedding,
+        })
+        .from(userProfiles)
+        .where(eq(userProfiles.accountId, req.user!.id))
+        .limit(1);
+
+      if (!prof || !Array.isArray(prof.faceEmbedding) || prof.faceEmbedding.length !== 512) {
+        const message =
+          'Bạn chưa đăng ký Khuôn mặt mẫu dự thi trong Hồ sơ cá nhân. Vui lòng cập nhật khuôn mặt trước khi bắt đầu bài thi.';
+        res.status(400).json({
+          success: false,
+          status: 400,
+          code: 'FACE_REFERENCE_NOT_ENROLLED',
+          message,
+          error: { code: 'FACE_REFERENCE_NOT_ENROLLED', message },
+        });
+        return;
+      }
+
+      const verifyRes = await aiServiceClient.verifyReferenceFace(
+        {
+          imageBase64: req.body.imageBase64,
+          referenceEmbedding512: prof.faceEmbedding,
+          threshold: 0.38,
+        },
+        req.correlationId
+      );
+
+      res.json({
+        verified: Boolean(verifyRes.matched),
+        status: verifyRes.status,
+        matchPercent: verifyRes.matchPercent,
+        cosineSimilarity: verifyRes.cosineSimilarity,
+        faceCount: verifyRes.faceCount,
+        headPose: verifyRes.headPose,
+        faceReferenceUrl: prof.faceReferenceR2Key || '',
+        message: verifyRes.messageVi,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+/**
+ * Route `POST /api/v1/assessments/:assessmentId/proctoring-audio` — Giám sát âm thanh phòng thi bằng Silero VAD ONNX
+ * (chỉ phát hiện hội thoại / đọc nhắc bài kéo dài >= 2.2s, tự lọc tiếng gõ phím & tạp âm nền).
+ */
+const proctoringAudioSchema = z.object({
+  audioBase64: z.string().min(64),
+  extHint: z.string().default('.wav'),
+  videoOffsetSec: z.number().int().min(0).optional(),
+});
+
+assessmentRouter.post(
+  '/assessments/:assessmentId/proctoring-audio',
+  requireAuth,
+  validate(proctoringAudioSchema),
+  async (req, res, next) => {
+    try {
+      const assessment = await resolveAssessment(req.params.assessmentId);
+      if (!assessment) {
+        res.status(404).json({
+          success: false,
+          status: 404,
+          code: 'ASSESSMENT_NOT_FOUND',
+          message: 'Không tìm thấy bài thi',
+        });
+        return;
+      }
+
+      const accountId = req.user!.id;
+      const { audioBase64, extHint, videoOffsetSec } = req.body;
+
+      let vadRes = {
+        status: 'FALLBACK',
+        speechDetected: false,
+        eventType: 'AUDIO_NORMAL',
+        speechDurationSec: 0,
+        longestContinuousSpeechSec: 0,
+        maxSpeechProb: 0,
+        riskDelta: 0,
+        messageVi: 'Không gian âm thanh phòng thi yên tĩnh.',
+      };
+
+      try {
+        vadRes = await aiServiceClient.analyzeProctoringAudio(
+          { audioBase64, extHint, speechThresholdSec: 2.2 },
+          req.correlationId
+        );
+      } catch {
+        // Fallback yên tĩnh nếu AI service tạm ngắt
+      }
+
+      if (!vadRes.speechDetected || vadRes.riskDelta <= 0) {
+        res.json({
+          assessmentId: String(assessment.id),
+          recorded: false,
+          ...vadRes,
+        });
+        return;
+      }
+
+      const attempt = await getOrCreateOpenAttempt({ assessment, accountId });
+      const appliedRisk = 20;
+      const newTotalRisk = Number(attempt.totalRiskScore) + appliedRisk;
+      const newIntegrityStatus =
+        attempt.integrityStatus === 'CONFIRMED_CHEAT'
+          ? 'CONFIRMED_CHEAT'
+          : newTotalRisk >= 60
+            ? 'FLAGGED'
+            : attempt.integrityStatus;
+
+      await db.transaction(async (tx) => {
+        await tx.insert(proctoringEvents).values({
+          attemptId: attempt.id,
+          tier: 'SERVER',
+          eventType: 'AUDIO_SPEECH_DETECTED',
+          videoOffsetSec,
+          confidence: Math.min(1, Math.max(0, Number(vadRes.maxSpeechProb || 0.9))),
+          riskDelta: appliedRisk.toFixed(2),
+          details: {
+            speechDurationSec: vadRes.speechDurationSec,
+            longestContinuousSpeechSec: vadRes.longestContinuousSpeechSec,
+            note: vadRes.messageVi,
+          },
+        });
+
+        await tx
+          .update(assessmentAttempts)
+          .set({
+            totalRiskScore: newTotalRisk.toFixed(2),
+            integrityStatus: newIntegrityStatus,
+          })
+          .where(eq(assessmentAttempts.id, attempt.id));
+      });
+
+      res.status(201).json({
+        attemptId: String(attempt.id),
+        assessmentId: String(assessment.id),
+        recorded: true,
+        ...vadRes,
+        newTotalRiskScore: newTotalRisk,
+        integrityStatus: newIntegrityStatus,
       });
     } catch (err) {
       next(err);

@@ -36,12 +36,15 @@ async def get_db_pool() -> asyncpg.Pool:
     # Bước 1: Kiểm tra lazy initialization — chỉ mở pool trong lần gọi đầu tiên.
     if pool is None:
         logger.info("Initializing asyncpg PostgreSQL pool")
-        # Bước 2: Khởi tạo pool với dải kích thước tối ưu cho workload AI bất đồng bộ.
+        dsn_val = settings.DATABASE_URL
+        is_local_pg = any(h in dsn_val for h in ("127.0.0.1", "localhost", "@postgres:"))
+        # Bước 2: Khởi tạo pool (tắt SSL probe trên kết nối nội bộ để tránh lỗi WinError 64 qua Docker NAT).
         pool = await asyncpg.create_pool(
-            dsn=settings.DATABASE_URL,
-            min_size=2,
-            max_size=10,
-            command_timeout=60,
+            dsn=dsn_val,
+            min_size=1,
+            max_size=8,
+            command_timeout=30,
+            ssl=False if is_local_pg else None,
         )
     return pool
 

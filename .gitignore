@@ -122,6 +122,7 @@ apps/ai-service/models_onnx/**
 *.hdf5
 *.pb
 *.tflite
+*.task
 *.engine
 *.npy
 *.npz
@@ -166,7 +167,9 @@ tmp/
 temp/
 *.tmp
 
-# Proctoring camera captures & session recordings
+# Proctoring camera captures, local human evaluation datasets & session recordings
+apps/ai-service/evals/datasets/local_*/
+apps/ai-service/evals/datasets/real_*/
 proctoring_captures/
 proctoring_snapshots/
 exam_snapshots/
@@ -174,7 +177,10 @@ recordings/
 temp_audio/
 temp_video/
 
-# Large media binary files (raw recordings, video dumps)
+# Large media binary files (raw recordings, video dumps & staging PDFs)
+media-staging/**/*.pdf
+docs/tailieukhoahoc/
+*.local.ipynb
 *.mov
 *.avi
 *.mkv

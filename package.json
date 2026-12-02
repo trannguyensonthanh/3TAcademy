@@ -21,7 +21,9 @@
     "build:all": "npm --prefix apps/api run build && npm --prefix apps/web run build",
     "typecheck": "npm --prefix apps/api run typecheck && npm --prefix apps/web run typecheck",
     "lint": "npm --prefix apps/api run lint && npm --prefix apps/web run lint",
-    "test": "npm --prefix apps/api run test && npm --prefix apps/web run test"
+    "test": "npm --prefix apps/api run test && npm --prefix apps/web run test",
+    "media:reset-clean": "npm --prefix apps/api run media:reset-clean --",
+    "media:push-cloud": "npm --prefix apps/api run media:push-cloud --"
   },
   "keywords": [
     "edutech",
@@ -37,7 +39,6 @@
   "author": "Google Antigravity Pair Programmer",
   "license": "UNLICENSED",
   "dependencies": {
-    "@google/genai": "^3.3.0",
     "hls.js": "^1.7.4"
   }
 }

@@ -13,6 +13,13 @@ import {
   isEligibleToEnroll,
 } from './academyLogic';
 import { buildCertificateVerifyUrl, encodeQrMatrix } from './qrMatrix';
+import {
+  BrowserTemporalProctorEngine,
+  computeEyeAspectRatio,
+  computeIrisHorizontalRatio,
+  extractEdgeTelemetryFromFaces,
+  NormalizedLandmark2D,
+} from './proctoringTemporalEngine';
 import { ClassSession, Cohort } from '../types/domain';
 
 const sampleSession: ClassSession = {
@@ -222,4 +229,101 @@ test('encodeQrMatrix encodes certificate verification URL into a valid square IS
   assert.equal(matrix[3][3], true);
   assert.equal(matrix[3][matrix.length - 4], true);
   assert.equal(matrix[matrix.length - 4][3], true);
+});
+
+test('proctoringTemporalEngine computes EAR blink, Iris gaze ratio, and temporal sliding-window state transitions', () => {
+  const buildSyntheticFaceLandmarks = (opts?: {
+    blink?: boolean;
+    irisShiftX?: number;
+  }): NormalizedLandmark2D[] => {
+    const lms: NormalizedLandmark2D[] = Array.from({ length: 478 }, () => ({ x: 0.5, y: 0.5 }));
+    const halfEyeV = opts?.blink ? 0.004 : 0.015;
+    const irisOffset = opts?.irisShiftX ?? 0.5;
+
+    // Nose & chin (frontal face)
+    lms[1] = { x: 0.5, y: 0.52 };
+    lms[152] = { x: 0.5, y: 0.85 };
+
+    // Left eye (width = 0.10)
+    lms[33] = { x: 0.35, y: 0.4 };
+    lms[133] = { x: 0.45, y: 0.4 };
+    lms[160] = { x: 0.38, y: 0.4 - halfEyeV };
+    lms[144] = { x: 0.38, y: 0.4 + halfEyeV };
+    lms[158] = { x: 0.42, y: 0.4 - halfEyeV };
+    lms[153] = { x: 0.42, y: 0.4 + halfEyeV };
+    lms[468] = { x: 0.35 + 0.1 * irisOffset, y: 0.4 };
+
+    // Right eye (width = 0.10)
+    lms[362] = { x: 0.55, y: 0.4 };
+    lms[263] = { x: 0.65, y: 0.4 };
+    lms[385] = { x: 0.58, y: 0.4 - halfEyeV };
+    lms[380] = { x: 0.58, y: 0.4 + halfEyeV };
+    lms[387] = { x: 0.62, y: 0.4 - halfEyeV };
+    lms[373] = { x: 0.62, y: 0.4 + halfEyeV };
+    lms[473] = { x: 0.55 + 0.1 * irisOffset, y: 0.4 };
+
+    return lms;
+  };
+
+  const openLm = buildSyntheticFaceLandmarks({ blink: false, irisShiftX: 0.5 });
+  assert.ok(computeEyeAspectRatio(openLm) >= 0.25);
+  assert.equal(computeIrisHorizontalRatio(openLm), 0.5);
+  assert.equal(extractEdgeTelemetryFromFaces([openLm]).gazeLabel, 'CHÍNH DIỆN');
+
+  const blinkLm = buildSyntheticFaceLandmarks({ blink: true, irisShiftX: 0.15 });
+  assert.ok(computeEyeAspectRatio(blinkLm) < 0.19);
+  assert.equal(extractEdgeTelemetryFromFaces([blinkLm]).gazeLabel, 'CHỚP MẮT');
+
+  const glanceLeftLm = buildSyntheticFaceLandmarks({ blink: false, irisShiftX: 0.15 });
+  assert.equal(extractEdgeTelemetryFromFaces([glanceLeftLm]).gazeLabel, 'LIẾC TRÁI');
+
+  const engine = new BrowserTemporalProctorEngine();
+  // Brief head turn < 2.5s must remain NORMAL and NOT upload to server
+  const brief1 = engine.step(1.0, {
+    faceCount: 1,
+    yawDeg: 38,
+    pitchDeg: 0,
+    rollDeg: 0,
+    irisRatioX: 0.5,
+    ear: 0.28,
+    gazeLabel: 'CHÍNH DIỆN',
+  });
+  const brief2 = engine.step(3.0, {
+    faceCount: 1,
+    yawDeg: 38,
+    pitchDeg: 0,
+    rollDeg: 0,
+    irisRatioX: 0.5,
+    ear: 0.28,
+    gazeLabel: 'CHÍNH DIỆN',
+  });
+  assert.equal(brief1.uiState, 'NORMAL');
+  assert.equal(brief2.uiState, 'NORMAL');
+  assert.equal(brief2.shouldUploadServerSnapshot, false);
+
+  // >= 3.0s head turn -> soft WARNING without strike; >= 6.0s -> SUSTAINED_LOOK_AWAY + server upload
+  const warnStep = engine.step(4.2, {
+    faceCount: 1,
+    yawDeg: 38,
+    pitchDeg: 0,
+    rollDeg: 0,
+    irisRatioX: 0.5,
+    ear: 0.28,
+    gazeLabel: 'CHÍNH DIỆN',
+  });
+  assert.equal(warnStep.uiState, 'WARNING');
+  assert.equal(warnStep.shouldReportEdgeStrike, false);
+
+  const sustainedStep = engine.step(7.2, {
+    faceCount: 1,
+    yawDeg: 38,
+    pitchDeg: 0,
+    rollDeg: 0,
+    irisRatioX: 0.5,
+    ear: 0.28,
+    gazeLabel: 'CHÍNH DIỆN',
+  });
+  assert.equal(sustainedStep.eventType, 'SUSTAINED_LOOK_AWAY');
+  assert.equal(sustainedStep.shouldReportEdgeStrike, true);
+  assert.equal(sustainedStep.shouldUploadServerSnapshot, true);
 });

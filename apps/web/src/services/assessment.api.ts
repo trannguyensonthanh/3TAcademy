@@ -55,6 +55,11 @@ export interface StudentAssessmentPayload {
   timeLimitMinutes: number;
   isRetakeLocked: boolean;
   hasPassedFinalExam?: boolean;
+  proctoringIdentity?: {
+    requiresFaceEnrollment: boolean;
+    hasReferenceFace: boolean;
+    faceReferenceUrl: string;
+  };
   promptConfig: StudentSafePromptConfigItem[];
 }
 
@@ -203,10 +208,45 @@ export const assessmentApi = {
       faceCount: number;
       headPose: { yawDeg: number; pitchDeg: number; rollDeg: number };
       prohibitedObjects: Array<{ label?: string; confidence?: number }>;
+      evidenceUrl?: string | null;
       latencyMs?: number;
       timestamp: string;
     }>(`/assessments/${encodeURIComponent(assessmentId)}/proctoring-snapshot`, {
       method: 'POST',
       body: JSON.stringify({ imageBase64, videoOffsetSec, escalateVlm: true }),
+    }),
+
+  verifyCheckinFace: (assessmentId: string, imageBase64: string) =>
+    httpRequest<{
+      verified: boolean;
+      status: 'VERIFIED' | 'MISMATCH' | 'NO_SINGLE_FACE' | 'INVALID_REFERENCE';
+      matchPercent: number;
+      cosineSimilarity: number;
+      faceCount: number;
+      headPose: { yawDeg: number; pitchDeg: number; rollDeg: number };
+      faceReferenceUrl: string;
+      message: string;
+    }>(`/assessments/${encodeURIComponent(assessmentId)}/verify-checkin-face`, {
+      method: 'POST',
+      body: JSON.stringify({ imageBase64 }),
+    }),
+
+  analyzeProctoringAudio: (
+    assessmentId: string,
+    audioBase64: string,
+    videoOffsetSec?: number,
+    extHint = '.wav'
+  ) =>
+    httpRequest<{
+      assessmentId: string;
+      recorded: boolean;
+      speechDetected: boolean;
+      eventType: string;
+      speechDurationSec: number;
+      riskDelta: number;
+      messageVi: string;
+    }>(`/assessments/${encodeURIComponent(assessmentId)}/proctoring-audio`, {
+      method: 'POST',
+      body: JSON.stringify({ audioBase64, videoOffsetSec, extHint }),
     }),
 };

@@ -61,6 +61,9 @@ export interface ProfileAndSkillsResponse {
     latestCvFileName: string;
     latestCvUpdatedAt: string;
     interviewCredits: number;
+    hasReferenceFace?: boolean;
+    faceReferenceUrl?: string;
+    faceUpdatedAt?: string;
     cvParsedData: CvParsedData;
   };
   studentSkillStates: EnrolledSkillStateItem[];
@@ -220,21 +223,81 @@ export const profileInterviewApi = {
   screenCvAgainstJd: (
     targetLevel: 'INTERN' | 'FRESHER' | 'JUNIOR' | 'SENIOR' | string,
     targetRole: string,
-    jdRawText: string
+    jdRawText: string,
+    targetCompany?: string
   ) => {
-    // Bước 1: Chuẩn hóa nhãn cấp bậc cũ `'MIDDLE_SENIOR'` sang `'SENIOR'` để đồng bộ enum của Backend & AI Service
     const normalizedLevel =
       targetLevel === 'MIDDLE_SENIOR' ? 'SENIOR' : targetLevel;
-    // Bước 2: Gửi yêu cầu sàng lọc CV Vòng 1 (không trừ credit)
     return httpRequest<Round1CvScreeningResponse>('/interviews/screen-cv', {
       method: 'POST',
       body: JSON.stringify({
         targetLevel: normalizedLevel,
         targetRole,
+        ...(targetCompany ? { targetCompany } : {}),
         jdRawText,
       }),
     });
   },
+
+  /**
+   * Trích xuất văn bản & thông tin vị trí/công ty từ tệp JD (.pdf / .txt).
+   */
+  extractJdFile: (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('fileName', file.name);
+    return httpRequest<{
+      fileName: string;
+      jdText: string;
+      companyName?: string;
+      roleTitle?: string;
+      detectedLevel?: 'INTERN' | 'FRESHER' | 'JUNIOR' | 'SENIOR' | string;
+      interviewerPersona?: {
+        name: string;
+        title: string;
+        gender: 'male' | 'female' | string;
+        domainFamily?: string;
+      };
+      extractionEngine: string;
+      pageCount: number;
+    }>('/interviews/extract-jd', {
+      method: 'POST',
+      body: formData,
+    });
+  },
+
+  /**
+   * Tổng hợp giọng nói Neural tiếng Việt tự nhiên cho Giám khảo qua edge-tts (NamMinhNeural / HoaiMyNeural).
+   */
+  synthesizeInterviewerVoice: (text: string, personaGender: 'male' | 'female' = 'male') =>
+    httpRequest<{
+      audioBase64: string;
+      mimeType: string;
+      voiceId: string;
+      normalizedText: string;
+      byteLength: number;
+    }>('/interviews/tts', {
+      method: 'POST',
+      body: JSON.stringify({ text, personaGender }),
+    }),
+
+  /**
+   * Gỡ băng câu trả lời thu âm của ứng viên qua Faster-Whisper GPU kèm từ điển CV/JD động.
+   */
+  transcribeCandidateAudio: (
+    interviewId: string,
+    audioBase64: string,
+    mimeType = 'audio/webm'
+  ) =>
+    httpRequest<{
+      transcript: string;
+      durationSeconds: number;
+      voicedDurationSeconds: number;
+      asrEngine: string;
+    }>(`/interviews/${encodeURIComponent(interviewId)}/transcribe`, {
+      method: 'POST',
+      body: JSON.stringify({ audioBase64, mimeType }),
+    }),
 
   /**
    * **Mục tiêu:** Chuyển phiên phỏng vấn sang Vòng 2 (Phỏng vấn giọng nói 1-1 với AI), mở trạng thái `IN_PROGRESS` và nhận câu hỏi mở đầu cùng danh tính người phỏng vấn AI.
@@ -248,28 +311,37 @@ export const profileInterviewApi = {
       interviewId: string;
       status: 'IN_PROGRESS';
       startedAt: string;
+      turnIndex?: number;
+      totalTurns?: number;
       stageTag?: string;
       questionText?: string;
+      companyName?: string;
+      roleTitle?: string;
       interviewerName?: string;
       interviewerTitle?: string;
+      interviewerGender?: 'male' | 'female' | string;
     }>(`/interviews/${encodeURIComponent(interviewId)}/start`, {
       method: 'POST',
     }),
 
-  /**
-   * **Mục tiêu:** Gửi nội dung trả lời (bản chuyển giọng nói thành văn bản - STT transcript) của một lượt phỏng vấn để AI nhận xét tức thì và sinh câu hỏi đào sâu kế tiếp.
-   * **Liên kết luồng (Cross-layer):**
-   *   - Gọi từ: `StudentVoiceInterviewWorkspace.tsx`.
-   *   - Gọi tới: `POST /api/v1/interviews/:interviewId/turn` (`apps/api/src/modules/profile/profile.routes.ts`, phối hợp Gemini LLM / `apps/ai-service/src/api/routes/career_ai.py`).
-   * **Đầu vào / Đầu ra (Input / Output):**
-   *   - Input: `interviewId`, `userTranscriptText` (lời trả lời của ứng viên), `turnIndex?`.
-   *   - Output: Nhận xét lượt trả lời `turnEvaluation`, mẹo trả lời tốt hơn `betterAnswerTip`, câu hỏi tiếp theo `nextQuestionText` và cờ `isCompleted`.
-   */
-  sendVoiceTurn: (interviewId: string, userTranscriptText: string, turnIndex?: number) =>
+  sendVoiceTurn: (
+    interviewId: string,
+    userTranscriptText: string,
+    turnIndex?: number,
+    durationSec?: number,
+    questionPrompt?: string,
+    turnAction: 'ANSWER' | 'ASK_CLARIFICATION' | 'SKIP_QUESTION' = 'ANSWER'
+  ) =>
     httpRequest<{
       interviewId: string;
       recordedTranscript: string;
       acknowledged: boolean;
+      isClarification?: boolean;
+      turnCount?: number;
+      turnIndex?: number;
+      totalTurns?: number;
+      answerCategory?: string;
+      cvClaimMismatch?: boolean;
       turnEvaluation?: string;
       betterAnswerTip?: string;
       nextStageTag?: string;
@@ -277,7 +349,13 @@ export const profileInterviewApi = {
       isCompleted?: boolean;
     }>(`/interviews/${encodeURIComponent(interviewId)}/turn`, {
       method: 'POST',
-      body: JSON.stringify({ transcript: userTranscriptText, turnIndex }),
+      body: JSON.stringify({
+        transcript: userTranscriptText,
+        turnAction,
+        turnIndex,
+        ...(durationSec !== undefined ? { durationSec } : {}),
+        ...(questionPrompt ? { questionPrompt } : {}),
+      }),
     }),
 
   /**
@@ -312,6 +390,28 @@ export const profileInterviewApi = {
       creditDeducted: 0;
     }>(`/interviews/${encodeURIComponent(interviewId)}`, {
       method: 'DELETE',
+    }),
+
+  getMyFaceReference: () =>
+    httpRequest<{
+      hasReferenceFace: boolean;
+      faceReferenceUrl: string;
+      updatedAt: string;
+    }>('/me/face-reference', {
+      method: 'GET',
+    }),
+
+  enrollMyFaceReference: (imageBase64: string) =>
+    httpRequest<{
+      enrolled: boolean;
+      hasReferenceFace: boolean;
+      faceReferenceUrl: string;
+      qualityScore: number;
+      updatedAt: string;
+      message: string;
+    }>('/me/face-reference', {
+      method: 'POST',
+      body: JSON.stringify({ imageBase64 }),
     }),
 };
 

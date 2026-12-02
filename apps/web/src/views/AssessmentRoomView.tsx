@@ -226,10 +226,10 @@ export const AssessmentRoomView: React.FC<{ assessmentId: string }> = ({ assessm
               <Lock className="w-6 h-6" />
             </div>
             <h2 className="text-xl font-bold">
-              Bạn đã hoàn thành kỳ thi tốt nghiệp cuối khóa &amp; Nhận Chứng chỉ (+4 Credits)
+              Bạn đã hoàn thành kỳ thi tốt nghiệp cuối khóa &amp; Nhận Chứng chỉ
             </h2>
             <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] max-w-xl mx-auto leading-relaxed">
-              Để đảm bảo tính minh bạch và không cộng trùng lặp lượt phỏng vấn (Credits), bài thi tốt nghiệp cuối khóa đã được khóa sau khi bạn vượt qua.
+              Để đảm bảo tính minh bạch của kết quả sát hạch và văn bằng tốt nghiệp, bài thi cuối khóa đã được khóa sau khi bạn vượt qua.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <button
@@ -286,7 +286,7 @@ export const AssessmentRoomView: React.FC<{ assessmentId: string }> = ({ assessm
                 • 100% Trắc nghiệm chọn 1 đáp án đúng trong 4 lựa chọn (<strong>A, B, C, D</strong>).
               </p>
               <p>
-                • Chấm điểm tự động ngay lập tức (<strong>0 giây chờ đợi</strong>) ngay khi bạn bấm Nộp bài.
+                • Chấm điểm tự động ngay lập tức khi bạn bấm Nộp bài.
               </p>
               <p>
                 • Đạt từ <strong>7.0/10</strong> trở lên sẽ mở khóa hoàn thành buổi học.
@@ -379,7 +379,7 @@ export const AssessmentRoomView: React.FC<{ assessmentId: string }> = ({ assessm
                     className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-bold shadow-sm cursor-pointer"
                   >
                     <Send className="w-4 h-4" />
-                    <span>Nộp bài &amp; Xem kết quả ngay (0 giây)</span>
+                    <span>Nộp bài &amp; Xem kết quả ngay</span>
                   </button>
                 </div>
               </div>

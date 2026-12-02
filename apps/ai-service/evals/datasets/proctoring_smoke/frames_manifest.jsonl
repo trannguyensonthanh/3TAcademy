@@ -1,0 +1,2 @@
+{"sample_id":"smoke-no-face-bright-01","image_path":"frames/empty_room_no_face.jpg","image_base64":null,"slice_tags":["normal_light","no_face_scene"],"ground_truth":{"face_count":0,"head_pose":null,"prohibited_boxes":[],"expected_event":"NO_FACE","is_violation":true}}
+{"sample_id":"smoke-no-face-lowlight-02","image_path":"frames/low_light_no_face.jpg","image_base64":null,"slice_tags":["low_light","no_face_scene"],"ground_truth":{"face_count":0,"head_pose":null,"prohibited_boxes":[],"expected_event":"NO_FACE","is_violation":true}}

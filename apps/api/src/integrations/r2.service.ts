@@ -19,6 +19,7 @@
  * ============================================================================
  */
 import crypto from 'node:crypto';
+import https from 'node:https';
 import { env } from '../config/env.js';
 
 /** Tính mã băm HMAC-SHA256 trả về dạng `Buffer` (dùng trong chuỗi dẫn xuất khóa ký AWS4). */
@@ -194,65 +195,116 @@ export async function uploadBufferToR2(params: {
   body: Buffer;
   contentType: string;
 }): Promise<{ objectKey: string; publicUrl: string; sizeBytes: number }> {
-  // Bước 1: Chuẩn hóa đường dẫn đối tượng và thời điểm ký AWS4
   const cleanKey = params.objectKey.replace(/^\/+/, '');
   const region = 'auto';
   const service = 's3';
   const host = `${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
-  const now = new Date();
-  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
-  const dateStamp = amzDate.slice(0, 8);
-
-  // Bước 2: Băm SHA-256 toàn bộ nội dung Buffer (`x-amz-content-sha256`) để đảm bảo tính toàn vẹn dữ liệu khi truyền tải
   const payloadHash = sha256Hex(params.body);
   const canonicalUri = `/${encodeRfc3986(env.R2_BUCKET_NAME)}/${encodeObjectKeyPath(cleanKey)}`;
-  const canonicalHeaders = [
-    `content-type:${params.contentType}`,
-    `host:${host}`,
-    `x-amz-content-sha256:${payloadHash}`,
-    `x-amz-date:${amzDate}`,
-  ].join('\n') + '\n';
-  const signedHeaders = 'content-type;host;x-amz-content-sha256;x-amz-date';
 
-  // Bước 3: Lập Canonical Request, StringToSign và header `Authorization: AWS4-HMAC-SHA256 ...`
-  const canonicalRequest = [
-    'PUT',
-    canonicalUri,
-    '',
-    canonicalHeaders,
-    signedHeaders,
-    payloadHash,
-  ].join('\n');
+  // Dùng thuần `node:https` với `keepAlive: false` để mỗi lần PUT mở kết nối TCP+TLS 1.3 độc lập sạch sẽ,
+  // tránh lỗi pool kết nối của `undici` bị Cloudflare R2 đóng đột ngột (`read ECONNRESET`) khi đẩy nhiều tệp liên tiếp.
+  const putOnceViaHttps = (headers: Record<string, string>): Promise<{ statusCode: number; bodyText: string }> =>
+    new Promise((resolve, reject) => {
+      const agent = new https.Agent({ keepAlive: false, maxSockets: 1 });
+      const req = https.request(
+        {
+          hostname: host,
+          port: 443,
+          path: canonicalUri,
+          method: 'PUT',
+          agent,
+          headers,
+        },
+        (res) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (chunk: Buffer) => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)));
+          res.on('end', () => {
+            agent.destroy();
+            resolve({
+              statusCode: res.statusCode ?? 0,
+              bodyText: Buffer.concat(chunks).toString('utf8'),
+            });
+          });
+        }
+      );
 
-  const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`;
-  const stringToSign = [
-    'AWS4-HMAC-SHA256',
-    amzDate,
-    credentialScope,
-    sha256Hex(canonicalRequest),
-  ].join('\n');
+      req.setTimeout(240_000, () => {
+        req.destroy(new Error('R2 HTTPS upload socket timeout after 240s'));
+      });
+      req.on('error', (err) => {
+        agent.destroy();
+        reject(err);
+      });
+      req.end(params.body);
+    });
 
-  const signingKey = getSigningKey(env.R2_SECRET_ACCESS_KEY, dateStamp, region, service);
-  const signature = hmacSha256(signingKey, stringToSign).toString('hex');
-  const authorization = `AWS4-HMAC-SHA256 Credential=${env.R2_ACCESS_KEY_ID}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
+  let lastNetworkErr: unknown = null;
+  let finalResponse: { statusCode: number; bodyText: string } | null = null;
+  for (let attempt = 1; attempt <= 6; attempt += 1) {
+    const now = new Date();
+    const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
+    const dateStamp = amzDate.slice(0, 8);
+    const canonicalHeaders =
+      [
+        `content-type:${params.contentType}`,
+        `host:${host}`,
+        `x-amz-content-sha256:${payloadHash}`,
+        `x-amz-date:${amzDate}`,
+      ].join('\n') + '\n';
+    const signedHeaders = 'content-type;host;x-amz-content-sha256;x-amz-date';
+    const canonicalRequest = [
+      'PUT',
+      canonicalUri,
+      '',
+      canonicalHeaders,
+      signedHeaders,
+      payloadHash,
+    ].join('\n');
+    const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`;
+    const stringToSign = [
+      'AWS4-HMAC-SHA256',
+      amzDate,
+      credentialScope,
+      sha256Hex(canonicalRequest),
+    ].join('\n');
+    const signingKey = getSigningKey(env.R2_SECRET_ACCESS_KEY, dateStamp, region, service);
+    const signature = hmacSha256(signingKey, stringToSign).toString('hex');
+    const authorization = `AWS4-HMAC-SHA256 Credential=${env.R2_ACCESS_KEY_ID}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
 
-  // Bước 4: Gửi HTTP PUT kèm dữ liệu nhị phân lên R2 và kiểm tra kết quả phản hồi
-  const endpoint = `https://${host}${canonicalUri}`;
-  const response = await fetch(endpoint, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': params.contentType,
-      'Content-Length': String(params.body.byteLength),
-      'x-amz-content-sha256': payloadHash,
-      'x-amz-date': amzDate,
-      Authorization: authorization,
-    },
-    body: new Uint8Array(params.body),
-  });
+    try {
+      const res = await putOnceViaHttps({
+        Host: host,
+        'Content-Type': params.contentType,
+        'Content-Length': String(params.body.byteLength),
+        'x-amz-content-sha256': payloadHash,
+        'x-amz-date': amzDate,
+        Connection: 'close',
+        Authorization: authorization,
+      });
+      if (res.statusCode >= 500 && attempt < 6) {
+        lastNetworkErr = new Error(`R2 transient ${res.statusCode}: ${res.bodyText.slice(0, 180)}`);
+        await new Promise((r) => setTimeout(r, 1500 * attempt));
+        continue;
+      }
+      finalResponse = res;
+      break;
+    } catch (err) {
+      lastNetworkErr = err;
+      if (attempt < 6) {
+        await new Promise((r) => setTimeout(r, 1500 * attempt));
+      }
+    }
+  }
 
-  if (!response.ok) {
-    const errText = await response.text().catch(() => '');
-    throw new Error(`R2 upload failed (${response.status}): ${errText.slice(0, 240)}`);
+  if (!finalResponse) {
+    throw lastNetworkErr instanceof Error
+      ? lastNetworkErr
+      : new Error('R2 upload network connection failed after retries');
+  }
+
+  if (finalResponse.statusCode < 200 || finalResponse.statusCode >= 300) {
+    throw new Error(`R2 upload failed (${finalResponse.statusCode}): ${finalResponse.bodyText.slice(0, 240)}`);
   }
 
   return {

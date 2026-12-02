@@ -41,7 +41,7 @@ export const CommandPaletteModal: React.FC = () => {
     { label: 'Về Học Viện & Câu Hỏi Thường Gặp', path: '/about', allowedRoles: ['GUEST', 'STUDENT', 'INSTRUCTOR', 'ADMIN'] },
     { label: 'Trợ Lý Tư Vấn Lộ Trình Học', path: '/advisor', allowedRoles: ['GUEST', 'STUDENT', 'INSTRUCTOR', 'ADMIN'] },
     { label: 'Góc Học Tập Học Viên', path: '/app', allowedRoles: ['STUDENT', 'ADMIN'] },
-    { label: 'Hồ sơ của tôi (Resume cá nhân)', path: '/app/profile-cv', allowedRoles: ['STUDENT', 'ADMIN'] },
+    { label: 'Hồ sơ năng lực của tôi', path: '/app/profile-cv', allowedRoles: ['STUDENT', 'ADMIN'] },
     { label: 'Luyện phỏng vấn (Duyệt CV & Phỏng vấn giọng nói)', path: '/app/mock-interview', allowedRoles: ['STUDENT', 'ADMIN'] },
     { label: 'Kỹ năng & Tiến độ học tập', path: '/app/progress', allowedRoles: ['STUDENT', 'ADMIN'] },
     { label: 'Cổng Giảng Dạy Giảng Viên', path: '/teach', allowedRoles: ['INSTRUCTOR', 'ADMIN'] },
@@ -96,7 +96,7 @@ export const CommandPaletteModal: React.FC = () => {
           {matchedCohorts.length > 0 && (
             <div>
               <div className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] mb-2">
-                Đợt học đang mở ghi danh (Cohorts)
+                Đợt học đang mở ghi danh
               </div>
               <div className="space-y-1.5">
                 {matchedCohorts.map((c) => (
@@ -140,7 +140,7 @@ export const CommandPaletteModal: React.FC = () => {
           {matchedCourses.length > 0 && (
             <div>
               <div className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] mb-2">
-                Chương trình đào tạo (Courses)
+                Chương trình đào tạo
               </div>
               <div className="space-y-1.5">
                 {matchedCourses.map((cr) => (

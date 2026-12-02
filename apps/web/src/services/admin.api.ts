@@ -20,7 +20,7 @@
  *   - Kết nối tầng AI Service: Nghiệp vụ mở lớp & sắp xếp khung giờ học (`manageCohorts` / `/admin/cohorts`)
  *     kiểm tra xung đột cứng trên lịch giảng viên tại Backend (`409 SCHEDULE_CONFLICT_DETECTED`) và
  *     liên thông kiến trúc bài toán tối ưu xếp lịch ràng buộc CP-SAT tại
- *     `POST /api/v1/ai/scheduler/optimize` trong `apps/ai-service/src/api/routes/scheduler_routes.py`.
+ *   - Đợt khai giảng mới được kiểm tra ràng buộc chống trùng lịch giảng viên trực tiếp tại Backend (`admin.routes.ts`).
  * ============================================================================
  */
 
@@ -90,6 +90,20 @@ export interface EligibleGraduateItem {
   issuedCertCode?: string;
 }
 
+export interface AdminSessionRecordingItem {
+  id: string;
+  cohortId: string;
+  cohortCode: string;
+  cohortName: string;
+  sessionOrder: number;
+  title: string;
+  scheduledStart: string;
+  status: 'SCHEDULED' | 'LIVE' | 'REPLAY_READY';
+  videoR2Key: string;
+  hasDraftVideo: boolean;
+  isLockedReplay: boolean;
+}
+
 /** Gói dữ liệu tổng quan toàn hệ thống cho trang Quản trị (`AdminPortalView`). */
 export interface AdminOverviewResponse {
   totalRevenueVnd: number;
@@ -98,6 +112,7 @@ export interface AdminOverviewResponse {
   issuedCertificatesCount: number;
   todaySessionsCount?: number;
   todaySessions?: ClassSession[];
+  cohortSessions?: AdminSessionRecordingItem[];
   reviewSummary?: {
     totalReviews: number;
     avgRating?: number;
@@ -157,8 +172,7 @@ export const adminApi = {
    * **Liên kết luồng (Cross-layer):**
    *   - Gọi từ: `AdminPortalView.tsx`, `AcademyContext.tsx`.
    *   - Gọi tới: `POST /api/v1/admin/cohorts` (`apps/api/src/modules/admin/admin.routes.ts`).
-   *   - Backend kiểm tra ràng buộc trùng lịch giảng viên (`409 SCHEDULE_CONFLICT_DETECTED`) theo `scheduleSlots` và `startDate`/`endDate`,
-   *     tương thích cấu trúc lịch tối ưu từ bộ giải CP-SAT (`POST /api/v1/ai/scheduler/optimize` tại `apps/ai-service/src/api/routes/scheduler_routes.py`).
+   *   - Backend kiểm tra ràng buộc trùng lịch giảng viên (`409 SCHEDULE_CONFLICT_DETECTED`) trực tiếp theo `scheduleSlots` và `startDate`/`endDate`.
    * **Đầu vào / Đầu ra (Input / Output):** Input: Thông tin khóa học, giảng viên, học phí, sĩ số tối đa, ngày khai giảng và danh sách `scheduleSlots`; Output: `cohortId`, trạng thái `'CREATED' | 'UPDATED'` và đối tượng `cohort`.
    */
   manageCohorts: (payload: {
@@ -274,5 +288,19 @@ export const adminApi = {
       certificate: CertificateRecord;
     }>(`/admin/certificates/${encodeURIComponent(certificateCode)}/revoke`, {
       method: 'PUT',
+    }),
+
+  /**
+   * **Mục tiêu:** Quyền riêng của Quản trị viên — Thu hồi / Đặt lại bản ghi buổi học về trạng thái `SCHEDULED` (xóa đồng bộ phụ đề `.vtt`, vector `VIDEO_TRANSCRIPT` và tiến độ xem cũ; giữ nguyên Slide & Quiz).
+   */
+  resetSessionRecording: (sessionId: string) =>
+    httpRequest<{
+      sessionId: string;
+      status: 'SCHEDULED';
+      resetSuccess: boolean;
+      message: string;
+    }>(`/admin/sessions/${encodeURIComponent(sessionId)}/reset-recording`, {
+      method: 'POST',
+      body: JSON.stringify({}),
     }),
 };

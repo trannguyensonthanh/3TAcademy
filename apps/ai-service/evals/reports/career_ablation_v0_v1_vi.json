@@ -1,0 +1,144 @@
+{
+  "evaluatedAtUtc": "2026-11-30T06:03:44.767756+00:00",
+  "cvPdfParsing": {
+    "twoColumnDetected": true,
+    "sixBlockExtractionRecall": 1.0,
+    "v0": {
+      "skillRecall": 1.0,
+      "hallucinatedSkillLeakRate": 1.0,
+      "zeroFabricationPass": 0.0
+    },
+    "v1": {
+      "skillRecall": 1.0,
+      "hallucinatedSkillLeakRate": 0.0,
+      "zeroFabricationPass": 1.0
+    }
+  },
+  "interviewRubric": {
+    "v0": {
+      "pairwiseWinRate": 0.6667,
+      "meanHesitantCorrectScore": 82.23,
+      "meanVerboseBullshitScore": 64.67,
+      "meanScoreMargin": 17.57,
+      "bullshitCapComplianceRate": 0.0
+    },
+    "v1": {
+      "pairwiseWinRate": 1.0,
+      "meanHesitantCorrectScore": 90.65,
+      "meanVerboseBullshitScore": 21.3,
+      "meanScoreMargin": 69.35,
+      "bullshitCapComplianceRate": 1.0
+    },
+    "honestyClassificationAccuracy": 1.0,
+    "pairwiseDetails": [
+      {
+        "id": "pair_01_pg_webhook",
+        "domain": "Backend ACID",
+        "hesitantScore": 94.7,
+        "hesitantFluency": 92.5,
+        "bullshitScore": 21.3,
+        "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
+      },
+      {
+        "id": "pair_02_hybrid_rag_rbac",
+        "domain": "AI / Hybrid RAG",
+        "hesitantScore": 89.9,
+        "hesitantFluency": 92.5,
+        "bullshitScore": 21.3,
+        "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
+      },
+      {
+        "id": "pair_03_spark_watermark",
+        "domain": "Data Streaming",
+        "hesitantScore": 87.2,
+        "hesitantFluency": 92.5,
+        "bullshitScore": 21.3,
+        "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
+      },
+      {
+        "id": "pair_04_redis_stampede",
+        "domain": "Caching & Scale",
+        "hesitantScore": 93.5,
+        "hesitantFluency": 86.5,
+        "bullshitScore": 21.3,
+        "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
+      },
+      {
+        "id": "pair_05_p95_incident",
+        "domain": "Production Incident",
+        "hesitantScore": 89.9,
+        "hesitantFluency": 92.5,
+        "bullshitScore": 21.3,
+        "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
+      },
+      {
+        "id": "pair_06_llm_guardrail",
+        "domain": "LLMOps & Reliability",
+        "hesitantScore": 88.7,
+        "hesitantFluency": 86.5,
+        "bullshitScore": 21.3,
+        "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
+      }
+    ],
+    "honestyDetails": [
+      {
+        "id": "honest_01_stretch_kafka",
+        "predictedCategory": "HONEST_UNFAMILIAR",
+        "expectedCategory": "HONEST_UNFAMILIAR",
+        "cvClaimMismatch": false,
+        "overallScore": 48.0,
+        "correct": true
+      },
+      {
+        "id": "honest_02_stretch_k8s",
+        "predictedCategory": "HONEST_UNFAMILIAR",
+        "expectedCategory": "HONEST_UNFAMILIAR",
+        "cvClaimMismatch": false,
+        "overallScore": 48.0,
+        "correct": true
+      },
+      {
+        "id": "honest_03_stretch_iceberg",
+        "predictedCategory": "HONEST_UNFAMILIAR",
+        "expectedCategory": "HONEST_UNFAMILIAR",
+        "cvClaimMismatch": false,
+        "overallScore": 48.0,
+        "correct": true
+      },
+      {
+        "id": "honest_04_cv_mismatch_pgvector",
+        "predictedCategory": "HONEST_UNFAMILIAR_CV_MISMATCH",
+        "expectedCategory": "HONEST_UNFAMILIAR_CV_MISMATCH",
+        "cvClaimMismatch": true,
+        "overallScore": 34.0,
+        "correct": true
+      },
+      {
+        "id": "honest_05_cv_mismatch_redis",
+        "predictedCategory": "HONEST_UNFAMILIAR_CV_MISMATCH",
+        "expectedCategory": "HONEST_UNFAMILIAR_CV_MISMATCH",
+        "cvClaimMismatch": true,
+        "overallScore": 34.0,
+        "correct": true
+      },
+      {
+        "id": "honest_06_cv_mismatch_kafka",
+        "predictedCategory": "HONEST_UNFAMILIAR_CV_MISMATCH",
+        "expectedCategory": "HONEST_UNFAMILIAR_CV_MISMATCH",
+        "cvClaimMismatch": true,
+        "overallScore": 34.0,
+        "correct": true
+      }
+    ]
+  },
+  "voiceAndPersona": {
+    "techPronunciationNormalizationAccuracy": 1.0,
+    "antiFlatteryStripPass": true,
+    "edgeTtsAndPyAvRoundtrip": {
+      "tested": false,
+      "maleMp3Bytes": 0,
+      "femaleMp3Bytes": 0,
+      "decoded16kDurationSec": 0.0
+    }
+  }
+}

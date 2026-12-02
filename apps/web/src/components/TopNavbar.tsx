@@ -4,8 +4,6 @@ import {
   Sparkles,
   GraduationCap,
   LayoutDashboard,
-  Presentation,
-  Settings,
   LogIn,
   LogOut,
 } from 'lucide-react';
@@ -30,14 +28,18 @@ export const TopNavbar: React.FC = () => {
     navigate('/login');
   };
 
-  // Giảng viên và Quản trị viên sử dụng Sidebar độc lập, ẩn hoàn toàn Top Header để tránh lẫn lộn phân quyền
-  const isManagementRoute =
-    role === 'INSTRUCTOR' ||
-    role === 'ADMIN' ||
-    currentPath.startsWith('/teach') ||
-    currentPath.startsWith('/admin');
+  // Chỉ ẩn Top Header khi đang đứng trực tiếp bên trong các không gian quản trị có Sidebar riêng (/teach, /admin)
+  // hoặc phòng Livestream / Phòng thi toàn màn hình; khi ở trang chủ (/), khóa học (/courses)... luôn giữ Header đầy đủ!
+  const cleanPath = currentPath.split('?')[0] || '/';
+  const isDedicatedFullscreenOrSidebarRoute =
+    cleanPath.startsWith('/teach') ||
+    cleanPath.startsWith('/admin') ||
+    cleanPath.startsWith('/live/') ||
+    cleanPath === '/live/guest' ||
+    cleanPath.startsWith('/app/exams/') ||
+    cleanPath.startsWith('/app/exam/');
 
-  if (isManagementRoute) {
+  if (isDedicatedFullscreenOrSidebarRoute) {
     return null;
   }
 
@@ -128,6 +130,33 @@ export const TopNavbar: React.FC = () => {
                 />
                 <LayoutDashboard className="w-4 h-4 hidden sm:inline" />
                 <span>Góc học tập của tôi</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Đăng xuất tài khoản"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#EF4444] text-xs font-semibold text-[#475569] dark:text-[#94A3B8] hover:text-[#EF4444] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span className="hidden xl:inline">Đăng xuất</span>
+              </button>
+            </div>
+          )}
+
+          {(role === 'INSTRUCTOR' || role === 'ADMIN') && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => navigate(role === 'ADMIN' ? '/admin' : '/teach')}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-semibold shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <AvatarWithFallback
+                  src={currentUser?.avatarUrl}
+                  name={currentUser?.fullName || (role === 'ADMIN' ? 'Quản trị' : 'Giảng viên')}
+                  className="w-6 h-6 rounded-full"
+                />
+                <LayoutDashboard className="w-4 h-4 hidden sm:inline" />
+                <span>{role === 'ADMIN' ? 'Quản trị học viện' : 'Cổng Giảng viên'}</span>
               </button>
               <button
                 type="button"

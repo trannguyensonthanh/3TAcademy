@@ -153,7 +153,7 @@ export const AuthView: React.FC<{ initialMode: 'LOGIN' | 'REGISTER' }> = ({
 
           <div className="pt-4 border-t border-[#E2ECE7] dark:border-[#1E2D24] flex items-center gap-2 text-[11px] text-[#475569] dark:text-[#94A3B8]">
             <ShieldCheck className="w-4 h-4 text-[#10B981]" />
-            <span>Bảo mật xác thực chuẩn OAuth 2.0 &amp; Mã hóa Argon2id</span>
+            <span>Kết nối đăng nhập an toàn &amp; bảo mật thông tin cá nhân</span>
           </div>
         </div>
 
@@ -193,11 +193,11 @@ export const AuthView: React.FC<{ initialMode: 'LOGIN' | 'REGISTER' }> = ({
             </div>
 
             <span className="text-xs text-[#475569] dark:text-[#94A3B8]">
-              Zone 2 · Định danh Học viên
+              Cổng tài khoản 3T Academy
             </span>
           </div>
 
-          {/* Google OAuth 1-Tap Button (Strictly no Facebook/GitHub clutter) */}
+          {/* Google Sign-In Button */}
           <div>
             <button
               type="button"
@@ -222,7 +222,7 @@ export const AuthView: React.FC<{ initialMode: 'LOGIN' | 'REGISTER' }> = ({
                   d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
                 />
               </svg>
-              <span>Tiếp tục nhanh bằng Google OAuth 1-Tap</span>
+              <span>Tiếp tục với tài khoản Google</span>
             </button>
           </div>
 

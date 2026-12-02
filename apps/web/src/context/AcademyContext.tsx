@@ -2,7 +2,6 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import {
   Course,
   Cohort,
-  CohortScheduleSlot,
   ClassSession,
   AppRole,
   UpcomingTaskItem,
@@ -27,6 +26,7 @@ import {
 import { catalogApi, CatalogSummaryResponse } from '../services/catalog.api';
 import { learningApi } from '../services/learning.api';
 import { orderApi } from '../services/order.api';
+import { profileAndInterviewApi } from '../services/profile-interview.api';
 import { teachApi } from '../services/teach.api';
 import { adminApi } from '../services/admin.api';
 
@@ -36,7 +36,6 @@ export type StudentSidebarTab =
   | 'PROFILE_CV'
   | 'MOCK_INTERVIEW'
   | 'SKILL_MAP'
-  | 'AI_CHAT_HISTORY'
   | 'CERTIFICATES_ORDERS'
   | 'SETTINGS';
 
@@ -45,7 +44,6 @@ export type InstructorSidebarTab =
   | 'MANAGE_COHORTS'
   | 'STUDENT_MANAGEMENT'
   | 'CLASS_ANALYTICS'
-  | 'AI_GRADING'
   | 'QUIZ_BUILDER'
   | 'STUDENT_QA'
   | 'AVAILABILITY';
@@ -54,7 +52,6 @@ export type AdminSidebarTab =
   | 'OVERVIEW'
   | 'CURRICULUM'
   | 'COHORTS'
-  | 'SMART_SCHEDULER'
   | 'USERS_STAFF'
   | 'TUITION_RECONCILIATION'
   | 'ISSUE_CERTIFICATES';
@@ -80,19 +77,6 @@ interface AcademyContextValue {
   categories: CourseCategoryItem[];
   skills: CourseSkill[];
   cohorts: Cohort[];
-  createCohort: (newCohort: {
-    courseId: string;
-    instructorId?: string;
-    code: string;
-    name: string;
-    curriculumVersion?: string;
-    tuitionVnd: number;
-    maxSeats?: number;
-    startDate: string;
-    scheduleSlots: CohortScheduleSlot[];
-    instructorName: string;
-  }) => void;
-  updateCohortSchedule: (cohortId: string, scheduleSlots: CohortScheduleSlot[]) => void;
   sessions: ClassSession[];
   rescheduleSession: (sessionId: string, newDateText: string) => void;
   updateSessionDetails: (
@@ -157,18 +141,38 @@ interface AcademyContextValue {
   setInterviewCredits: React.Dispatch<React.SetStateAction<number>>;
   latestCvFileName: string;
   latestCvUpdatedAt: string;
-  updateLatestCv: (fileName: string) => void;
+  updateLatestCv: (fileName: string, updatedAt?: string) => void;
   instructorSidebarTab: InstructorSidebarTab;
   setInstructorSidebarTab: (tab: InstructorSidebarTab) => void;
   adminSidebarTab: AdminSidebarTab;
   setAdminSidebarTab: (tab: AdminSidebarTab) => void;
-  activePlayerSessionId: string | null;
-  setActivePlayerSessionId: (sessionId: string | null) => void;
   searchQueryGlobal: string;
   setSearchQueryGlobal: (q: string) => void;
 }
 
 const AcademyContext = createContext<AcademyContextValue | undefined>(undefined);
+
+function formatCvDateDisplay(raw?: string | null): string {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) {
+    const parsed = new Date(trimmed);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toLocaleDateString('vi-VN');
+    }
+  }
+  return trimmed.replace(/^Cập nhật ngày\s+/i, '');
+}
+
+function mapStudentPathToTab(path: string): StudentSidebarTab {
+  if (path === '/app/cohorts' || path.startsWith('/app/cohorts?')) return 'MY_COHORTS';
+  if (path.startsWith('/app/profile-cv')) return 'PROFILE_CV';
+  if (path.startsWith('/app/mock-interview')) return 'MOCK_INTERVIEW';
+  if (path.startsWith('/app/progress')) return 'SKILL_MAP';
+  if (path.startsWith('/app/certificates')) return 'CERTIFICATES_ORDERS';
+  if (path.startsWith('/app/settings')) return 'SETTINGS';
+  return 'TODAY';
+}
 
 function mapTeachPathToTab(path: string): InstructorSidebarTab {
   if (path.startsWith('/teach/cohorts') || path.startsWith('/teach/quizzes')) {
@@ -235,20 +239,18 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [certificates, setCertificates] = useState<Record<string, CertificateRecord>>({});
   const [receipts, setReceipts] = useState<OrderReceipt[]>([]);
 
-  const [studentSidebarTab, setStudentSidebarTab] = useState<StudentSidebarTab>(() => {
-    const p = window.location.pathname || '/';
-    if (p.startsWith('/app/profile-cv')) return 'PROFILE_CV';
-    if (p.startsWith('/app/mock-interview')) return 'MOCK_INTERVIEW';
-    if (p.startsWith('/app/progress')) return 'SKILL_MAP';
-    return 'TODAY';
-  });
+  const [studentSidebarTab, setStudentSidebarTab] = useState<StudentSidebarTab>(() =>
+    mapStudentPathToTab(window.location.pathname || '/')
+  );
   const [interviewCredits, setInterviewCredits] = useState<number>(0);
   const [latestCvFileName, setLatestCvFileName] = useState<string>('');
   const [latestCvUpdatedAt, setLatestCvUpdatedAt] = useState<string>('');
 
-  const updateLatestCv = useCallback((fileName: string) => {
+  const updateLatestCv = useCallback((fileName: string, updatedAt?: string) => {
     setLatestCvFileName(fileName);
-    setLatestCvUpdatedAt('Hôm nay · Vừa cập nhật');
+    setLatestCvUpdatedAt(
+      formatCvDateDisplay(updatedAt) || new Date().toLocaleDateString('vi-VN')
+    );
   }, []);
 
   const [instructorSidebarTab, setInstructorSidebarTab] = useState<InstructorSidebarTab>(() =>
@@ -258,7 +260,6 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     mapAdminPathToTab(window.location.pathname || '/')
   );
 
-  const [activePlayerSessionId, setActivePlayerSessionId] = useState<string | null>(null);
   const [searchQueryGlobal, setSearchQueryGlobal] = useState('');
 
   // 1a. Hydrate Auth Session immediately
@@ -418,7 +419,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const refreshEnrollments = useCallback(async () => {
     try {
-      const [enrollmentsRes, ordersRes, cohortsRes, dashboardRes, certsRes, meRes] =
+      const [enrollmentsRes, ordersRes, cohortsRes, dashboardRes, certsRes, meRes, profileRes] =
         await Promise.all([
           learningApi.getMyEnrollments().catch(() => null),
           orderApi.getMyOrderHistory().catch(() => null),
@@ -426,6 +427,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
           learningApi.getStudentDashboard().catch(() => null),
           catalogApi.getCertificates().catch(() => null),
           authApi.getMe().catch(() => null),
+          profileAndInterviewApi.getMyProfileAndSkills().catch(() => null),
         ]);
       if (enrollmentsRes) {
         const enrolledCohortsList = Array.isArray(enrollmentsRes.cohorts)
@@ -479,6 +481,16 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (meRes && typeof meRes.interviewCredits === 'number') {
         setInterviewCredits(meRes.interviewCredits);
       }
+      if (profileRes?.userProfile) {
+        if (profileRes.userProfile.latestCvFileName) {
+          setLatestCvFileName(profileRes.userProfile.latestCvFileName);
+        }
+        if (profileRes.userProfile.latestCvUpdatedAt) {
+          setLatestCvUpdatedAt(
+            formatCvDateDisplay(profileRes.userProfile.latestCvUpdatedAt)
+          );
+        }
+      }
     } catch {
       // Ignore refresh error
     }
@@ -490,16 +502,25 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     let isMounted = true;
     const hydrateStudentAccount = async () => {
       try {
-        const [enrollmentsRes, ordersRes, meRes, dashboardRes, cohortsRes, coursesRes, certsRes] =
-          await Promise.all([
-            learningApi.getMyEnrollments().catch(() => null),
-            orderApi.getMyOrderHistory().catch(() => null),
-            authApi.getMe().catch(() => null),
-            learningApi.getStudentDashboard().catch(() => null),
-            catalogApi.getCohorts().catch(() => [] as Cohort[]),
-            catalogApi.getCourses().catch(() => [] as Course[]),
-            catalogApi.getCertificates().catch(() => null),
-          ]);
+        const [
+          enrollmentsRes,
+          ordersRes,
+          meRes,
+          dashboardRes,
+          cohortsRes,
+          coursesRes,
+          certsRes,
+          profileRes,
+        ] = await Promise.all([
+          learningApi.getMyEnrollments().catch(() => null),
+          orderApi.getMyOrderHistory().catch(() => null),
+          authApi.getMe().catch(() => null),
+          learningApi.getStudentDashboard().catch(() => null),
+          catalogApi.getCohorts().catch(() => [] as Cohort[]),
+          catalogApi.getCourses().catch(() => [] as Course[]),
+          catalogApi.getCertificates().catch(() => null),
+          profileAndInterviewApi.getMyProfileAndSkills().catch(() => null),
+        ]);
         if (!isMounted) return;
 
         const enrolledCohortsList =
@@ -564,6 +585,16 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
             setInterviewCredits(meRes.interviewCredits);
           }
         }
+        if (profileRes?.userProfile) {
+          if (profileRes.userProfile.latestCvFileName) {
+            setLatestCvFileName(profileRes.userProfile.latestCvFileName);
+          }
+          if (profileRes.userProfile.latestCvUpdatedAt) {
+            setLatestCvUpdatedAt(
+              formatCvDateDisplay(profileRes.userProfile.latestCvUpdatedAt)
+            );
+          }
+        }
       } catch {
         // Keep existing state on error
       }
@@ -591,12 +622,16 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setInstructorSidebarTab(mapTeachPathToTab(nextPath));
       } else if (nextPath.startsWith('/admin')) {
         setAdminSidebarTab(mapAdminPathToTab(nextPath));
-      } else if (nextPath.startsWith('/app/profile-cv')) {
-        setStudentSidebarTab('PROFILE_CV');
-      } else if (nextPath.startsWith('/app/mock-interview')) {
-        setStudentSidebarTab('MOCK_INTERVIEW');
-      } else if (nextPath.startsWith('/app/progress')) {
-        setStudentSidebarTab('SKILL_MAP');
+      } else if (
+        nextPath === '/app' ||
+        nextPath === '/app/cohorts' ||
+        nextPath.startsWith('/app/profile-cv') ||
+        nextPath.startsWith('/app/mock-interview') ||
+        nextPath.startsWith('/app/progress') ||
+        nextPath.startsWith('/app/certificates') ||
+        nextPath.startsWith('/app/settings')
+      ) {
+        setStudentSidebarTab(mapStudentPathToTab(nextPath));
       }
     };
     window.addEventListener('popstate', onPopState);
@@ -620,16 +655,21 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const navigate = useCallback((path: string) => {
     window.history.pushState({}, '', path);
     setCurrentPath(path);
-    if (path.startsWith('/teach')) {
-      setInstructorSidebarTab(mapTeachPathToTab(path));
-    } else if (path.startsWith('/admin')) {
-      setAdminSidebarTab(mapAdminPathToTab(path));
-    } else if (path.startsWith('/app/profile-cv')) {
-      setStudentSidebarTab('PROFILE_CV');
-    } else if (path.startsWith('/app/mock-interview')) {
-      setStudentSidebarTab('MOCK_INTERVIEW');
-    } else if (path.startsWith('/app/progress')) {
-      setStudentSidebarTab('SKILL_MAP');
+    const cleanTarget = path.split('?')[0] || '/';
+    if (cleanTarget.startsWith('/teach')) {
+      setInstructorSidebarTab(mapTeachPathToTab(cleanTarget));
+    } else if (cleanTarget.startsWith('/admin')) {
+      setAdminSidebarTab(mapAdminPathToTab(cleanTarget));
+    } else if (
+      cleanTarget === '/app' ||
+      cleanTarget === '/app/cohorts' ||
+      cleanTarget.startsWith('/app/profile-cv') ||
+      cleanTarget.startsWith('/app/mock-interview') ||
+      cleanTarget.startsWith('/app/progress') ||
+      cleanTarget.startsWith('/app/certificates') ||
+      cleanTarget.startsWith('/app/settings')
+    ) {
+      setStudentSidebarTab(mapStudentPathToTab(cleanTarget));
     }
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
@@ -703,81 +743,6 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [cohorts, enrolledCohortIds, navigate, receipts, role]
   );
 
-  const createCohort = useCallback(
-    (newCohort: {
-      courseId: string;
-      instructorId?: string;
-      code: string;
-      name: string;
-      curriculumVersion?: string;
-      tuitionVnd: number;
-      maxSeats?: number;
-      startDate: string;
-      scheduleSlots: CohortScheduleSlot[];
-      instructorName: string;
-    }) => {
-      void (async () => {
-        const resolvedInstructorId =
-          newCohort.instructorId ||
-          cohorts.find((c) => c.staff?.[0]?.fullName === newCohort.instructorName)?.instructorId ||
-          catalogSummary?.instructors?.find((inst) => inst.fullName === newCohort.instructorName)?.id ||
-          '2';
-        const res = await adminApi.manageCohorts({
-          courseId: newCohort.courseId,
-          instructorId: resolvedInstructorId,
-          curriculumVersion: newCohort.curriculumVersion || 'v2026.2',
-          code: newCohort.code,
-          name: newCohort.name,
-          tuitionVnd: newCohort.tuitionVnd,
-          maxSeats: newCohort.maxSeats ?? 35,
-          startDate: newCohort.startDate,
-          scheduleSlots: newCohort.scheduleSlots,
-          instructorName: newCohort.instructorName,
-        });
-        if (res.cohort) {
-          setCohorts((prev) => [
-            res.cohort!,
-            ...prev.filter((c) => c.id !== res.cohort!.id),
-          ]);
-        } else {
-          const overview = await adminApi.getAdminOverview();
-          setCohorts(overview.cohorts);
-        }
-      })();
-    },
-    [catalogSummary?.instructors, cohorts]
-  );
-
-  const updateCohortSchedule = useCallback(
-    (cohortId: string, scheduleSlots: CohortScheduleSlot[]) => {
-      const target = cohorts.find((c) => c.id === cohortId);
-      if (!target) return;
-      void (async () => {
-        const res = await adminApi.manageCohorts({
-          cohortId,
-          courseId: target.courseId,
-          instructorId: target.instructorId,
-          curriculumVersion: target.curriculumVersion,
-          code: target.code,
-          name: target.name,
-          tuitionVnd: target.tuitionVnd,
-          maxSeats: target.maxSeats,
-          startDate: target.startDate,
-          scheduleSlots,
-        });
-        if (res.cohort) {
-          setCohorts((prev) =>
-            prev.map((c) => (c.id === cohortId ? res.cohort! : c))
-          );
-        } else {
-          const list = await catalogApi.getCohorts();
-          if (list.length > 0) setCohorts(list);
-        }
-      })();
-    },
-    [cohorts]
-  );
-
   const rescheduleSession = useCallback((sessionId: string, newDateText: string) => {
     void (async () => {
       const res = await teachApi.updateSessionMaterials(sessionId, {
@@ -788,7 +753,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
           prev.map((s) => (s.id === sessionId ? res.session! : s))
         );
       }
-    })();
+    })().catch(() => undefined);
   }, []);
 
   const updateSessionDetails = useCallback(
@@ -1088,8 +1053,6 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         categories,
         skills,
         cohorts,
-        createCohort,
-        updateCohortSchedule,
         sessions,
         rescheduleSession,
         updateSessionDetails,
@@ -1124,8 +1087,6 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setInstructorSidebarTab,
         adminSidebarTab,
         setAdminSidebarTab,
-        activePlayerSessionId,
-        setActivePlayerSessionId,
         searchQueryGlobal,
         setSearchQueryGlobal,
       }}

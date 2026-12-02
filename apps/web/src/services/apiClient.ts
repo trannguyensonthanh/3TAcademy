@@ -371,3 +371,40 @@ export async function httpRequest<T>(
   }
   return json as T;
 }
+
+/**
+ * Dựng URL WebSocket xác thực (`ws://` hoặc `wss://`) tới Backend API kèm Access Token.
+ * Dùng cho luồng giám sát phòng thi nhị phân thời gian thực (`V2B Binary WebSocket Stream`).
+ */
+export function buildApiWebSocketUrl(
+  endpointPath: string,
+  extraQuery?: Record<string, string>
+): string {
+  const normalizedPath = endpointPath.startsWith('/') ? endpointPath : `/${endpointPath}`;
+  const base = API_CONFIG.BASE_URL.replace(/\/+$/, '');
+
+  let wsBase: string;
+  if (/^https?:\/\//i.test(base)) {
+    wsBase = base.replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:');
+  } else if (typeof window !== 'undefined' && window.location) {
+    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    wsBase = `${proto}//${window.location.host}${base}`;
+  } else {
+    wsBase = `ws://localhost:4000${base}`;
+  }
+
+  const params = new URLSearchParams();
+  const token = getAuthAccessToken();
+  if (token) {
+    params.set('token', token);
+  }
+  if (extraQuery) {
+    for (const [k, v] of Object.entries(extraQuery)) {
+      if (v !== undefined && v !== null && v !== '') {
+        params.set(k, v);
+      }
+    }
+  }
+  const qs = params.toString();
+  return qs ? `${wsBase}${normalizedPath}?${qs}` : `${wsBase}${normalizedPath}`;
+}

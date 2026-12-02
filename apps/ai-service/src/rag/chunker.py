@@ -36,8 +36,25 @@ def chunk_text(
         - Output: Danh sách dict `[{"content": str, "length": int}, ...]`.
     """
     # Splits text by markdown headings and paragraphs while maintaining overlap.
-    # Bước 1: Tách tài liệu thành các đoạn tự nhiên dựa trên dòng trống kép (`\n\n+`), giữ nguyên tiêu đề và khối văn bản.
-    paragraphs = re.split(r"\n\n+", text)
+    # Bước 1: Tách tài liệu thành các đoạn tự nhiên dựa trên dòng trống kép (`\n\n+`);
+    # nếu một trang PDF dài chỉ dùng xuống dòng đơn (`\n`), tách mịn tiếp theo dòng đơn để không sinh chunk quá khổ.
+    raw_paragraphs = re.split(r"\n\n+", text)
+    paragraphs: List[str] = []
+    for block in raw_paragraphs:
+        clean_block = block.strip()
+        if not clean_block:
+            continue
+        if len(clean_block) <= chunk_size:
+            paragraphs.append(clean_block)
+        else:
+            lines = [ln.strip() for ln in clean_block.split("\n") if ln.strip()]
+            if len(lines) > 1:
+                paragraphs.extend(lines)
+            else:
+                # Văn bản liền mạch không có xuống dòng: tách an toàn theo ranh giới câu
+                sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", clean_block) if s.strip()]
+                paragraphs.extend(sentences if len(sentences) > 1 else [clean_block])
+
     chunks = []
     current_chunk = []
     current_length = 0

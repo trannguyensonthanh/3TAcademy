@@ -20,7 +20,7 @@ interface AdvisorChatTurn {
 const QUICK_PROMPTS = [
   'Mình mới bắt đầu học lập trình thì nên chọn lộ trình nào tại 3T Academy?',
   'Mình biết Python cơ bản, muốn chuyển sang làm AI Engineer thì nên đăng ký lớp nào?',
-  'So sánh giúp mình khóa Kỹ sư AI Thực chiến (AI-ENG-2026-K01) và Kiến trúc Backend Chuyên sâu (SWE-ARCH-2026-K01)?',
+  'So sánh giúp mình lộ trình học AI và lập trình Backend?',
 ];
 
 export const AiAdvisorView: React.FC = () => {
@@ -32,15 +32,20 @@ export const AiAdvisorView: React.FC = () => {
       id: 'welcome-ai',
       sender: 'AI',
       text: 'Chào bạn! Mình là Trợ lý tư vấn lộ trình học của 3T Academy. Bạn đang làm việc ở vị trí nào và mong muốn làm chủ nhóm kỹ năng thực tế nào (Trí tuệ nhân tạo & AI, Lập trình Backend & Hệ thống, Kỹ thuật Dữ liệu hay Lập trình Nền tảng)?',
-      recommendedCohortCodes: cohorts
-        .filter((c) => c.status === 'OPENING' || c.status === 'ONGOING')
-        .slice(0, 2)
-        .map((c) => c.code),
+      recommendedCohortCodes: [],
       timestamp: 'Vừa xong',
     },
   ]);
 
   const generateAdvisorReply = async (promptText: string) => {
+    const recentHistory = messages
+      .filter((m) => !m.id.startsWith('welcome-') && !m.id.startsWith('reset-') && !m.id.startsWith('ai-err-'))
+      .slice(-4)
+      .map((m) => ({
+        role: (m.sender === 'USER' ? 'user' : 'assistant') as 'user' | 'assistant',
+        content: m.text,
+      }));
+
     const userTurn: AdvisorChatTurn = {
       id: `u-${Date.now()}`,
       sender: 'USER',
@@ -52,7 +57,7 @@ export const AiAdvisorView: React.FC = () => {
     setIsStreaming(true);
 
     try {
-      const apiRes = await catalogApi.askCareerAdvisor(promptText, 'Học viên 3T Academy');
+      const apiRes = await catalogApi.askCareerAdvisor(promptText, undefined, recentHistory);
       const matchedCohort = apiRes.recommendedCohortId
         ? cohorts.find(
             (c) =>
@@ -76,6 +81,16 @@ export const AiAdvisorView: React.FC = () => {
         timestamp: 'Phản hồi tức thời',
       };
       setMessages((prev) => [...prev, aiTurn]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `ai-err-${Date.now()}`,
+          sender: 'AI',
+          text: 'Hiện tại kết nối tư vấn đang tạm bận. Bạn vui lòng thử gửi lại câu hỏi sau ít giây hoặc xem trực tiếp danh sách khóa học tại mục Các khóa học nhé!',
+          timestamp: 'Vừa xong',
+        },
+      ]);
     } finally {
       setIsStreaming(false);
     }
@@ -110,7 +125,7 @@ export const AiAdvisorView: React.FC = () => {
                 id: 'reset-ai',
                 sender: 'AI',
                 text: 'Phiên tư vấn đã được làm mới. Hãy chọn một câu hỏi gợi ý bên dưới hoặc nhập mục tiêu nghề nghiệp của bạn nhé!',
-                recommendedCohortCodes: ['AI-ENG-2026-K01'],
+                recommendedCohortCodes: [],
                 timestamp: 'Vừa xong',
               },
             ])
@@ -227,7 +242,7 @@ export const AiAdvisorView: React.FC = () => {
 
                             <div className="pt-2.5 border-t border-[#E2ECE7] dark:border-[#1E2D24] flex items-center justify-between gap-2">
                               <span className="font-mono text-xs font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                                {formatVnd(ch.tuitionVnd)}
+                                {ch.tuitionVnd == null ? 'Chưa có học phí' : ch.tuitionVnd === 0 ? 'Miễn phí' : formatVnd(ch.tuitionVnd)}
                               </span>
                               {role === 'GUEST' ? (
                                 <button

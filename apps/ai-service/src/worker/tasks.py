@@ -1,67 +1,136 @@
-"""Tác vụ nền bất đồng bộ (ARQ + Redis Worker) xử lý nạp tri thức tài liệu & phiên âm video bài giảng.
+"""Tác vụ nền bất đồng bộ (ARQ Worker + Bounded Local GPU Queue) nạp học liệu & phiên âm video bài giảng.
 
-Vai trò trong kiến trúc 3 tầng (Frontend `apps/web` <-> Backend `apps/api` <-> AI Service `apps/ai-service`):
-- Tách các tác vụ AI nặng, tốn thời gian (phân mảnh tài liệu Markdown, tính vector embedding 1024 chiều,
-  chạy Faster-Whisper ASR phiên âm bản ghi lớp học live, phân chương Cosine-Shift và tóm tắt MMR) ra khỏi
-  luồng HTTP request-response đồng bộ để API không bị timeout.
-- Dữ liệu sau khi xử lý được ghi trực tiếp vào bảng PostgreSQL `knowledge_chunks` (kèm vector `pgvector`
-  và nhãn phân quyền `visibility = 'ENROLLED_ONLY'`) và `class_sessions.ai_summary_md` để phục vụ AI Tutor RAG.
-
-Liên kết chéo (Cross-layer):
-- Hàng đợi Redis (`settings.REDIS_URL` từ `src/core/config.py`) tiếp nhận job từ Backend/Admin khi có tài liệu
-  hoặc video ghi hình buổi học mới.
-- Gọi các module nội bộ: `core/db.py` (`get_db_pool`), `rag/chunker.py` (`chunk_markdown_document`),
-  `rag/embedder.py` (`compute_semantic_embedding_1024`, `format_pgvector_literal`),
-  `live_copilot/asr_whisper.py` (`transcribe_media_pipeline`), `live_copilot/topic_segmenter.py`.
+Cải tiến Phần 3 (Production Lecture Intelligence):
+1. Hỗ trợ đa nguồn đầu vào cho bài giảng: đường dẫn cục bộ, URL `http(s)://` từ Cloudflare R2 / CDN, hoặc luồng Base64 trực tiếp; giải mã mọi định dạng `.mp4`/`.webm` sang `16kHz Mono WAV` qua `PyAV`.
+2. Bóc tách PDF Slide bài giảng theo khối tọa độ 2D (`extract_pdf_2d_layout_text`) khi giảng viên đính kèm tệp `.pdf`.
+3. Lập chỉ mục Video 2 Tầng Mịn (`Fine-Grained Sliding Windows 48s` + `Cosine-Shift Auto-Chapters`):
+   - Lưu nguyên văn lời giảng theo từng cửa sổ trượt `~48s` (gối đầu `10s`) kèm `start_sec`, `end_sec` vào `knowledge_chunks (source_type = 'VIDEO_TRANSCRIPT')` để AI Tutor trả lời sâu từng chi tiết và nhảy đúng giây video.
+   - Đồng thời cập nhật tóm tắt trích chọn MMR + mục lục chương tự động vào `class_sessions.ai_summary_md`.
 """
 
+import base64
 import hashlib
+import re
+from typing import Any, Dict, List, Optional
 import structlog
 from arq.connections import RedisSettings
 
+from ..career.interview_engine import extract_pdf_2d_layout_text
 from ..core.config import settings
 from ..core.db import get_db_pool
-from ..live_copilot.asr_whisper import transcribe_media_pipeline
+from ..core.llm_gateway import get_http_client
+from ..live_copilot.asr_whisper import (
+    build_fine_grained_transcript_windows,
+    extract_dynamic_technical_glossary,
+    transcribe_media_pipeline,
+)
 from ..live_copilot.topic_segmenter import (
     segment_topics_cosine_shift,
     summarize_extractive_mmr,
 )
-from ..rag.chunker import chunk_markdown_document
-from ..rag.embedder import compute_semantic_embedding_1024, format_pgvector_literal
+from ..rag.chunker import chunk_text
+from ..rag.embedder import embed_texts_neural_1024, format_pgvector_literal
 
 logger = structlog.get_logger()
 
 
-async def ingest_session_material(ctx, session_id: int, r2_key: str, raw_markdown: str = ""):
-    """Tác vụ nền nạp tài liệu/slide buổi học vào kho vector RAG (`knowledge_chunks`).
+def _extract_pdf_pages_with_numbers(pdf_bytes: bytes, max_pages: int = 60) -> List[Dict[str, Any]]:
+    """Trích xuất văn bản từng trang PDF kèm số trang vật lý thật (`1..N`) để lưu chính xác `page_number` vào RAG."""
+    pages_out: List[Dict[str, Any]] = []
+    try:
+        try:
+            import pymupdf as pdf_engine  # type: ignore[import-not-found]
+        except ImportError:
+            import fitz as pdf_engine  # type: ignore[import-not-found]
 
-    Mục tiêu:
-        Phân mảnh văn bản Markdown giữ nguyên cấu trúc đề mục (`chunk_markdown_document`), mã hóa từng mảnh
-        thành vector ngữ nghĩa 1024 chiều và lưu vào PostgreSQL `knowledge_chunks` với cờ `ENROLLED_ONLY`
-        (bảo mật RBAC theo `course_id`, `cohort_id`, `session_id`) cùng chống trùng lặp idempotent bằng `content_hash`.
-    Liên kết luồng (Cross-layer):
-        - Được ARQ Worker thực thi khi có job nạp tài liệu buổi học mới.
-        - Đọc bảng `class_sessions` JOIN `cohorts` để lấy `course_id`, `cohort_id`; ghi vào bảng `knowledge_chunks`.
-        - Gọi `chunk_markdown_document()`, `compute_semantic_embedding_1024()`, `format_pgvector_literal()`.
-    Đầu vào / Đầu ra:
-        - Input: `ctx` (ARQ worker context), `session_id`, `r2_key` (khóa lưu trữ trên Cloudflare R2), `raw_markdown`.
-        - Output: Dict trạng thái (`SKIPPED_EMPTY`, `SESSION_NOT_FOUND`, hoặc `INDEXED` kèm `chunks_indexed`).
-    """
-    # Async background worker task:
-    # Splits markdown/slide material using structure-aware chunker, computes 1024-dim vectors,
-    # and indexes directly into `knowledge_chunks` (`visibility = 'ENROLLED_ONLY'`).
-    # Bước 1: Kiểm tra nội dung rỗng để bỏ qua sớm, tránh tốn kết nối DB.
+        doc = pdf_engine.open(stream=pdf_bytes, filetype="pdf")
+        limit = min(len(doc), max_pages)
+        for p_idx in range(limit):
+            single_bytes = doc.convert_to_pdf(from_page=p_idx, to_page=p_idx)
+            layout = extract_pdf_2d_layout_text(single_bytes, max_pages=1)
+            p_text = str(layout.get("text") or "").strip()
+            if p_text:
+                pages_out.append({"pageNumber": p_idx + 1, "text": p_text})
+        doc.close()
+    except Exception:
+        layout = extract_pdf_2d_layout_text(pdf_bytes, max_pages=max_pages)
+        fallback_txt = str(layout.get("text") or "").strip()
+        if fallback_txt:
+            pages_out.append({"pageNumber": None, "text": fallback_txt})
+    return pages_out
+
+
+async def _fetch_remote_document_pages(url: str) -> List[Dict[str, Any]]:
+    """Tải nội dung tài liệu `.md` / `.txt` / `.pdf` từ URL R2/CDN và trích xuất văn bản kèm số trang thật."""
+    from urllib.parse import urlparse
+
+    parsed = urlparse(url.strip())
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return []
+    if parsed.hostname.lower().startswith("169.254."):
+        return []
+
+    try:
+        client = get_http_client()
+        resp = await client.get(url, follow_redirects=True, timeout=30.0)
+        resp.raise_for_status()
+        content_bytes = resp.content
+        if len(content_bytes) > 35 * 1024 * 1024:
+            return []
+        is_pdf = (
+            parsed.path.lower().endswith(".pdf")
+            or "pdf" in (resp.headers.get("content-type") or "").lower()
+            or content_bytes[:5] == b"%PDF-"
+        )
+        if is_pdf:
+            return _extract_pdf_pages_with_numbers(content_bytes, max_pages=60)
+        decoded = content_bytes.decode("utf-8", errors="ignore").strip()
+        return [{"pageNumber": None, "text": decoded}] if decoded else []
+    except Exception as exc:
+        logger.warning("Remote material fetch skipped", url=url[:120], error=str(exc))
+        return []
+
+
+async def ingest_session_material(
+    ctx: Any,
+    session_id: int,
+    r2_key: str,
+    raw_markdown: str = "",
+    pdf_base64: str = "",
+) -> Dict[str, Any]:
+    """Tác vụ nền nạp tài liệu/slide buổi học (`.md`, `.txt`, `.pdf`) vào kho vector RAG (`knowledge_chunks`)."""
     logger.info("Ingesting session material", session_id=session_id, r2_key=r2_key)
-    if not raw_markdown.strip():
+    page_entries: List[Dict[str, Any]] = []
+    effective_md = (raw_markdown or "").strip()
+    if effective_md:
+        page_entries.append({"pageNumber": None, "text": effective_md})
+
+    if not page_entries and pdf_base64 and pdf_base64.strip():
+        try:
+            clean_b64 = re.sub(r"^data:[^;]+;base64,", "", pdf_base64.strip())
+            pdf_bytes = base64.b64decode(clean_b64)
+            page_entries = _extract_pdf_pages_with_numbers(pdf_bytes, max_pages=60)
+        except Exception as exc:
+            logger.warning("Failed decoding material pdf_base64", error=str(exc))
+
+    if not page_entries and r2_key and r2_key.strip().lower().startswith(("http://", "https://")):
+        page_entries = await _fetch_remote_document_pages(r2_key.strip())
+
+    if not page_entries:
         return {"status": "SKIPPED_EMPTY", "session_id": session_id}
 
-    # Bước 2: Phân mảnh tài liệu theo cấu trúc tiêu đề/đoạn văn Markdown có gối đầu (overlap).
-    pool = await get_db_pool()
-    chunks = chunk_markdown_document(raw_markdown)
-    inserted = 0
+    chunks: List[Dict[str, Any]] = []
+    for pe in page_entries:
+        p_num = pe.get("pageNumber")
+        for sub_ch in chunk_text(str(pe.get("text") or "")):
+            chunks.append({"content": sub_ch["content"], "pageNumber": p_num})
 
+    if not chunks:
+        return {"status": "SKIPPED_EMPTY", "session_id": session_id}
+
+    pool = await get_db_pool()
+    inserted = 0
     async with pool.acquire() as conn:
-        # Bước 3: Tra cứu `cohort_id` và `course_id` từ DB để gắn siêu dữ liệu phân quyền RBAC cho từng chunk.
         sess = await conn.fetchrow(
             """
             SELECT s.id, s.cohort_id, ch.course_id
@@ -74,20 +143,22 @@ async def ingest_session_material(ctx, session_id: int, r2_key: str, raw_markdow
         if not sess:
             return {"status": "SESSION_NOT_FOUND", "session_id": session_id}
 
-        # Bước 4: Tính SHA-256 `content_hash` (đảm bảo idempotent khi retry job) + vector embedding 1024 chiều
-        # và chèn vào `knowledge_chunks` (`ON CONFLICT DO NOTHING`).
-        for idx, ch in enumerate(chunks, start=1):
+        chunk_vectors = embed_texts_neural_1024([ch["content"] for ch in chunks], is_query=False)
+        for idx, (ch, vec_1024) in enumerate(zip(chunks, chunk_vectors), start=1):
             content = ch["content"]
-            ch_hash = hashlib.sha256(f"{session_id}:doc:{idx}:{content}".encode("utf-8")).hexdigest()
-            vec_lit = format_pgvector_literal(compute_semantic_embedding_1024(content))
+            real_page_num = ch.get("pageNumber")
+            ch_hash = hashlib.sha256(f"{session_id}:doc:{r2_key}:{idx}:{content}".encode("utf-8")).hexdigest()
+            vec_lit = format_pgvector_literal(vec_1024)
             await conn.execute(
                 """
                 INSERT INTO knowledge_chunks (
                     visibility, course_id, cohort_id, session_id, source_type,
                     chunk_index, content, content_hash, page_number, embedding
                 )
-                VALUES ('ENROLLED_ONLY', $1, $2, $3, 'ATTACHMENT_DOC', $4, $5, $6, $7, $8::vector)
-                ON CONFLICT (content_hash) DO NOTHING
+                SELECT 'ENROLLED_ONLY', $1, $2, $3, 'ATTACHMENT_DOC', $4, $5, $6::varchar(64), $7, $8::vector
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM knowledge_chunks WHERE content_hash = $6::varchar(64)
+                )
                 """,
                 int(sess["course_id"]),
                 int(sess["cohort_id"]),
@@ -95,7 +166,7 @@ async def ingest_session_material(ctx, session_id: int, r2_key: str, raw_markdow
                 idx,
                 content,
                 ch_hash,
-                idx,
+                real_page_num,
                 vec_lit,
             )
             inserted += 1
@@ -103,87 +174,195 @@ async def ingest_session_material(ctx, session_id: int, r2_key: str, raw_markdow
     return {"status": "INDEXED", "session_id": session_id, "chunks_indexed": inserted}
 
 
-async def process_live_recording(ctx, session_id: int, recording_path: str):
-    """Tác vụ nền hậu xử lý bản ghi lớp học trực tuyến: ASR -> Auto-Chapters -> Tóm tắt MMR -> Vector Indexing.
+def _format_lecture_summary_with_chapters(
+    mmr_summary_md: str,
+    chapters: List[Dict[str, Any]],
+) -> str:
+    """Kết hợp bản tóm tắt MMR với mục lục mốc thời gian chương tự động cho trang phòng học Video."""
+    parts: List[str] = []
+    if mmr_summary_md.strip():
+        parts.append(mmr_summary_md.strip())
+    if chapters:
+        ch_lines = ["### Mục lục bài giảng tự động (AI Chapters)"]
+        for ch in chapters[:10]:
+            st = int(round(float(ch.get("startSec", 0.0))))
+            mm, ss = st // 60, st % 60
+            title = str(ch.get("title") or "Nội dung trọng tâm").strip()
+            summary = str(ch.get("summary") or "").strip()
+            ch_lines.append(f"- **[{mm:02d}:{ss:02d}] {title}:** {summary}")
+        parts.append("\n".join(ch_lines))
+    return "\n\n".join(parts).strip()
 
-    Mục tiêu:
-        Tự động hóa hoàn toàn sau mỗi buổi học: phiên âm video thành transcript có timestamp, cắt chương tự động
-        theo độ dịch chuyển Cosine, tạo bản tóm tắt Markdown cập nhật vào `class_sessions.ai_summary_md`,
-        và lập chỉ mục từng chương (`start_sec`, `end_sec`) vào `knowledge_chunks` để AI Tutor trích dẫn đúng giây video.
-    Liên kết luồng (Cross-layer):
-        - Được ARQ Worker thực thi khi có file ghi hình buổi học hoàn tất.
-        - Gọi `transcribe_media_pipeline()`, `segment_topics_cosine_shift()`, `summarize_extractive_mmr()`,
-          `compute_semantic_embedding_1024()`.
-        - Cập nhật bảng `class_sessions` và chèn mới vào `knowledge_chunks` (`source_type = 'VIDEO_TRANSCRIPT'`).
-    Đầu vào / Đầu ra:
-        - Input: `ctx`, `session_id` (ID buổi học), `recording_path` (đường dẫn file audio/video ghi hình).
-        - Output: Dict JSON chứa `status="PROCESSED"`, `session_id`, `asr_engine`, và `chapters_count`.
-    """
-    # Async background worker task:
-    # Runs Faster-Whisper ASR + Acoustic VAD -> Cosine-Shift Auto-Chapters -> MMR Extractive Summary,
-    # updates `class_sessions.ai_summary_md`, and indexes timestamped `VIDEO_TRANSCRIPT` chunks.
-    # Bước 1: Chạy pipeline nhận dạng giọng nói Faster-Whisper (hoặc fallback Gemini Audio/VAD) ra danh sách đoạn thoại.
-    logger.info("Processing live recording with Faster-Whisper & MMR", session_id=session_id)
-    asr_res = await transcribe_media_pipeline(media_path=recording_path, language="vi")
-    segments = asr_res["segments"]
-    # Bước 2: Phân chương tự động (Cosine-Shift) và rút trích tóm tắt 5 câu trọng tâm không lặp ý (MMR).
-    chapters = segment_topics_cosine_shift(segments)
-    mmr = summarize_extractive_mmr(segments, max_sentences=5)
 
-    # Bước 3: Cập nhật tóm tắt AI vào bảng `class_sessions` và lập chỉ mục vector có mốc thời gian (`start_sec`, `end_sec`).
+async def process_live_recording(
+    ctx: Any,
+    session_id: int,
+    recording_path: str,
+    media_base64: str = "",
+    media_ext: str = ".mp4",
+    transcript_hint: str = "",
+) -> Dict[str, Any]:
+    """Tác vụ nền hậu xử lý bản ghi bài giảng: Faster-Whisper GPU -> Cửa sổ trượt 48s + Auto-Chapters -> MMR -> pgvector."""
+    logger.info(
+        "Processing lecture recording with Dynamic Glossary + Faster-Whisper + Fine-Grained Windows",
+        session_id=session_id,
+        recording_path=(recording_path or "")[:120],
+    )
     pool = await get_db_pool()
+    sess = None
+    dynamic_glossary: Optional[str] = None
+
     async with pool.acquire() as conn:
         sess = await conn.fetchrow(
             """
-            SELECT s.id, s.cohort_id, ch.course_id
+            SELECT s.id, s.title AS session_title, s.description_md, s.cohort_id,
+                   ch.course_id, c.title AS course_title
             FROM class_sessions s
             INNER JOIN cohorts ch ON ch.id = s.cohort_id
+            INNER JOIN courses c ON c.id = ch.course_id
             WHERE s.id = $1
             """,
             session_id,
         )
-        if sess and mmr["summaryMd"]:
-            await conn.execute(
-                "UPDATE class_sessions SET ai_summary_md = $1 WHERE id = $2",
-                mmr["summaryMd"],
+        if sess:
+            doc_rows = await conn.fetch(
+                """
+                SELECT content
+                FROM knowledge_chunks
+                WHERE (session_id = $1 OR course_id = $2)
+                  AND source_type IN ('ATTACHMENT_DOC', 'PUBLIC_CATALOG')
+                ORDER BY (CASE WHEN session_id = $1 THEN 0 ELSE 1 END), id ASC
+                LIMIT 12
+                """,
                 session_id,
+                int(sess["course_id"]),
             )
-            # Bước 4: Lưu từng chương video thành 1 chunk `VIDEO_TRANSCRIPT` chống trùng bằng `content_hash`.
-            for idx, ch in enumerate(chapters, start=1):
-                content = f"{ch['title']}: {ch['summary']}"
-                ch_hash = hashlib.sha256(f"{session_id}:vid:{idx}:{content}".encode("utf-8")).hexdigest()
-                vec_lit = format_pgvector_literal(compute_semantic_embedding_1024(content))
+            title_ctx = f"{sess['course_title']} - {sess['session_title']}"
+            seed_docs = [str(r["content"]) for r in doc_rows]
+            if sess.get("description_md"):
+                seed_docs.insert(0, str(sess["description_md"]))
+            dynamic_glossary = extract_dynamic_technical_glossary(
+                seed_docs,
+                title_context=title_ctx,
+            )
+
+    if not sess:
+        return {"status": "SESSION_NOT_FOUND", "session_id": session_id}
+
+    asr_res = await transcribe_media_pipeline(
+        media_path=recording_path,
+        transcript_hint=transcript_hint or None,
+        language="vi",
+        domain_glossary=dynamic_glossary,
+        media_base64=media_base64 or None,
+        media_ext=media_ext,
+    )
+    segments = asr_res.get("segments") or []
+    if not segments:
+        return {
+            "status": "SKIPPED_NO_SPEECH",
+            "session_id": session_id,
+            "asr_engine": asr_res.get("engine", "NONE"),
+        }
+
+    chapters = segment_topics_cosine_shift(segments)
+    mmr = summarize_extractive_mmr(segments, max_sentences=5)
+    fine_windows = build_fine_grained_transcript_windows(segments, window_sec=48.0, overlap_sec=10.0)
+    rich_summary_md = _format_lecture_summary_with_chapters(mmr.get("summaryMd", ""), chapters)
+    measured_dur = int(round(float((asr_res.get("vad") or {}).get("durationSec") or 0.0)))
+
+    # Hợp nhất cả cửa sổ nguyên văn 48s (độ mịn cao) và tóm tắt chương thành tập chunk có mốc giây chuẩn
+    records_to_embed: List[Dict[str, Any]] = []
+    for win in fine_windows:
+        records_to_embed.append(
+            {
+                "startSec": int(round(float(win["startSec"]))),
+                "endSec": int(round(float(win["endSec"]))),
+                "content": f"{sess['session_title']} — {win['content']}",
+            }
+        )
+    for ch in chapters:
+        records_to_embed.append(
+            {
+                "startSec": int(round(float(ch["startSec"]))),
+                "endSec": int(round(float(ch["endSec"]))),
+                "content": f"[Chương bài giảng] {ch['title']}: {ch['summary']}",
+            }
+        )
+
+    vectors_1024 = embed_texts_neural_1024([r["content"] for r in records_to_embed], is_query=False)
+
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            if rich_summary_md:
+                if measured_dur >= 15:
+                    await conn.execute(
+                        """
+                        UPDATE class_sessions
+                        SET ai_summary_md = $1, duration_seconds = $2, updated_at = NOW()
+                        WHERE id = $3
+                        """,
+                        rich_summary_md,
+                        measured_dur,
+                        session_id,
+                    )
+                else:
+                    await conn.execute(
+                        "UPDATE class_sessions SET ai_summary_md = $1, updated_at = NOW() WHERE id = $2",
+                        rich_summary_md,
+                        session_id,
+                    )
+
+            if records_to_embed:
                 await conn.execute(
                     """
-                    INSERT INTO knowledge_chunks (
-                        visibility, course_id, cohort_id, session_id, source_type,
-                        chunk_index, content, content_hash, start_sec, end_sec, embedding
-                    )
-                    VALUES ('ENROLLED_ONLY', $1, $2, $3, 'VIDEO_TRANSCRIPT', $4, $5, $6, $7, $8, $9::vector)
-                    ON CONFLICT (content_hash) DO NOTHING
+                    DELETE FROM knowledge_chunks
+                    WHERE session_id = $1 AND source_type = 'VIDEO_TRANSCRIPT'
                     """,
-                    int(sess["course_id"]),
-                    int(sess["cohort_id"]),
                     session_id,
-                    idx,
-                    content,
-                    ch_hash,
-                    int(round(ch["startSec"])),
-                    int(round(ch["endSec"])),
-                    vec_lit,
                 )
+
+                for idx, (rec, vec_1024) in enumerate(zip(records_to_embed, vectors_1024), start=1):
+                    ch_hash = hashlib.sha256(
+                        f"{session_id}:vid:{idx}:{rec['startSec']}:{rec['content']}".encode("utf-8")
+                    ).hexdigest()
+                    vec_lit = format_pgvector_literal(vec_1024)
+                    await conn.execute(
+                        """
+                        INSERT INTO knowledge_chunks (
+                            visibility, course_id, cohort_id, session_id, source_type,
+                            chunk_index, content, content_hash, start_sec, end_sec, embedding
+                        )
+                        SELECT 'ENROLLED_ONLY', $1, $2, $3, 'VIDEO_TRANSCRIPT', $4, $5, $6::varchar(64), $7, $8, $9::vector
+                        WHERE NOT EXISTS (
+                            SELECT 1 FROM knowledge_chunks WHERE content_hash = $6::varchar(64)
+                        )
+                        """,
+                        int(sess["course_id"]),
+                        int(sess["cohort_id"]),
+                        session_id,
+                        idx,
+                        rec["content"],
+                        ch_hash,
+                        rec["startSec"],
+                        rec["endSec"],
+                        vec_lit,
+                    )
 
     return {
         "status": "PROCESSED",
         "session_id": session_id,
         "asr_engine": asr_res["engine"],
+        "segments_count": len(segments),
+        "fine_windows_indexed": len(fine_windows),
         "chapters_count": len(chapters),
+        "total_chunks_indexed": len(records_to_embed),
     }
 
 
 class WorkerSettings:
-    """Cấu hình tiến trình ARQ Worker: đăng ký danh sách tác vụ, kết nối Redis và giới hạn tối đa 4 job song song."""
+    """Cấu hình tiến trình ARQ Worker: đăng ký danh sách tác vụ, kết nối Redis và giới hạn tối đa 2 job GPU song song."""
 
     functions = [ingest_session_material, process_live_recording]
     redis_settings = RedisSettings.from_dsn(settings.REDIS_URL)
-    max_jobs = 4
+    max_jobs = 2

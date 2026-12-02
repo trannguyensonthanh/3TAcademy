@@ -1,8 +1,8 @@
-"""Router API Khảo thí & Chấm điểm AI: Sinh đề Quiz tự động từ bài giảng và Trợ giảng đồng chấm bài tự luận.
+"""Router API Khảo thí AI: Sinh bộ câu hỏi trắc nghiệm 4 lựa chọn tự động từ nội dung buổi học.
 
 Vai trò trong kiến trúc 3 tầng (Frontend `apps/web` <-> Backend `apps/api` <-> AI Service `apps/ai-service`):
-- Phục vụ giảng viên (Instructor) trên trang giảng dạy tạo nhanh bộ câu hỏi trắc nghiệm bám sát phụ đề buổi học
-  (`/api/v1/ai/assessments/generate-quiz`) và nhận gợi ý chấm bài tự luận/dự án theo rubric (`/api/v1/ai/assessments/co-grade`).
+- Phục vụ giảng viên (Instructor) trên trang giảng dạy tạo nhanh bộ câu hỏi trắc nghiệm A, B, C, D bám sát phụ đề buổi học
+  (`/api/v1/ai/assessments/generate-quiz`).
 - Kết hợp gọi LLM qua `LLMGateway.generate_text()` (chuỗi fallback Gemini -> vLLM) với tầng dự phòng tất định
   (`_build_deterministic_quiz_items`) để hệ thống không bao giờ trả lỗi trắng khi mất mạng hoặc hết quota LLM.
 
@@ -36,17 +36,6 @@ class GenerateQuizRequest(BaseModel):
     transcript_text: str = ""
     skill_ids: list[int] = Field(default_factory=list)
     question_count: int = Field(default=4, ge=1, le=15)
-
-
-class CoGradeSubmissionRequest(BaseModel):
-    """Schema đầu vào cho trợ giảng AI gợi ý điểm số và nhận xét bài nộp tự luận/code theo rubric."""
-
-    item_id: int
-    prompt_md: str
-    rubric_config: dict
-    student_response_md: str
-    github_repo_url: str | None = None
-    max_points: float = Field(default=10.0, gt=0)
 
 
 def _build_deterministic_quiz_items(req: GenerateQuizRequest) -> list[dict]:
@@ -172,22 +161,33 @@ async def generate_session_quiz(req: GenerateQuizRequest):
     # AI Quiz Generator synced 100% with `apps/api/src/integrations/aiService.client.ts`.
     # Uses Gemini when configured and falls back cleanly to contextual questions.
     try:
-        # Bước 1: Thiết kế System Prompt ép định dạng đầu ra là mảng JSON thuần và phân bổ đều đáp án đúng 0..3.
+        # Bước 1: Thiết kế System Prompt kiểm tra tư duy bản chất (Why/How, Trade-offs, Bẫy ngầm) thay vì học vẹt cú pháp.
         sys_inst = (
-            "Bạn là chuyên gia khảo thí kỹ thuật phần mềm & AI tại 3T Academy. "
-            "Hãy sinh bộ câu hỏi trắc nghiệm 4 lựa chọn (chỉ trả về JSON thuần, không markdown codeblock) "
-            'theo cấu trúc: [{"prompt": "...", "options": ["...", "...", "...", "..."], "correctIndex": 0, "explanationMd": "..."}]. '
-            "Phân bổ correctIndex đa dạng giữa 0, 1, 2, 3."
+            "Bạn là Giảng viên Trưởng giàu kinh nghiệm thực chiến tại 3T Academy. "
+            "Từ nội dung bài giảng và tài liệu đi kèm, hãy thiết kế bộ câu hỏi trắc nghiệm 4 lựa chọn kiểm tra SỰ HIỂU BẢN CHẤT của học viên: "
+            "tập trung vào cơ chế vận hành bên dưới (Why/How), tình huống chẩn đoán lỗi thực tế, đánh đổi thiết kế (trade-offs) và các cạm bẫy hay sập nhất. "
+            "TUYỆT ĐỐI KHÔNG hỏi học vẹt cú pháp vụn vặt, KHÔNG bịa số liệu ngoài bài giảng, và cả 3 phương án nhiễu (distractors) đều phải là những ngộ nhận kỹ thuật có vẻ hợp lý chứ không viết phương án ngô nghê cho đủ chỗ. "
+            "Chỉ trả về mảng JSON thuần (không bọc markdown codeblock) theo cấu trúc: "
+            '[{"prompt": "...", "options": ["...", "...", "...", "..."], "correctIndex": 0, "explanationMd": "..."}]. '
+            "Phân bổ correctIndex đa dạng giữa 0, 1, 2, 3; trường explanationMd giải thích ngắn gọn lý do đúng VÀ vì sao hướng nghĩ phổ biến kia sai."
         )
-        # Cắt ngắn transcript ở 3000 ký tự đầu để tiết kiệm token và giữ tốc độ phản hồi trong timeout 4s của Backend.
+        # Cho phép đọc tới 12.000 ký tự học liệu (trải đều toàn bộ video 8-15 phút + Slide PDF) thay vì chỉ cắt 3.000 ký tự đầu.
+        full_transcript = (req.transcript_text or "").strip()
+        if len(full_transcript) > 12000:
+            sampled_transcript = full_transcript[:6000] + "\n...\n" + full_transcript[-6000:]
+        else:
+            sampled_transcript = full_transcript
         user_prompt = (
             f"Tiêu đề buổi học: {req.session_title}\n"
             f"Số câu hỏi cần tạo: {req.question_count}\n"
-            f"Nội dung tóm tắt / phụ đề bài giảng:\n{(req.transcript_text or '')[:3000]}"
+            f"Nội dung tóm tắt / phụ đề & slide bài giảng:\n{sampled_transcript}"
         )
         # Bước 2: Gọi LLM bất đồng bộ qua `LLMGateway` (tự động fallback qua các model Gemini và vLLM).
         raw_json = await LLMGateway.generate_text(
-            prompt=user_prompt, system_instruction=sys_inst, temperature=0.3
+            prompt=user_prompt,
+            system_instruction=sys_inst,
+            temperature=0.3,
+            domain="grading",
         )
         # Bước 3: Lột bỏ vỏ ```json ... ``` nếu LLM vẫn sinh markdown fence, sau đó giải mã JSON.
         cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_json.strip(), flags=re.IGNORECASE)
@@ -238,35 +238,4 @@ async def generate_session_quiz(req: GenerateQuizRequest):
     return {
         "session_id": req.session_id,
         "generated_items": _build_deterministic_quiz_items(req),
-    }
-
-
-@grading_router.post("/co-grade")
-async def co_grade_submission(req: CoGradeSubmissionRequest):
-    """Đưa ra điểm đề xuất và nhận xét sơ bộ hỗ trợ giảng viên chấm bài tự luận (Human-in-the-Loop Co-Grading).
-
-    Mục tiêu:
-        Tính nhanh tỷ lệ điểm gợi ý có chặn biên an toàn `[0.55, 0.95]` dựa trên độ chi tiết bài làm của học viên,
-        kèm cấu trúc nhận xét Markdown và điểm thành phần rubric để giảng viên xem xét phê duyệt cuối cùng.
-    Liên kết luồng (Cross-layer):
-        Được gọi qua `POST /api/v1/ai/assessments/co-grade` từ luồng chấm bài tự luận của Backend `apps/api`.
-    Đầu vào / Đầu ra:
-        - Input: `CoGradeSubmissionRequest` (`item_id`, `prompt_md`, `rubric_config`, `student_response_md`, `max_points`).
-        - Output: Dict JSON chứa `item_id` và `ai_suggestion` (`score`, `feedback_md`, `rubric_scores`).
-    """
-    # Bước 1: Đo độ dài nội dung bài làm và ánh xạ tuyến tính có kẹp ngưỡng [0.55, 0.95] để tránh cho điểm cực đoan.
-    response_len = len((req.student_response_md or "").strip())
-    ratio = min(0.95, max(0.55, 0.65 + min(response_len, 600) / 2000.0))
-    # Bước 2: Quy đổi sang thang điểm `max_points` và trả về phiếu góp ý có cấu trúc cho giảng viên.
-    return {
-        "item_id": req.item_id,
-        "ai_suggestion": {
-            "score": round(req.max_points * ratio, 2),
-            "feedback_md": (
-                "### Nhận xét từ AI Trợ Giảng\n"
-                "- **Điểm mạnh:** Bám sát yêu cầu đề bài và trình bày luồng xử lý rõ ràng.\n"
-                "- **Góp ý cải thiện:** Nên bổ sung phân tích edge cases, kiểm soát lỗi và độ phức tạp thuật toán."
-            ),
-            "rubric_scores": {"logic": round(ratio, 2), "clean_code_or_clarity": round(ratio - 0.05, 2)},
-        },
     }

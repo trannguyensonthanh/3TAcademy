@@ -41,7 +41,7 @@ export const FloatingAdvisorChatWidget: React.FC = () => {
       id: 'float-welcome',
       sender: 'AI',
       text: 'Chào bạn nha! Mình là Trợ lý Tư vấn Lộ trình của **3T Academy**.\n\nBạn đang quan tâm đến **Trí tuệ nhân tạo & AI**, **Lập trình Backend**, **Kỹ thuật Dữ liệu** hay **Python & SQL Nền tảng** để mình gợi ý lớp phù hợp nhất cho bạn nhé?',
-      recommendedCohortCodes: ['AI-ENG-2026-K01', 'PY-SQL-2026-K01'],
+      recommendedCohortCodes: [],
       timestamp: 'Trực tuyến',
     },
   ]);
@@ -52,11 +52,12 @@ export const FloatingAdvisorChatWidget: React.FC = () => {
     }
   }, [messages, isOpen, isSending]);
 
-  // Hide widget on full-screen advisor view, live video room, or exam room to avoid overlapping controls
+  // Hide widget on full-screen advisor view, live video room, mock interview, or exam room to avoid overlapping controls
   if (
     currentPath === '/advisor' ||
     currentPath.startsWith('/live/') ||
     currentPath.includes('/sessions/') ||
+    currentPath.startsWith('/app/mock-interview') ||
     currentPath.startsWith('/app/assessments/') ||
     currentPath.startsWith('/app/exams/') ||
     currentPath.startsWith('/app/quizzes/')
@@ -67,6 +68,14 @@ export const FloatingAdvisorChatWidget: React.FC = () => {
   const handleAskAdvisor = async (questionText: string) => {
     const clean = questionText.trim();
     if (!clean || isSending) return;
+
+    const recentHistory = messages
+      .filter((m) => !m.id.startsWith('float-welcome') && !m.id.startsWith('reset-') && !m.id.startsWith('ai-err-'))
+      .slice(-4)
+      .map((m) => ({
+        role: (m.sender === 'USER' ? 'user' : 'assistant') as 'user' | 'assistant',
+        content: m.text,
+      }));
 
     const userTurn: FloatingChatTurn = {
       id: `u-${Date.now()}`,
@@ -79,7 +88,7 @@ export const FloatingAdvisorChatWidget: React.FC = () => {
     setIsSending(true);
 
     try {
-      const res = await catalogApi.askCareerAdvisor(clean, 'Học viên 3T Academy');
+      const res = await catalogApi.askCareerAdvisor(clean, undefined, recentHistory);
       const matchedCohort = cohorts.find(
         (c) =>
           c.id === res.recommendedCohortId ||
@@ -142,7 +151,7 @@ export const FloatingAdvisorChatWidget: React.FC = () => {
                   <span className="w-2 h-2 rounded-full bg-[#6EE7B7] animate-pulse shrink-0" />
                 </div>
                 <p className="text-[11px] text-emerald-100 truncate">
-                  Tư vấn chọn lớp phù hợp · RAG chống ảo giác
+                  Hỗ trợ chọn lộ trình &amp; lịch học phù hợp
                 </p>
               </div>
             </div>
@@ -168,7 +177,7 @@ export const FloatingAdvisorChatWidget: React.FC = () => {
                       id: `reset-${Date.now()}`,
                       sender: 'AI',
                       text: 'Mình đã làm mới cuộc trò chuyện. Bạn cần tư vấn khóa học hay lộ trình công việc nào cứ nhắn mình nha!',
-                      recommendedCohortCodes: ['AI-ENG-2026-K01'],
+                      recommendedCohortCodes: [],
                       timestamp: 'Vừa xong',
                     },
                   ])
@@ -236,7 +245,7 @@ export const FloatingAdvisorChatWidget: React.FC = () => {
                                   {ch.code}
                                 </span>
                                 <span className="text-[11px] font-mono font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                                  {formatVnd(ch.tuitionVnd)}
+                                  {ch.tuitionVnd == null ? 'Chưa có học phí' : ch.tuitionVnd === 0 ? 'Miễn phí' : formatVnd(ch.tuitionVnd)}
                                 </span>
                               </div>
                               <div className="text-xs font-bold text-[#0F172A] dark:text-[#ECFDF5] line-clamp-1">
@@ -254,7 +263,7 @@ export const FloatingAdvisorChatWidget: React.FC = () => {
                                     if (isEnrolled) {
                                       navigate(`/app/cohorts/${ch.id}`);
                                     } else if (course?.slug) {
-                                      navigate(`/courses/${course.slug}`);
+                                      navigate('/courses/' + course.slug + '?cohort=' + encodeURIComponent(ch.code));
                                     } else if (role === 'GUEST') {
                                       navigate('/login');
                                     } else {

@@ -9,8 +9,8 @@
  *     2. Quản trị & xuất bản khóa học (`POST /admin/courses`): tự động sinh vector Semantic Embedding 1024-dim
  *        (`computeSemanticEmbedding1024`) và đồng bộ ánh xạ `skills` / `course_skills`.
  *     3. Mở mới / cập nhật đợt học (`POST /admin/cohorts`): kiểm tra xung đột lịch giảng viên cứng
- *        (`SCHEDULE_CONFLICT_DETECTED`, HTTP 409 — đồng bộ ràng buộc cứng với bộ giải tối ưu xếp lịch
- *        OR-Tools **CP-SAT** tại `apps/ai-service/src/api/routes/scheduler_routes.py`), tự động trải ngày giờ
+ *        (`SCHEDULE_CONFLICT_DETECTED`, HTTP 409 — đồng bộ ràng buộc chống trùng lịch `EXCLUDE USING gist`
+ *        trên bảng `class_sessions`), tự động trải ngày giờ
  *        6 buổi học theo múi giờ Việt Nam (UTC+7) và sinh sẵn bộ đề `DRAFT` cho từng buổi + Kỳ thi cuối khóa.
  *     4. Quản trị tài khoản (`PUT /admin/users`, `POST /admin/accounts` băm Argon2 + tạo hồ sơ giảng viên/học viên),
  *        ghi danh thủ công (`POST /admin/enrollments/manual` cấp +4 lượt phỏng vấn AI),
@@ -31,10 +31,11 @@
  *     `categories`, `skills`, `courses`, `course_skills`, `cohorts`, `class_sessions`, `session_progress`,
  *     `orders`, `payment_transactions`, `enrollments`, `course_reviews`, `certificates`, `chat_sessions`,
  *     `chat_messages`, `notifications`, `assessments`, `assessment_attempts`.
- *   - Liên kết AI Service: Đồng bộ cấu trúc slot lịch học với bộ tối ưu xếp lịch CP-SAT tại
- *     `apps/ai-service/src/api/routes/scheduler_routes.py` (`POST /api/v1/ai/scheduler/optimize-cohort-schedule`).
+ *   - Ràng buộc dữ liệu: Ràng buộc chống chồng lấn lịch giảng dạy được kiểm tra ở cả tầng API và PostgreSQL (`EXCLUDE USING gist`).
  * ============================================================================
  */
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { Router } from 'express';
 import { eq, and, sql, desc } from 'drizzle-orm';
 import { z } from 'zod';
@@ -53,6 +54,8 @@ import {
   cohorts,
   classSessions,
   sessionProgress,
+  sessionSubtitles,
+  knowledgeChunks,
   orders,
   paymentTransactions,
   enrollments,
@@ -70,10 +73,12 @@ import { computeSemanticEmbedding1024 } from '../../db/seedHelpers.js';
 import { env } from '../../config/env.js';
 import {
   resolveCohort,
+  resolveSession,
   formatScheduleLabels,
   buildInstructorStaffMap,
 } from '../../db/helpers.js';
 import { buildCertificateRecords } from '../catalog/catalog.routes.js';
+import { broadcastLiveRoomEvent } from '../learning/liveRoom.helpers.js';
 import { computeWeightedCohortScorePct } from '../assessment/skillMasteryModel.js';
 
 export const adminRouter = Router();
@@ -432,6 +437,31 @@ adminRouter.get('/admin/overview', async (_req, res, next) => {
           createdAt: r.createdAt.toLocaleDateString('vi-VN'),
         })),
       },
+      cohortSessions: [...allSessions]
+        .sort((a, b) => a.cohortId - b.cohortId || a.sessionOrder - b.sessionOrder)
+        .map((s) => {
+          const ch = cohortMap.get(s.cohortId);
+          const hasVid = Boolean((s.videoR2Key || '').trim());
+          const normalizedSt: 'SCHEDULED' | 'LIVE' | 'REPLAY_READY' =
+            s.status === 'REPLAY_READY' && hasVid
+              ? 'REPLAY_READY'
+              : s.status === 'LIVE'
+              ? 'LIVE'
+              : 'SCHEDULED';
+          return {
+            id: String(s.id),
+            cohortId: String(s.cohortId),
+            cohortCode: ch?.code || '',
+            cohortName: ch?.name || '',
+            sessionOrder: s.sessionOrder,
+            title: s.title,
+            scheduledStart: s.scheduledStart ? s.scheduledStart.toISOString() : '',
+            status: normalizedSt,
+            videoR2Key: s.videoR2Key || '',
+            hasDraftVideo: normalizedSt === 'SCHEDULED' && hasVid,
+            isLockedReplay: normalizedSt === 'REPLAY_READY' && hasVid,
+          };
+        }),
       cohorts: formattedCohorts,
       enrollments: formattedEnrollments,
       chatMessages: allChatMsgs.map((m) => {
@@ -1723,3 +1753,135 @@ adminRouter.put(
     }
   }
 );
+
+
+/**
+ * Route `POST /api/v1/admin/sessions/:sessionId/reset-recording` — Quyền riêng của Quản trị viên (`ADMIN`):
+ * Thu hồi / Đặt lại bản ghi của một buổi học về trạng thái `SCHEDULED` trong 1 giao dịch nguyên tử:
+ *   1. Đặt `class_sessions` về `SCHEDULED`, xóa `video_r2_key`, `video_provider`, `duration_seconds`.
+ *   2. Xóa `session_subtitles` của buổi học.
+ *   3. Xóa `knowledge_chunks` có `source_type = 'VIDEO_TRANSCRIPT'` (giữ nguyên Slide PDF `ATTACHMENT_DOC` & Quiz).
+ *   4. Nếu buổi học từ dữ liệu mẫu chưa có `ATTACHMENT_DOC` chunk, tự khôi phục từ buổi tương ứng cùng khóa học để Trợ giảng AI luôn giữ tri thức Slide.
+ *   5. Xóa `session_progress` của buổi học và tệp video tải lên cục bộ (nếu nằm trong `/videos/uploads/`).
+ */
+adminRouter.post('/admin/sessions/:sessionId/reset-recording', async (req, res, next) => {
+  try {
+    const session = await resolveSession(req.params.sessionId);
+    if (!session) {
+      res.status(404).json({
+        success: false,
+        status: 404,
+        code: 'SESSION_NOT_FOUND',
+        message: 'Không tìm thấy buổi học cần đặt lại bản ghi.',
+      });
+      return;
+    }
+
+    const purgeAllSessionRag = Boolean(req.body?.purgeAllSessionRag);
+    const oldVideoKey = (session.videoR2Key || '').trim();
+    const [cohortRow] = await db
+      .select()
+      .from(cohorts)
+      .where(eq(cohorts.id, session.cohortId))
+      .limit(1);
+
+    await db.transaction(async (tx) => {
+      await tx
+        .update(classSessions)
+        .set({
+          status: 'SCHEDULED',
+          videoR2Key: null,
+          videoProvider: null,
+          durationSeconds: null,
+          aiSummaryMd: purgeAllSessionRag ? null : session.aiSummaryMd,
+          lastUpdatedBy: req.user!.id,
+          updatedAt: new Date(),
+        })
+        .where(eq(classSessions.id, session.id));
+
+      await tx.delete(sessionSubtitles).where(eq(sessionSubtitles.sessionId, session.id));
+      if (purgeAllSessionRag) {
+        await tx
+          .delete(knowledgeChunks)
+          .where(eq(knowledgeChunks.sessionId, session.id));
+      } else {
+        await tx
+          .delete(knowledgeChunks)
+          .where(
+            and(
+              eq(knowledgeChunks.sessionId, session.id),
+              eq(knowledgeChunks.sourceType, 'VIDEO_TRANSCRIPT')
+            )
+          );
+      }
+      await tx.delete(sessionProgress).where(eq(sessionProgress.sessionId, session.id));
+
+      // Nếu không xóa trắng toàn bộ RAG và buổi học chưa có chunk Slide ATTACHMENT_DOC, sao chép từ buổi cùng thứ tự trong khóa học (đúng lược đồ ai_rag.ts)
+      if (!purgeAllSessionRag && cohortRow) {
+        const existingDocChunks = await tx
+          .select({ id: knowledgeChunks.id })
+          .from(knowledgeChunks)
+          .where(
+            and(
+              eq(knowledgeChunks.sessionId, session.id),
+              eq(knowledgeChunks.sourceType, 'ATTACHMENT_DOC')
+            )
+          )
+          .limit(1);
+
+        if (existingDocChunks.length === 0) {
+          await tx.execute(sql`
+            INSERT INTO knowledge_chunks (
+              visibility, course_id, cohort_id, session_id, source_type,
+              chunk_index, content, content_hash, start_sec, end_sec, page_number, embedding
+            )
+            SELECT
+              kc.visibility,
+              kc.course_id,
+              ${session.cohortId},
+              ${session.id},
+              kc.source_type,
+              kc.chunk_index,
+              kc.content,
+              md5(${String(session.id)} || ':' || kc.content_hash) || md5(kc.content_hash),
+              kc.start_sec,
+              kc.end_sec,
+              kc.page_number,
+              kc.embedding
+            FROM knowledge_chunks kc
+            INNER JOIN class_sessions cs ON cs.id = kc.session_id
+            WHERE kc.course_id = ${cohortRow.courseId}
+              AND cs.session_order = ${session.sessionOrder}
+              AND kc.source_type = 'ATTACHMENT_DOC'
+            LIMIT 1
+          `);
+        }
+      }
+    });
+
+    if (oldVideoKey.startsWith('/videos/uploads/')) {
+      const baseName = path.basename(oldVideoKey);
+      if (baseName && !baseName.includes('..')) {
+        await fs
+          .unlink(path.resolve(process.cwd(), '../web/public/videos/uploads', baseName))
+          .catch(() => undefined);
+      }
+    }
+
+    broadcastLiveRoomEvent(session.id, 'session_status', {
+      sessionId: String(session.id),
+      status: 'SCHEDULED',
+      videoUrl: '',
+      playbackType: 'NONE',
+    });
+
+    res.json({
+      sessionId: String(session.id),
+      status: 'SCHEDULED',
+      resetSuccess: true,
+      message: `Đã thu hồi bản ghi và đặt lại Buổi ${session.sessionOrder} (${session.title}) về trạng thái chưa diễn ra.`,
+    });
+  } catch (err) {
+    next(err);
+  }
+});

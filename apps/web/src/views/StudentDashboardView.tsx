@@ -3,7 +3,6 @@ import {
   LayoutDashboard,
   BookOpen,
   Compass,
-  MessageSquareText,
   Award,
   Settings,
   Play,
@@ -11,7 +10,6 @@ import {
   Clock,
   CheckCircle2,
   AlertTriangle,
-  Briefcase,
   FileText,
   Mic,
   Search,
@@ -24,6 +22,8 @@ import {
   Sun,
   Moon,
   BellRing,
+  Camera,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAcademy, StudentSidebarTab } from '../context/AcademyContext';
 import {
@@ -39,6 +39,7 @@ import {
   CompetencyVerifiedShield,
 } from '../components/BotanicalStickers';
 import { StudentProfileCvWorkspace } from '../components/StudentProfileCvWorkspace';
+import { FaceEnrollmentModal } from '../components/FaceEnrollmentModal';
 import { StudentVoiceInterviewWorkspace } from '../components/StudentVoiceInterviewWorkspace';
 import { GraduationCertificateDiploma } from '../components/GraduationCertificateDiploma';
 import {
@@ -75,7 +76,6 @@ export const StudentDashboardView: React.FC = () => {
     receipts,
     certificates,
     navigate,
-    setActivePlayerSessionId,
     theme,
     toggleTheme,
     setCommandPaletteOpen,
@@ -86,6 +86,11 @@ export const StudentDashboardView: React.FC = () => {
 
   const [showNotifPopover, setShowNotifPopover] = useState(false);
   const [expandedCertCode, setExpandedCertCode] = useState<string | null>(null);
+  const [settingsFaceModalOpen, setSettingsFaceModalOpen] = useState(false);
+  const [localFaceOverride, setLocalFaceOverride] = useState<{
+    hasReferenceFace: boolean;
+    faceReferenceUrl: string;
+  } | null>(null);
 
   // Account Settings & Password Change states (tab SETTINGS)
   const [currentPassword, setCurrentPassword] = useState('');
@@ -252,18 +257,18 @@ export const StudentDashboardView: React.FC = () => {
     badge?: string;
   }[] = [
     { id: 'TODAY', label: 'Hôm nay học gì', path: '/app', icon: LayoutDashboard },
-    { id: 'MY_COHORTS', label: 'Lớp đang theo học', path: '/app', icon: BookOpen },
+    { id: 'MY_COHORTS', label: 'Lớp đang theo học', path: '/app/cohorts', icon: BookOpen },
     { id: 'PROFILE_CV', label: 'Hồ sơ của tôi', path: '/app/profile-cv', icon: FileText },
     {
       id: 'MOCK_INTERVIEW',
       label: 'Luyện phỏng vấn',
       path: '/app/mock-interview',
       icon: Mic,
-      badge: `${interviewCredits} Credits`,
+      badge: `${interviewCredits} lượt`,
     },
     { id: 'SKILL_MAP', label: 'Kỹ năng & Tiến độ', path: '/app/progress', icon: Compass },
-    { id: 'CERTIFICATES_ORDERS', label: 'Chứng chỉ & Học phí', path: '/app', icon: Award },
-    { id: 'SETTINGS', label: 'Tài khoản', path: '/app', icon: Settings },
+    { id: 'CERTIFICATES_ORDERS', label: 'Chứng chỉ & Học phí', path: '/app/certificates', icon: Award },
+    { id: 'SETTINGS', label: 'Tài khoản', path: '/app/settings', icon: Settings },
   ];
 
   const liveSession =
@@ -477,7 +482,12 @@ export const StudentDashboardView: React.FC = () => {
                         onClick={() => {
                           if (!n.isRead) void markNotificationRead(n.id);
                           setShowNotifPopover(false);
-                          if (n.cohortId) navigate(`/app/cohorts/${n.cohortId}`);
+                          const customActionUrl = (n as { actionUrl?: string }).actionUrl;
+                          if (customActionUrl) {
+                            navigate(customActionUrl);
+                          } else if (n.cohortId) {
+                            navigate(`/app/cohorts/${n.cohortId}`);
+                          }
                         }}
                         className={`w-full text-left p-2.5 rounded-lg border transition-colors cursor-pointer space-y-1 ${
                           n.isRead
@@ -941,18 +951,27 @@ export const StudentDashboardView: React.FC = () => {
                     </div>
 
                     <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-                      Tuyệt vời lắm {studentShortName} ơi! Bạn đã duy trì việc học đều đặn suốt {dashboardSummary.streakDays} ngày qua. Cùng làm xong bài tập ngắn Buổi {resumeSession.sessionOrder} hôm nay để nối dài chuỗi ngày học lên {dashboardSummary.streakDays + 1} ngày nhé!
+                      {dashboardSummary.streakDays > 0
+                        ? `Tuyệt vời lắm ${studentShortName} ơi! Bạn đã duy trì việc học đều đặn suốt ${dashboardSummary.streakDays} ngày qua. Cùng làm xong bài tập ngắn Buổi ${resumeSession.sessionOrder} hôm nay để nối dài chuỗi ngày học lên ${dashboardSummary.streakDays + 1} ngày nhé!`
+                        : `Chào ${studentShortName}! Hãy hoàn thành bài kiểm tra ngắn Buổi ${resumeSession.sessionOrder} hôm nay để khởi động chuỗi ngày học đều đặn đầu tiên của bạn nhé!`}
                     </p>
 
                     <div className="grid grid-cols-7 gap-1.5 pt-2 border-t border-[#E2ECE7] dark:border-[#1E2D24] text-center font-mono text-[11px]">
-                      {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((day) => (
-                        <div
-                          key={day}
-                          className="py-1.5 rounded bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 font-bold"
-                        >
-                          {day}
-                        </div>
-                      ))}
+                      {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((day, idx) => {
+                        const isActiveDay = idx < Math.min(7, dashboardSummary.streakDays);
+                        return (
+                          <div
+                            key={day}
+                            className={
+                              isActiveDay
+                                ? 'py-1.5 rounded bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 font-bold'
+                                : 'py-1.5 rounded bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-[#94A3B8] font-medium'
+                            }
+                          >
+                            {day}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 </section>
@@ -1648,62 +1667,6 @@ export const StudentDashboardView: React.FC = () => {
             );
           })()}
 
-          {/* SIDEBAR SUB-VIEW: AI_CHAT_HISTORY */}
-          {studentSidebarTab === 'AI_CHAT_HISTORY' && (
-            <div className="rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h1 className="text-xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                    Lịch Sử Hỏi Bài Cùng Trợ Giảng AI
-                  </h1>
-                  <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                    Bấm vào nút mốc phút giây để nhảy thẳng tới đúng đoạn video và trang tài liệu thầy đã giảng nhé.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => navigate('/advisor')}
-                  className="px-3.5 py-2 rounded-lg bg-[#10B981] text-white text-xs font-semibold cursor-pointer"
-                >
-                  Tư vấn lộ trình học
-                </button>
-              </div>
-              <div className="space-y-3 text-xs">
-                {sessions
-                  .flatMap((s) =>
-                    s.aiCitations.map((c) => ({
-                      sessionId: s.id,
-                      sessionTitle: s.title,
-                      ...c,
-                    }))
-                  )
-                  .map((item, idx) => (
-                    <div
-                      key={`${item.sessionId}-${idx}`}
-                      className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                    >
-                      <div className="space-y-1">
-                        <div className="font-mono font-bold text-[#059669] dark:text-[#34D399]">
-                          Phút [{item.timestampLabel}] · {item.sessionTitle}
-                        </div>
-                        <div className="text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                          {item.topic}
-                        </div>
-                        <p className="text-[#475569] dark:text-[#94A3B8]">{item.snippet}</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setActivePlayerSessionId(item.sessionId)}
-                        className="px-3.5 py-2 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] font-semibold shrink-0 cursor-pointer"
-                      >
-                        Xem đoạn {item.timestampLabel}
-                      </button>
-                    </div>
-                  ))}
-              </div>
-            </div>
-          )}
-
           {/* SIDEBAR SUB-VIEW: CERTIFICATES_ORDERS */}
           {studentSidebarTab === 'CERTIFICATES_ORDERS' && (
             <div className="space-y-6">
@@ -1902,6 +1865,76 @@ export const StudentDashboardView: React.FC = () => {
                   <span>Chỉnh sửa thông tin cá nhân &amp; CV tại Hồ sơ của tôi →</span>
                 </button>
               </div>
+
+              {/* Khối Định danh Khuôn mặt Dự thi ngay đầu trang Cài đặt */}
+              {(() => {
+                const effectiveHasFace =
+                  localFaceOverride?.hasReferenceFace ??
+                  Boolean(profileAndSkills.userProfile?.hasReferenceFace);
+                const effectiveFaceUrl =
+                  localFaceOverride?.faceReferenceUrl ||
+                  profileAndSkills.userProfile?.faceReferenceUrl ||
+                  '';
+                return (
+                  <div className="rounded-2xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-3.5">
+                      {effectiveHasFace && effectiveFaceUrl ? (
+                        <img
+                          src={effectiveFaceUrl}
+                          alt="Ảnh khuôn mặt mẫu"
+                          className="w-12 h-12 rounded-xl object-cover ring-2 ring-[#10B981] shrink-0"
+                        />
+                      ) : (
+                        <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+                          <ShieldCheck className="w-5 h-5" />
+                        </div>
+                      )}
+                      <div className="space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                            Định danh Khuôn mặt Dự thi Tốt nghiệp
+                          </h2>
+                          {effectiveHasFace ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 text-[11px] font-bold">
+                              <CheckCircle2 className="w-3 h-3 text-[#10B981]" />
+                              <span>Đã đăng ký</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-bold">
+                              <span>Chưa cập nhật</span>
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                          Bắt buộc xác thực khuôn mặt chính chủ trước khi bước vào Phòng thi cuối khóa.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSettingsFaceModalOpen(true)}
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer shrink-0 transition-colors"
+                    >
+                      <Camera className="w-3.5 h-3.5" />
+                      <span>
+                        {effectiveHasFace ? 'Cập nhật lại khuôn mặt' : 'Đăng ký khuôn mặt mẫu'}
+                      </span>
+                    </button>
+                    <FaceEnrollmentModal
+                      open={settingsFaceModalOpen}
+                      onClose={() => setSettingsFaceModalOpen(false)}
+                      currentFaceUrl={effectiveFaceUrl}
+                      hasReferenceFace={effectiveHasFace}
+                      onEnrolled={(res) => {
+                        setLocalFaceOverride({
+                          hasReferenceFace: true,
+                          faceReferenceUrl: res.faceReferenceUrl,
+                        });
+                      }}
+                    />
+                  </div>
+                );
+              })()}
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 {/* CỘT TRÁI: ĐỔI MẬT KHẨU ĐĂNG NHẬP */}

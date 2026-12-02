@@ -1095,6 +1095,15 @@ const advisorAskSchema = z
     goal: z.string().optional(),
     background: z.string().optional(),
     chatSessionId: z.string().optional(),
+    chatHistory: z
+      .array(
+        z.object({
+          role: z.string(),
+          content: z.string(),
+        })
+      )
+      .max(8)
+      .optional(),
   })
   .refine(
     (data) =>
@@ -1105,55 +1114,96 @@ const advisorAskSchema = z
     { message: 'Câu hỏi hoặc mục tiêu nghề nghiệp quá ngắn' }
   );
 
-catalogRouter.post('/advisor/ask', validate(advisorAskSchema), async (req, res, next) => {
-  try {
-    const rawQuestion = req.body.question || req.body.goal || '';
-    const background = req.body.background ? ` (Nền tảng: ${req.body.background})` : '';
-    const fullQuestion = `${rawQuestion}${background}`.trim();
-
-    // Bước 1: Ưu tiên gọi Python AI Microservice (`POST /api/v1/ai/advisor/ask` — 5-node LangGraph CRAG + Cross-Encoder Reranker)
+catalogRouter.post(
+  '/advisor/ask',
+  optionalAuth,
+  validate(advisorAskSchema),
+  async (req, res, next) => {
     try {
-      const aiRes = await aiServiceClient.askAdvisor(fullQuestion, req.correlationId);
-      if (aiRes && typeof aiRes.answerMd === 'string' && aiRes.answerMd.trim().length > 0) {
-        // Giữ đồng bộ metadata gợi ý khóa học/đợt học thực tế từ PostgreSQL cho UI thẻ tư vấn
-        const [publishedCourses, activeCohorts] = await Promise.all([
-          db.select().from(courses).where(eq(courses.status, 'PUBLISHED')),
-          db.select().from(cohorts),
+      const rawQuestion = (req.body.question || req.body.goal || '').trim();
+      const background =
+        req.body.background && req.body.background !== 'Học viên 3T Academy'
+          ? ` (Nền tảng: ${req.body.background})`
+          : '';
+      const fullQuestion = `${rawQuestion}${background}`.trim();
+      const chatHistory = Array.isArray(req.body.chatHistory)
+        ? req.body.chatHistory.slice(-4)
+        : [];
+
+      let enrolledCourseIds: number[] = [];
+      let enrolledCourseTitles: string[] = [];
+      let careerGoal = '';
+      if (req.user?.id) {
+        const [myEnrs, [myProf]] = await Promise.all([
+          db
+            .select({
+              courseId: cohorts.courseId,
+              courseTitle: courses.title,
+              status: enrollments.status,
+            })
+            .from(enrollments)
+            .innerJoin(cohorts, eq(enrollments.cohortId, cohorts.id))
+            .innerJoin(courses, eq(cohorts.courseId, courses.id))
+            .where(eq(enrollments.accountId, req.user.id)),
+          db
+            .select({ careerGoal: userProfiles.careerGoal })
+            .from(userProfiles)
+            .where(eq(userProfiles.accountId, req.user.id))
+            .limit(1),
         ]);
-        const qNorm = fullQuestion.toLowerCase();
-        const recommendedCourse =
-          publishedCourses.find((c) => qNorm.includes('python') && c.slug.includes('python')) ||
-          publishedCourses.find((c) => (qNorm.includes('data') || qNorm.includes('spark') || qNorm.includes('kafka')) && c.slug.includes('data')) ||
-          publishedCourses.find((c) => (qNorm.includes('backend') || qNorm.includes('node') || qNorm.includes('typescript')) && c.slug.includes('backend')) ||
-          publishedCourses.find((c) => c.slug.includes('ai')) ||
-          publishedCourses[0];
-        const recommendedCohort = recommendedCourse
-          ? activeCohorts.find((ch) => ch.courseId === recommendedCourse.id && ch.status === 'OPENING') ||
-            activeCohorts.find((ch) => ch.courseId === recommendedCourse.id)
-          : activeCohorts[0];
-
-        res.json({
-          replyText: aiRes.answerMd,
-          answerMd: aiRes.answerMd,
-          recommendedCourseSlug: recommendedCourse?.slug || '',
-          recommendedCohortId: recommendedCohort ? String(recommendedCohort.id) : '',
-          recommendedCohortCodes: recommendedCohort ? [recommendedCohort.code] : [],
-          citations: aiRes.citations ?? [],
-          rerankBackend: aiRes.rerankBackend,
-          maxRelevanceScore: aiRes.maxRelevanceScore,
-          agentTrace: aiRes.agentTrace,
-          provider: 'AI_SERVICE_CRAG',
-        });
-        return;
+        const validEnrs = myEnrs.filter(
+          (e) => e.status === 'ACTIVE' || e.status === 'COMPLETED'
+        );
+        enrolledCourseIds = Array.from(new Set(validEnrs.map((e) => e.courseId)));
+        enrolledCourseTitles = Array.from(new Set(validEnrs.map((e) => e.courseTitle)));
+        careerGoal = myProf?.careerGoal || '';
       }
-    } catch {
-      // AI Service tạm ngắt hoặc timeout -> tự động hạ cấp mượt sang RAG nội bộ Node.js
-    }
 
-    // Bước 2 (Fallback): Chạy Hybrid RAG + Gemini Cascade / Deterministic nội bộ tại `ragAi.service.ts`
-    const result = await askCareerAdvisorRag(fullQuestion);
-    res.json(result);
-  } catch (err) {
-    next(err);
+      // Bước 1: Ưu tiên gọi Python AI Microservice (`POST /api/v1/ai/advisor/ask` — 5-node LangGraph CRAG + Prompt Injection Shield)
+      try {
+        const aiRes = await aiServiceClient.askAdvisor(
+          {
+            question: fullQuestion,
+            accountId: req.user?.id,
+            enrolledCourseIds,
+            learnerProfile:
+              enrolledCourseTitles.length > 0 || careerGoal
+                ? { enrolledCourseTitles, careerGoal }
+                : undefined,
+            chatHistory,
+          },
+          req.correlationId
+        );
+        if (aiRes && typeof aiRes.answerMd === 'string' && aiRes.answerMd.trim().length > 0) {
+          res.json({
+            replyText: aiRes.answerMd,
+            answerMd: aiRes.answerMd,
+            recommendedCourseSlug: aiRes.recommendedCourseSlug ?? '',
+            recommendedCohortId: aiRes.recommendedCohortId ?? '',
+            recommendedCohortCodes: aiRes.recommendedCohortCodes ?? [],
+            citations: aiRes.citations ?? [],
+            epistemicMode: aiRes.epistemicMode,
+            rerankBackend: aiRes.rerankBackend,
+            maxRelevanceScore: aiRes.maxRelevanceScore,
+            agentTrace: aiRes.agentTrace,
+            provider: 'AI_SERVICE_CRAG',
+          });
+          return;
+        }
+      } catch {
+        // AI Service tạm ngắt hoặc timeout -> tự động hạ cấp mượt sang RAG nội bộ Node.js
+      }
+
+      // Bước 2 (Fallback): Chạy Hybrid RAG + Prompt Injection Shield nội bộ tại `ragAi.service.ts`
+      const result = await askCareerAdvisorRag(fullQuestion, {
+        enrolledCourseIds,
+        enrolledCourseTitles,
+        careerGoal,
+        chatHistory,
+      });
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
   }
-});
+);

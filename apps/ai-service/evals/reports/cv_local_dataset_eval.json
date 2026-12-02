@@ -1,0 +1,1396 @@
+{
+  "datasetMode": "dataset",
+  "selectedVariant": "all",
+  "environment": {
+    "timestampUtc": "2026-11-27T09:43:30.298674+00:00",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "pythonVersion": "3.12.6",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "opencvVersion": "5.1.0",
+    "hardware": {
+      "configuredDevice": "auto",
+      "activeDevice": "cuda",
+      "onnxProviders": [
+        "CUDAExecutionProvider",
+        "CPUExecutionProvider"
+      ]
+    },
+    "activeDetectorPipeline": "MEDIAPIPE_SOLVEPNP_PLUS_YOLO_ONNX",
+    "modelChecksums": {
+      "yunet_onnx_sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+      "face_landmarker_task_sha256": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
+      "yolo_onnx_model": "yolo11m.onnx",
+      "yolo_onnx_sha256": "2eee1cf6bc4aae5850a45d50a0194bfaff7836b8568e6e6872ddd74809299864",
+      "yolov8n_sha256": "dd48a79dd7fec8ca25fde4eca742ff7bca23b27e2e903eb23bc1d9f83a459bd2",
+      "yolo11s_sha256": "2c229bd3035f2993ab83db1504fb5559dcf8c7e55a42cd94d6619310d6ddad00",
+      "yolo11m_sha256": "2eee1cf6bc4aae5850a45d50a0194bfaff7836b8568e6e6872ddd74809299864"
+    }
+  },
+  "variants": {
+    "v0": {
+      "variant": "V0_SINGLE_FRAME_320x240",
+      "frameLevel": {
+        "faceCount": {
+          "total": 3,
+          "accuracy": 1.0,
+          "macroF1": 1.0,
+          "perClass": {
+            "0_face": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            },
+            "1_face": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 3
+            },
+            "2plus_faces": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            }
+          },
+          "confusionMatrixLabels": [
+            "0_face",
+            "1_face",
+            "2plus_faces"
+          ],
+          "confusionMatrix": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              3,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "headPose": {
+          "evaluatedFrames": 0,
+          "yawMaeDeg": 0.0,
+          "pitchMaeDeg": 0.0,
+          "rollMaeDeg": 0.0,
+          "overallMaeDeg": 0.0
+        },
+        "objectDetection": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "iouThreshold": 0.5,
+          "meanMatchedIoU": 0.0,
+          "perEventType": {
+            "PHONE_DETECTED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 1,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "binaryViolation": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tn": 2,
+          "benignTotal": 2,
+          "falsePositiveRate": 0.0,
+          "falsePositiveRateCi95": [
+            0.0,
+            0.6576
+          ]
+        },
+        "sliceBreakdown": {
+          "honest_pose": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tn": 2,
+            "benignTotal": 2,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.6576
+            ]
+          },
+          "normal_light": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tn": 2,
+            "benignTotal": 2,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.6576
+            ]
+          },
+          "participant_P01": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tn": 2,
+            "benignTotal": 2,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.6576
+            ]
+          },
+          "phone_low_contrast": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tn": 0,
+            "benignTotal": 0,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "latency": {
+          "count": 3,
+          "meanMs": 355.98,
+          "p50Ms": 45.28,
+          "p95Ms": 886.75,
+          "p99Ms": 961.55,
+          "throughputFps": 2.76
+        }
+      },
+      "sessionLevel": {
+        "flagRiskThreshold": 60.0,
+        "honestSessions": 1,
+        "honestFlaggedCount": 0,
+        "sessionFalseAccusationRate": 0.0,
+        "sessionFarCi95": [
+          0.0,
+          0.7935
+        ],
+        "cheatingSessions": 1,
+        "cheatingDetectedCount": 0,
+        "cheatingSessionRecall": 0.0,
+        "cheatingRecallCi95": [
+          0.0,
+          0.7935
+        ],
+        "falseAlarmsPerHonestHour": 0.0,
+        "serverCallRatePerFrame": 0.0667
+      }
+    },
+    "v1": {
+      "variant": "V1_SINGLE_FRAME_640x480",
+      "frameLevel": {
+        "faceCount": {
+          "total": 3,
+          "accuracy": 1.0,
+          "macroF1": 1.0,
+          "perClass": {
+            "0_face": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            },
+            "1_face": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 3
+            },
+            "2plus_faces": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            }
+          },
+          "confusionMatrixLabels": [
+            "0_face",
+            "1_face",
+            "2plus_faces"
+          ],
+          "confusionMatrix": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              3,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "headPose": {
+          "evaluatedFrames": 0,
+          "yawMaeDeg": 0.0,
+          "pitchMaeDeg": 0.0,
+          "rollMaeDeg": 0.0,
+          "overallMaeDeg": 0.0
+        },
+        "objectDetection": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "iouThreshold": 0.5,
+          "meanMatchedIoU": 0.0,
+          "perEventType": {
+            "PHONE_DETECTED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 1,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "binaryViolation": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tn": 2,
+          "benignTotal": 2,
+          "falsePositiveRate": 0.0,
+          "falsePositiveRateCi95": [
+            0.0,
+            0.6576
+          ]
+        },
+        "sliceBreakdown": {
+          "honest_pose": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tn": 2,
+            "benignTotal": 2,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.6576
+            ]
+          },
+          "normal_light": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tn": 2,
+            "benignTotal": 2,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.6576
+            ]
+          },
+          "participant_P01": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tn": 2,
+            "benignTotal": 2,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.6576
+            ]
+          },
+          "phone_low_contrast": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tn": 0,
+            "benignTotal": 0,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "latency": {
+          "count": 3,
+          "meanMs": 180.42,
+          "p50Ms": 103.72,
+          "p95Ms": 313.92,
+          "p99Ms": 332.61,
+          "throughputFps": 5.35
+        }
+      },
+      "sessionLevel": {
+        "flagRiskThreshold": 60.0,
+        "honestSessions": 1,
+        "honestFlaggedCount": 0,
+        "sessionFalseAccusationRate": 0.0,
+        "sessionFarCi95": [
+          0.0,
+          0.7935
+        ],
+        "cheatingSessions": 1,
+        "cheatingDetectedCount": 0,
+        "cheatingSessionRecall": 0.0,
+        "cheatingRecallCi95": [
+          0.0,
+          0.7935
+        ],
+        "falseAlarmsPerHonestHour": 0.0,
+        "serverCallRatePerFrame": 0.0667
+      }
+    },
+    "v2": {
+      "variant": "V2_HYBRID_EDGE_TEMPORAL_640x480",
+      "frameLevel": {
+        "faceCount": {
+          "total": 3,
+          "accuracy": 1.0,
+          "macroF1": 1.0,
+          "perClass": {
+            "0_face": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            },
+            "1_face": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 3
+            },
+            "2plus_faces": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            }
+          },
+          "confusionMatrixLabels": [
+            "0_face",
+            "1_face",
+            "2plus_faces"
+          ],
+          "confusionMatrix": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              3,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "headPose": {
+          "evaluatedFrames": 0,
+          "yawMaeDeg": 0.0,
+          "pitchMaeDeg": 0.0,
+          "rollMaeDeg": 0.0,
+          "overallMaeDeg": 0.0
+        },
+        "objectDetection": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "iouThreshold": 0.5,
+          "meanMatchedIoU": 0.0,
+          "perEventType": {
+            "PHONE_DETECTED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 1,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "binaryViolation": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tn": 2,
+          "benignTotal": 2,
+          "falsePositiveRate": 0.0,
+          "falsePositiveRateCi95": [
+            0.0,
+            0.6576
+          ]
+        },
+        "sliceBreakdown": {
+          "honest_pose": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tn": 2,
+            "benignTotal": 2,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.6576
+            ]
+          },
+          "normal_light": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tn": 2,
+            "benignTotal": 2,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.6576
+            ]
+          },
+          "participant_P01": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tn": 2,
+            "benignTotal": 2,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.6576
+            ]
+          },
+          "phone_low_contrast": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tn": 0,
+            "benignTotal": 0,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "latency": {
+          "count": 3,
+          "meanMs": 118.31,
+          "p50Ms": 114.9,
+          "p95Ms": 130.93,
+          "p99Ms": 132.35,
+          "throughputFps": 8.03
+        }
+      },
+      "sessionLevel": {
+        "flagRiskThreshold": 60.0,
+        "honestSessions": 1,
+        "honestFlaggedCount": 0,
+        "sessionFalseAccusationRate": 0.0,
+        "sessionFarCi95": [
+          0.0,
+          0.7935
+        ],
+        "cheatingSessions": 1,
+        "cheatingDetectedCount": 0,
+        "cheatingSessionRecall": 0.0,
+        "cheatingRecallCi95": [
+          0.0,
+          0.7935
+        ],
+        "falseAlarmsPerHonestHour": 0.0,
+        "serverCallRatePerFrame": 0.0067
+      }
+    },
+    "v2a": {
+      "variant": "V2_HYBRID_EDGE_TEMPORAL_640x480",
+      "frameLevel": {
+        "faceCount": {
+          "total": 3,
+          "accuracy": 1.0,
+          "macroF1": 1.0,
+          "perClass": {
+            "0_face": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            },
+            "1_face": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 3
+            },
+            "2plus_faces": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            }
+          },
+          "confusionMatrixLabels": [
+            "0_face",
+            "1_face",
+            "2plus_faces"
+          ],
+          "confusionMatrix": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              3,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "headPose": {
+          "evaluatedFrames": 0,
+          "yawMaeDeg": 0.0,
+          "pitchMaeDeg": 0.0,
+          "rollMaeDeg": 0.0,
+          "overallMaeDeg": 0.0
+        },
+        "objectDetection": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "iouThreshold": 0.5,
+          "meanMatchedIoU": 0.0,
+          "perEventType": {
+            "PHONE_DETECTED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 1,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "binaryViolation": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tn": 2,
+          "benignTotal": 2,
+          "falsePositiveRate": 0.0,
+          "falsePositiveRateCi95": [
+            0.0,
+            0.6576
+          ]
+        },
+        "sliceBreakdown": {
+          "honest_pose": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tn": 2,
+            "benignTotal": 2,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.6576
+            ]
+          },
+          "normal_light": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tn": 2,
+            "benignTotal": 2,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.6576
+            ]
+          },
+          "participant_P01": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tn": 2,
+            "benignTotal": 2,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.6576
+            ]
+          },
+          "phone_low_contrast": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tn": 0,
+            "benignTotal": 0,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "latency": {
+          "count": 3,
+          "meanMs": 118.31,
+          "p50Ms": 114.9,
+          "p95Ms": 130.93,
+          "p99Ms": 132.35,
+          "throughputFps": 8.03
+        }
+      },
+      "sessionLevel": {
+        "flagRiskThreshold": 60.0,
+        "honestSessions": 1,
+        "honestFlaggedCount": 0,
+        "sessionFalseAccusationRate": 0.0,
+        "sessionFarCi95": [
+          0.0,
+          0.7935
+        ],
+        "cheatingSessions": 1,
+        "cheatingDetectedCount": 0,
+        "cheatingSessionRecall": 0.0,
+        "cheatingRecallCi95": [
+          0.0,
+          0.7935
+        ],
+        "falseAlarmsPerHonestHour": 0.0,
+        "serverCallRatePerFrame": 0.0067
+      }
+    },
+    "v2b": {
+      "variant": "V2B_WEBSOCKET_SERVER_STREAM_640x480",
+      "frameLevel": {
+        "faceCount": {
+          "total": 3,
+          "accuracy": 1.0,
+          "macroF1": 1.0,
+          "perClass": {
+            "0_face": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            },
+            "1_face": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 3
+            },
+            "2plus_faces": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            }
+          },
+          "confusionMatrixLabels": [
+            "0_face",
+            "1_face",
+            "2plus_faces"
+          ],
+          "confusionMatrix": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              3,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "headPose": {
+          "evaluatedFrames": 0,
+          "yawMaeDeg": 0.0,
+          "pitchMaeDeg": 0.0,
+          "rollMaeDeg": 0.0,
+          "overallMaeDeg": 0.0
+        },
+        "objectDetection": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "iouThreshold": 0.5,
+          "meanMatchedIoU": 0.0,
+          "perEventType": {
+            "PHONE_DETECTED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 1,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "binaryViolation": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tn": 2,
+          "benignTotal": 2,
+          "falsePositiveRate": 0.0,
+          "falsePositiveRateCi95": [
+            0.0,
+            0.6576
+          ]
+        },
+        "sliceBreakdown": {
+          "honest_pose": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tn": 2,
+            "benignTotal": 2,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.6576
+            ]
+          },
+          "normal_light": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tn": 2,
+            "benignTotal": 2,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.6576
+            ]
+          },
+          "participant_P01": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tn": 2,
+            "benignTotal": 2,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.6576
+            ]
+          },
+          "phone_low_contrast": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tn": 0,
+            "benignTotal": 0,
+            "falsePositiveRate": 0.0,
+            "falsePositiveRateCi95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "latency": {
+          "count": 3,
+          "meanMs": 211.37,
+          "p50Ms": 246.01,
+          "p95Ms": 284.34,
+          "p99Ms": 287.75,
+          "throughputFps": 4.6
+        }
+      },
+      "sessionLevel": {
+        "flagRiskThreshold": 60.0,
+        "honestSessions": 1,
+        "honestFlaggedCount": 0,
+        "sessionFalseAccusationRate": 0.0,
+        "sessionFarCi95": [
+          0.0,
+          0.7935
+        ],
+        "cheatingSessions": 1,
+        "cheatingDetectedCount": 1,
+        "cheatingSessionRecall": 1.0,
+        "cheatingRecallCi95": [
+          0.2065,
+          1.0
+        ],
+        "falseAlarmsPerHonestHour": 0.0,
+        "serverCallRatePerFrame": 1.0
+      }
+    }
+  },
+  "quality": {
+    "variant": "V2B_WEBSOCKET_SERVER_STREAM_640x480",
+    "frameLevel": {
+      "faceCount": {
+        "total": 3,
+        "accuracy": 1.0,
+        "macroF1": 1.0,
+        "perClass": {
+          "0_face": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "1_face": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 3
+          },
+          "2plus_faces": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          }
+        },
+        "confusionMatrixLabels": [
+          "0_face",
+          "1_face",
+          "2plus_faces"
+        ],
+        "confusionMatrix": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            3,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "headPose": {
+        "evaluatedFrames": 0,
+        "yawMaeDeg": 0.0,
+        "pitchMaeDeg": 0.0,
+        "rollMaeDeg": 0.0,
+        "overallMaeDeg": 0.0
+      },
+      "objectDetection": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "iouThreshold": 0.5,
+        "meanMatchedIoU": 0.0,
+        "perEventType": {
+          "PHONE_DETECTED": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "binaryViolation": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "tn": 2,
+        "benignTotal": 2,
+        "falsePositiveRate": 0.0,
+        "falsePositiveRateCi95": [
+          0.0,
+          0.6576
+        ]
+      },
+      "sliceBreakdown": {
+        "honest_pose": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tn": 2,
+          "benignTotal": 2,
+          "falsePositiveRate": 0.0,
+          "falsePositiveRateCi95": [
+            0.0,
+            0.6576
+          ]
+        },
+        "normal_light": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tn": 2,
+          "benignTotal": 2,
+          "falsePositiveRate": 0.0,
+          "falsePositiveRateCi95": [
+            0.0,
+            0.6576
+          ]
+        },
+        "participant_P01": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tn": 2,
+          "benignTotal": 2,
+          "falsePositiveRate": 0.0,
+          "falsePositiveRateCi95": [
+            0.0,
+            0.6576
+          ]
+        },
+        "phone_low_contrast": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tn": 0,
+          "benignTotal": 0,
+          "falsePositiveRate": 0.0,
+          "falsePositiveRateCi95": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "latency": {
+        "count": 3,
+        "meanMs": 211.37,
+        "p50Ms": 246.01,
+        "p95Ms": 284.34,
+        "p99Ms": 287.75,
+        "throughputFps": 4.6
+      }
+    },
+    "sessionLevel": {
+      "flagRiskThreshold": 60.0,
+      "honestSessions": 1,
+      "honestFlaggedCount": 0,
+      "sessionFalseAccusationRate": 0.0,
+      "sessionFarCi95": [
+        0.0,
+        0.7935
+      ],
+      "cheatingSessions": 1,
+      "cheatingDetectedCount": 1,
+      "cheatingSessionRecall": 1.0,
+      "cheatingRecallCi95": [
+        0.2065,
+        1.0
+      ],
+      "falseAlarmsPerHonestHour": 0.0,
+      "serverCallRatePerFrame": 1.0
+    }
+  },
+  "concurrencyBenchmark": {
+    "concurrency_1": {
+      "count": 3,
+      "meanMs": 93.3,
+      "p50Ms": 92.78,
+      "p95Ms": 95.63,
+      "p99Ms": 95.88,
+      "throughputFps": 10.71,
+      "concurrentUsers": 1,
+      "totalRequests": 3,
+      "errorCount": 0
+    },
+    "concurrency_5": {
+      "count": 15,
+      "meanMs": 151.13,
+      "p50Ms": 144.29,
+      "p95Ms": 228.87,
+      "p99Ms": 239.0,
+      "throughputFps": 29.93,
+      "concurrentUsers": 5,
+      "totalRequests": 15,
+      "errorCount": 0
+    },
+    "concurrency_10": {
+      "count": 30,
+      "meanMs": 267.34,
+      "p50Ms": 268.98,
+      "p95Ms": 339.64,
+      "p99Ms": 360.51,
+      "throughputFps": 33.35,
+      "concurrentUsers": 10,
+      "totalRequests": 30,
+      "errorCount": 0
+    },
+    "concurrency_15": {
+      "count": 45,
+      "meanMs": 385.43,
+      "p50Ms": 404.81,
+      "p95Ms": 503.86,
+      "p99Ms": 521.54,
+      "throughputFps": 33.94,
+      "concurrentUsers": 15,
+      "totalRequests": 45,
+      "errorCount": 0
+    }
+  },
+  "yoloAblation": {
+    "yolov8n.onnx": {
+      "modelName": "yolov8n.onnx",
+      "sizeMb": 12.18,
+      "objectDetection": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "iouThreshold": 0.5,
+        "meanMatchedIoU": 0.0,
+        "perEventType": {
+          "PHONE_DETECTED": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "binaryViolation": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "tn": 2,
+        "benignTotal": 2,
+        "falsePositiveRate": 0.0,
+        "falsePositiveRateCi95": [
+          0.0,
+          0.6576
+        ]
+      },
+      "cudaLatency": {
+        "count": 6,
+        "meanMs": 65.2,
+        "p50Ms": 62.69,
+        "p95Ms": 77.78,
+        "p99Ms": 78.44,
+        "throughputFps": 15.34
+      },
+      "cpuFallbackLatency": {
+        "count": 3,
+        "meanMs": 363.03,
+        "p50Ms": 356.2,
+        "p95Ms": 418.86,
+        "p99Ms": 424.43,
+        "throughputFps": 2.75
+      }
+    },
+    "yolo11s.onnx": {
+      "modelName": "yolo11s.onnx",
+      "sizeMb": 36.27,
+      "objectDetection": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "iouThreshold": 0.5,
+        "meanMatchedIoU": 0.0,
+        "perEventType": {
+          "PHONE_DETECTED": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "binaryViolation": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "tn": 2,
+        "benignTotal": 2,
+        "falsePositiveRate": 0.0,
+        "falsePositiveRateCi95": [
+          0.0,
+          0.6576
+        ]
+      },
+      "cudaLatency": {
+        "count": 6,
+        "meanMs": 121.2,
+        "p50Ms": 122.06,
+        "p95Ms": 126.33,
+        "p99Ms": 127.15,
+        "throughputFps": 8.25
+      },
+      "cpuFallbackLatency": {
+        "count": 3,
+        "meanMs": 520.53,
+        "p50Ms": 526.12,
+        "p95Ms": 541.4,
+        "p99Ms": 542.76,
+        "throughputFps": 1.92
+      }
+    },
+    "yolo11m.onnx": {
+      "modelName": "yolo11m.onnx",
+      "sizeMb": 76.91,
+      "objectDetection": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "iouThreshold": 0.5,
+        "meanMatchedIoU": 0.0,
+        "perEventType": {
+          "PHONE_DETECTED": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "binaryViolation": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "tn": 2,
+        "benignTotal": 2,
+        "falsePositiveRate": 0.0,
+        "falsePositiveRateCi95": [
+          0.0,
+          0.6576
+        ]
+      },
+      "cudaLatency": {
+        "count": 6,
+        "meanMs": 87.53,
+        "p50Ms": 78.34,
+        "p95Ms": 121.93,
+        "p99Ms": 132.9,
+        "throughputFps": 11.42
+      },
+      "cpuFallbackLatency": {
+        "count": 3,
+        "meanMs": 958.15,
+        "p50Ms": 978.33,
+        "p95Ms": 1028.23,
+        "p99Ms": 1032.66,
+        "throughputFps": 1.04
+      }
+    }
+  }
+}

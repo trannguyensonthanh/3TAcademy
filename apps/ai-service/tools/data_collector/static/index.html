@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3T Local Raw Data Studio — Thu Mẫu Chuẩn Rảnh Tay (0% AI)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel2: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: #0b1120;
+      border-bottom: 1px solid #334155;
+      padding: 14px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .badge {
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .stats-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .stat-pill {
+      background: var(--panel);
+      border: 1px solid #475569;
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      padding: 12px 22px 0;
+      border-bottom: 1px solid #334155;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid #334155;
+      border-bottom: none;
+      padding: 10px 16px;
+      border-radius: 10px 10px 0 0;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .tab-btn.active {
+      background: #1d4ed8;
+      color: #fff;
+      border-color: #3b82f6;
+    }
+    main { max-width: 1360px; margin: 0 auto; padding: 18px 22px 48px; }
+    .grid-2 { display: grid; grid-template-columns: 680px 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 1120px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    h2, h3 { margin: 0 0 10px; font-size: 16px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .row > * { flex: 1; }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-green { background: var(--accent); color: #052e16; }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-warn { background: var(--warn); color: #1c1917; }
+    .btn-red { background: var(--danger); color: #fff; }
+    .btn-ghost { background: var(--panel2); color: var(--text); }
+
+    .stage-wrap {
+      position: relative;
+      width: 640px;
+      height: 480px;
+      max-width: 100%;
+      background: #020617;
+      border: 2px solid #475569;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    video, canvas {
+      position: absolute;
+      top: 0; left: 0;
+      width: 640px;
+      height: 480px;
+    }
+    #bboxCanvas { cursor: crosshair; z-index: 4; display: none; }
+    .countdown-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      background: rgba(2, 6, 23, 0.65);
+      font-size: 86px;
+      font-weight: 800;
+      color: #34d399;
+      text-shadow: 0 4px 20px #000;
+    }
+    .cue-banner {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      z-index: 8;
+      background: rgba(15, 23, 42, 0.90);
+      border-top: 2px solid #38bdf8;
+      padding: 12px 14px;
+      display: none;
+    }
+    .cue-banner.violation { border-top-color: #ef4444; background: rgba(69, 10, 10, 0.92); }
+    .cue-time { font-size: 13px; color: #38bdf8; font-weight: 700; }
+    .cue-text { font-size: 17px; font-weight: 700; margin-top: 3px; }
+    .hint-box {
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+    .hidden { display: none !important; }
+    pre {
+      background: #020617;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+      overflow-x: auto;
+      font-size: 12.5px;
+      color: #a7f3d0;
+    }
+    .sentence-card {
+      background: #020617;
+      border: 2px solid #3b82f6;
+      border-radius: 10px;
+      padding: 18px;
+      font-size: 20px;
+      font-weight: 600;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>🎥 3T Local Raw Data Studio</span>
+      <span class="badge">0% AI Khi Quay · Chuẩn 640×480 & WAV 16kHz</span>
+    </div>
+    <div class="stats-bar">
+      <div class="stat-pill">Người quay hiện tại: <strong id="activeParticipantBadge">P01</strong></div>
+      <div class="stat-pill">Hồ sơ mặt: <strong id="cntParticipants">0</strong></div>
+      <div class="stat-pill">Ảnh tĩnh: <strong id="cntFrames">0</strong></div>
+      <div class="stat-pill">Video phiên thi: <strong id="cntSessions">0</strong></div>
+      <div class="stat-pill">Câu ghi âm ASR: <strong id="cntAsr">0</strong>/20</div>
+      <button class="btn-green" id="btnToggleCamera" onclick="initMediaDevices()">⚡ Bật Camera & Mic</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" onclick="switchTab('tab1', this)">1. Hồ Sơ Người Quay (P01 / P02)</button>
+    <button class="tab-btn" onclick="switchTab('tab2', this)">2. Ảnh Tĩnh & Vẽ Khung BBox</button>
+    <button class="tab-btn" onclick="switchTab('tab3', this)">3. Quay Video Phiên Thi (.webm + Bíp nhắc)</button>
+    <button class="tab-btn" onclick="switchTab('tab4', this)">4. Thu Âm Bài Giảng IT (20 Câu WAV)</button>
+    <button class="tab-btn" onclick="switchTab('tab5', this)">5. Chạy Chấm Thử (1-Click Eval)</button>
+  </nav>
+
+  <main>
+    <div id="globalToast" class="hint-box hidden"></div>
+
+    <div class="grid-2" id="cameraWorkspace">
+      <!-- CỘT TRÁI: KHUNG CAMERA & CANVAS KẺ BBOX CHUNG -->
+      <div class="card">
+        <div class="row" style="margin-bottom:8px;">
+          <div>
+            <strong>Khung Thu Thô Nguyên Bản (`640×480`)</strong>
+            <div style="font-size:12px;color:var(--muted);" id="camStatusText">Chưa bật Camera — bấm nút góc phải trên để cấp quyền.</div>
+          </div>
+          <div style="flex:0 0 170px;">
+            <label style="margin:0;">Hẹn giờ rảnh tay (Bíp):</label>
+            <select id="countdownSecSelect" style="margin:2px 0 0;">
+              <option value="3" selected>Đếm ngược 3 giây (Khuyên dùng)</option>
+              <option value="5">Đếm ngược 5 giây (Rời ghế)</option>
+              <option value="0">Chụp ngay (0 giây)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="stage-wrap">
+          <video id="liveVideo" autoplay playsinline muted></video>
+          <canvas id="bboxCanvas" width="640" height="480"></canvas>
+          <div id="countdownOverlay" class="countdown-overlay">3</div>
+          <div id="cueBanner" class="cue-banner">
+            <div class="cue-time" id="cueTimeText">00s / 30s</div>
+            <div class="cue-text" id="cuePromptText">Chuẩn bị...</div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-top:8px;">
+          💡 Mẹo quay 1 mình: Chọn đếm ngược <strong>3 giây</strong> -> Bấm nút chụp/quay -> Bạn có 3 tiếng <em>"Bíp"</em> để bỏ tay khỏi chuột, cầm điện thoại/cốc nước hoặc xoay đầu vào đúng tư thế trước khi máy ghi! Khi chuyển cảnh trong video sẽ có tiếng <em>"Bíp-Bíp"</em> báo hiệu kể cả khi bạn đang quay mặt đi chỗ khác.
+        </div>
+      </div>
+
+      <!-- CỘT PHẢI: NỘI DUNG TỪNG TAB -->
+      <div>
+        <!-- TAB 1: HỒ SƠ NGƯỜI QUAY -->
+        <section id="tab1" class="tab-pane">
+          <div class="card">
+            <h2>Bước 1: Đăng ký Người Tham Gia & Chụp Ảnh Gốc (`reference_face.jpg`)</h2>
+            <div class="hint-box">
+              Hôm nay bạn tự quay trước với mã <strong>P01</strong>. Buổi tối bạn gái về chỉ cần đổi mã thành <strong>P02</strong> chụp 1 tấm mặt chuẩn + quay bổ sung vài clip trên chính trang này là đủ cặp đối chiếu!
+            </div>
+            <div class="row">
+              <div>
+                <label>Mã người tham gia (`participant_id`)</label>
+                <input id="pIdInput" value="P01" oninput="syncParticipantBadge()" />
+              </div>
+              <div>
+                <label>Giới tính (để cân bằng giọng ASR & mặt)</label>
+                <select id="pGenderSelect">
+                  <option value="male">Nam</option>
+                  <option value="female">Nữ</option>
+                </select>
+              </div>
+              <div>
+                <label>Đeo kính?</label>
+                <select id="pGlassesSelect">
+                  <option value="false">Không đeo kính</option>
+                  <option value="true">Có đeo kính</option>
+                </select>
+              </div>
+            </div>
+            <label>Ghi chú ánh sáng / trang phục (Tùy chọn)</label>
+            <input id="pNoteInput" placeholder="Ví dụ: Phòng đèn trắng, áo thun đen..." />
+            <button class="btn-green" onclick="captureReferenceFace()">📸 Hẹn Giờ & Lưu Ảnh Khuôn Mặt Gốc (`reference_face.jpg`)</button>
+          </div>
+
+          <div class="card">
+            <h3>Danh sách người tham gia đã đăng ký</h3>
+            <div id="participantsList"></div>
+          </div>
+        </section>
+
+        <!-- TAB 2: ẢNH TĨNH & KẺ BBOX -->
+        <section id="tab2" class="tab-pane hidden">
+          <div class="card">
+            <h2>Bước 2: Chụp Ảnh Tĩnh `640×480` & Kẻ Khung `BBox` Bằng Chuột</h2>
+            <label>Chọn tình huống mẫu gợi ý (Tự điền sẵn nhãn chuẩn):</label>
+            <select id="framePresetSelect" onchange="applyFramePreset()"></select>
+            <div id="frameInstructionBox" class="hint-box"></div>
+
+            <div class="row">
+              <div>
+                <label>Mã ảnh (`sample_id` — tự tăng số)</label>
+                <input id="frameSampleId" value="P01_F01_001" />
+              </div>
+              <div>
+                <label>Số khuôn mặt thật (`face_count`)</label>
+                <input type="number" id="frameFaceCount" value="1" min="0" max="5" />
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <label>Sự kiện chuẩn (`expected_event`)</label>
+                <select id="frameExpectedEvent">
+                  <option value="CAMERA_NORMAL">CAMERA_NORMAL (Hợp lệ / Cốc nước / Tay)</option>
+                  <option value="PHONE_DETECTED">PHONE_DETECTED (Có điện thoại)</option>
+                  <option value="BOOK_DETECTED">BOOK_DETECTED (Có sách/tài liệu)</option>
+                  <option value="SECOND_SCREEN_DETECTED">SECOND_SCREEN_DETECTED (Màn hình phụ)</option>
+                  <option value="LOOK_AWAY">LOOK_AWAY (Quay/cúi đầu lệch góc)</option>
+                  <option value="NO_FACE">NO_FACE (Rời ghế 0 mặt)</option>
+                  <option value="MULTI_FACE">MULTI_FACE (>= 2 người)</option>
+                </select>
+              </div>
+              <div>
+                <label>Là ảnh vi phạm cấp khung hình?</label>
+                <select id="frameIsViolation">
+                  <option value="false">False (Bình thường / Vật lành tính)</option>
+                  <option value="true">True (Gian lận: Điện thoại / Sách / 0 mặt / >=2 mặt)</option>
+                </select>
+              </div>
+            </div>
+            <label>Thẻ phân lát môi trường (`slice_tags`, cách nhau dấu phẩy)</label>
+            <input id="frameSliceTags" value="normal_light,honest_pose" />
+
+            <div class="row" style="margin-top:8px;">
+              <button class="btn-blue" id="btnFreezeFrame" onclick="captureStaticFrameToCanvas()">1️⃣ Hẹn Giờ Chụp Lên Khung Vẽ</button>
+              <button class="btn-ghost" onclick="resumeLivePreview()">↩️ Hủy / Quay Lại Camera Sống</button>
+            </div>
+
+            <div id="bboxToolsPanel" class="card hidden" style="margin-top:12px;background:#0f172a;">
+              <h3>🖱️ Kéo chuột trên ảnh bên trái để vẽ khung vật cấm (`[x, y, w, h]`)</h3>
+              <div class="row">
+                <div>
+                  <label>Loại hộp vật cấm khi kéo chuột:</label>
+                  <select id="bboxClassSelect">
+                    <option value="PHONE_DETECTED|cell phone">📱 Điện thoại (cell phone -> PHONE_DETECTED)</option>
+                    <option value="BOOK_DETECTED|book">📖 Sách / Tài liệu (book -> BOOK_DETECTED)</option>
+                    <option value="SECOND_SCREEN_DETECTED|laptop">💻 Laptop / Màn phụ (SECOND_SCREEN_DETECTED)</option>
+                  </select>
+                </div>
+                <div style="flex:0 0 auto;">
+                  <button class="btn-warn" onclick="clearLastBBox()">Xóa khung vừa kẻ</button>
+                </div>
+              </div>
+              <div id="bboxListText" style="font-size:13px;color:#38bdf8;margin:6px 0;">Chưa kẻ hộp nào (để trống nếu là ảnh bình thường / cầm cốc nước).</div>
+              <button class="btn-green" style="width:100%;margin-top:6px;" onclick="saveAnnotatedFrame()">💾 2️⃣ Lưu Ảnh Gốc & Nhãn Vào `frames_manifest.jsonl`</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Ảnh tĩnh vừa thu gần đây</h3>
+            <div id="framesList"></div>
+          </div>
+        </section>
+
+        <!-- TAB 3: VIDEO PHIÊN THI .WEBM -->
+        <section id="tab3" class="tab-pane hidden">
+          <div class="card">
+            <h2>Bước 3: Quay Video Phiên Thi Gốc `.webm` (Hình `640×480` + Âm Thanh Thô `16kHz`)</h2>
+            <label>Chọn kịch bản phiên thi (Màn hình + Loa sẽ tự nhắc bạn từng giây):</label>
+            <select id="sessionScriptSelect" onchange="applySessionScript()"></select>
+            <div id="sessionScriptPreview" class="hint-box"></div>
+
+            <div class="row">
+              <div>
+                <label>Mã phiên (`session_id`)</label>
+                <input id="sessionSampleId" value="P01_S01_001" />
+              </div>
+              <div>
+                <label>Thời lượng tự dừng (giây)</label>
+                <input type="number" id="sessionDurationSec" value="30" min="5" max="120" />
+              </div>
+            </div>
+
+            <div class="row">
+              <button class="btn-green" id="btnStartSessionRec" onclick="startScriptedSessionRecording()">🎬 Hẹn Giờ & Bắt Đầu Quay Theo Kịch Bản</button>
+              <button class="btn-red" id="btnStopSessionRec" onclick="stopSessionRecordingEarly()" disabled>⏹️ Dừng Sớm</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Video phiên thi đã lưu (`sessions_manifest.jsonl`)</h3>
+            <div id="sessionsList"></div>
+          </div>
+        </section>
+
+        <!-- TAB 4: THU ÂM 20 CÂU FASTER-WHISPER -->
+        <section id="tab4" class="tab-pane hidden">
+          <div class="card">
+            <h2>Bước 4: Thu Âm Bài Giảng Tiếng Việt + Thuật Ngữ IT (`16kHz Mono PCM WAV`)</h2>
+            <div class="row">
+              <div>
+                <label>Chọn câu số (`1 -> 20`):</label>
+                <select id="asrSentenceSelect" onchange="renderSelectedAsrSentence()"></select>
+              </div>
+              <div style="flex:0 0 auto;padding-top:14px;">
+                <button class="btn-ghost" onclick="stepAsrSentence(-1)">⬅ Câu trước</button>
+                <button class="btn-ghost" onclick="stepAsrSentence(1)">Câu tiếp ➡</button>
+              </div>
+            </div>
+
+            <div class="sentence-card" id="asrPromptDisplay"></div>
+            <div style="font-size:13px;color:var(--muted);margin-bottom:10px;">
+              Từ khóa kỹ thuật chấm điểm: <strong id="asrTermsDisplay" style="color:#38bdf8;"></strong>
+            </div>
+
+            <div class="row">
+              <button class="btn-green" id="btnStartWavRec" onclick="startWavRecording()">🎙️ Bắt Đầu Đọc Ghi Âm</button>
+              <button class="btn-warn" id="btnStopWavRec" onclick="stopAndSaveWavRecording()" disabled>✅ Dừng & Lưu Chuẩn WAV 16kHz</button>
+            </div>
+            <audio id="asrAudioPreview" controls style="width:100%;margin-top:12px;display:none;"></audio>
+          </div>
+
+          <div class="card">
+            <h3>Danh sách câu đã thu âm (`asr_manifest.jsonl`)</h3>
+            <div id="asrList"></div>
+          </div>
+        </section>
+
+        <!-- TAB 5: CHẠY CHẤM THỬ 1 CHẠM -->
+        <section id="tab5" class="tab-pane hidden">
+          <div class="card">
+            <h2>Bước 5: Kiểm Chứng Ngay Luồng `Dữ Liệu Vừa Thu -> Chấm Evaluate Thực Tế`</h2>
+            <div class="hint-box">
+              Chỉ cần bạn tự chụp thử <strong>2–3 tấm ảnh tĩnh</strong>, quay <strong>1–2 video ngắn</strong> hoặc đọc <strong>1–2 câu ghi âm</strong>, bấm nút dưới đây để kiểm tra ngay xem toàn bộ 4 kiến trúc (`V0 / V1 / V2A / V2B`), 3 đời `YOLO` (`v8n / 11s / 11m`) trên `RTX 3050` và `Faster-Whisper` có đọc và xuất bảng điểm trơn tru 100% không!
+            </div>
+            <div class="row">
+              <button class="btn-green" id="btnRunAllEval" onclick="runOneClickEval('all')">🚀 Chạy Chấm Thử Toàn Bộ Mẫu Đã Thu</button>
+              <button class="btn-blue" onclick="runOneClickEval('proctoring')">👁️ Chỉ Chấm Proctoring CV</button>
+              <button class="btn-warn" onclick="runOneClickEval('asr')">🎙️ Chỉ Chấm Faster-Whisper ASR</button>
+            </div>
+            <div id="evalStatusMsg" style="margin-top:12px;font-weight:600;color:#38bdf8;"></div>
+            <pre id="evalResultOutput">Chưa chạy kiểm thử. Hãy thu thử vài mẫu rồi bấm nút bên trên!</pre>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let mediaStream = null;
+    let presets = { framePresets: [], sessionScripts: [], asrSentences: [] };
+    let frameSeqCounter = 1;
+    let sessionSeqCounter = 1;
+
+    // Trạng thái vẽ BBox trên ảnh chụp tĩnh
+    let frozenImageDataUrl = null;
+    let drawnBoxes = [];
+    let isDraggingBox = false;
+    let dragStart = { x: 0, y: 0 };
+
+    // Trạng thái quay phiên thi .webm
+    let sessionRecorder = null;
+    let sessionChunks = [];
+    let sessionTimerInterval = null;
+
+    // Trạng thái thu âm PCM WAV trực tiếp trên trình duyệt
+    let wavAudioCtx = null;
+    let wavSourceNode = null;
+    let wavProcessorNode = null;
+    let wavFloatChunks = [];
+    let wavInputSampleRate = 48000;
+
+    function playBeep(freq = 660, durationMs = 140, gainVal = 0.16) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.value = gainVal;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, durationMs);
+      } catch (_) {}
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('globalToast');
+      el.textContent = msg;
+      el.style.borderColor = isError ? '#ef4444' : '#10b981';
+      el.style.background = isError ? 'rgba(239,68,68,0.16)' : 'rgba(16,185,129,0.16)';
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 5500);
+    }
+
+    function syncParticipantBadge() {
+      const pid = (document.getElementById('pIdInput').value || 'P01').trim();
+      document.getElementById('activeParticipantBadge').textContent = pid;
+      updateAutoIds();
+    }
+
+    function switchTab(tabId, btnEl) {
+      document.querySelectorAll('.tab-pane').forEach(el => el.classList.add('hidden'));
+      document.getElementById(tabId).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      if (tabId !== 'tab2') resumeLivePreview();
+    }
+
+    async function initMediaDevices() {
+      try {
+        if (mediaStream) {
+          mediaStream.getTracks().forEach(t => t.stop());
+        }
+        // TẮT SẠCH lọc ồn tự động của Chrome để giữ nguyên tiếng thì thầm cho bài toán Audio Guard sau này!
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 15, max: 20 } },
+          audio: {
+            channelCount: 1,
+            sampleRate: 16000,
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false
+          }
+        });
+        const videoEl = document.getElementById('liveVideo');
+        videoEl.srcObject = mediaStream;
+        const vTrack = mediaStream.getVideoTracks()[0];
+        const settings = vTrack ? vTrack.getSettings() : {};
+        document.getElementById('camStatusText').textContent =
+          `Đang hoạt động: ${settings.width || 640}×${settings.height || 480} @ ${Math.round(settings.frameRate || 15)} FPS · Mic Raw Audio ON`;
+        document.getElementById('btnToggleCamera').textContent = '✅ Camera & Mic Đã Sẵn Sàng';
+        playBeep(880, 120);
+      } catch (err) {
+        showToast('Không mở được Camera/Mic: ' + err.message, true);
+      }
+    }
+
+    async function runCountdown() {
+      const sec = parseInt(document.getElementById('countdownSecSelect').value || '3', 10);
+      if (sec <= 0) {
+        playBeep(920, 160);
+        return;
+      }
+      const overlay = document.getElementById('countdownOverlay');
+      overlay.style.display = 'flex';
+      for (let i = sec; i >= 1; i--) {
+        overlay.textContent = String(i);
+        playBeep(520, 130);
+        await new Promise(r => setTimeout(r, 1000));
+      }
+      overlay.textContent = 'DIỄN!';
+      playBeep(980, 220, 0.22);
+      await new Promise(r => setTimeout(r, 260));
+      overlay.style.display = 'none';
+    }
+
+    function grabCurrentVideoJpegDataUrl(quality = 0.92) {
+      const videoEl = document.getElementById('liveVideo');
+      if (!mediaStream || videoEl.readyState < 2) {
+        showToast('Hãy bấm "Bật Camera & Mic" trước khi chụp!', true);
+        return null;
+      }
+      const off = document.createElement('canvas');
+      off.width = 640;
+      off.height = 480;
+      off.getContext('2d').drawImage(videoEl, 0, 0, 640, 480);
+      return off.toDataURL('image/jpeg', quality);
+    }
+
+    async function captureReferenceFace() {
+      if (!mediaStream) await initMediaDevices();
+      if (!mediaStream) return;
+      await runCountdown();
+      const dataUrl = grabCurrentVideoJpegDataUrl(0.92);
+      if (!dataUrl) return;
+
+      const pid = document.getElementById('pIdInput').value.trim() || 'P01';
+      const resp = await fetch('/api/participants', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          participant_id: pid,
+          gender: document.getElementById('pGenderSelect').value,
+          wears_glasses: document.getElementById('pGlassesSelect').value === 'true',
+          lighting_note: document.getElementById('pNoteInput').value,
+          image_base64: dataUrl
+        })
+      });
+      if (!resp.ok) {
+        showToast('Lỗi lưu hồ sơ mặt: ' + (await resp.text()), true);
+        return;
+      }
+      playBeep(1040, 150);
+      showToast(`Đã lưu ảnh gốc reference_face.jpg cho ${pid}!`);
+      await refreshSummary();
+    }
+
+    function updateAutoIds() {
+      const pid = (document.getElementById('pIdInput').value || 'P01').trim();
+      const fp = presets.framePresets[document.getElementById('framePresetSelect')?.selectedIndex || 0];
+      if (fp) {
+        document.getElementById('frameSampleId').value =
+          `${pid}_${fp.preset_id}_${String(frameSeqCounter).padStart(3, '0')}`;
+      }
+      const sp = presets.sessionScripts[document.getElementById('sessionScriptSelect')?.selectedIndex || 0];
+      if (sp) {
+        document.getElementById('sessionSampleId').value =
+          `${pid}_${sp.script_id}_${String(sessionSeqCounter).padStart(2, '0')}`;
+      }
+    }
+
+    function applyFramePreset() {
+      const idx = document.getElementById('framePresetSelect').selectedIndex;
+      const p = presets.framePresets[idx];
+      if (!p) return;
+      document.getElementById('frameInstructionBox').textContent = '📌 Hướng dẫn diễn: ' + p.instruction;
+      document.getElementById('frameFaceCount').value = p.face_count;
+      document.getElementById('frameExpectedEvent').value = p.expected_event;
+      document.getElementById('frameIsViolation').value = String(p.is_violation);
+      document.getElementById('frameSliceTags').value = (p.slice_tags || []).join(',');
+      if (p.default_box_class === 'BOOK_DETECTED') {
+        document.getElementById('bboxClassSelect').value = 'BOOK_DETECTED|book';
+      } else {
+        document.getElementById('bboxClassSelect').value = 'PHONE_DETECTED|cell phone';
+      }
+      updateAutoIds();
+    }
+
+    async function captureStaticFrameToCanvas() {
+      if (!mediaStream) await initMediaDevices();
+      if (!mediaStream) return;
+      await runCountdown();
+      const dataUrl = grabCurrentVideoJpegDataUrl(0.92);
+      if (!dataUrl) return;
+
+      frozenImageDataUrl = dataUrl;
+      drawnBoxes = [];
+      const canvas = document.getElementById('bboxCanvas');
+      canvas.style.display = 'block';
+      document.getElementById('bboxToolsPanel').classList.remove('hidden');
+      redrawBBoxCanvas();
+    }
+
+    function resumeLivePreview() {
+      frozenImageDataUrl = null;
+      drawnBoxes = [];
+      document.getElementById('bboxCanvas').style.display = 'none';
+      document.getElementById('bboxToolsPanel').classList.add('hidden');
+    }
+
+    function redrawBBoxCanvas(previewRect = null) {
+      const canvas = document.getElementById('bboxCanvas');
+      const ctx = canvas.getContext('2d');
+      if (!frozenImageDataUrl) return;
+      const img = new Image();
+      img.onload = () => {
+        ctx.clearRect(0, 0, 640, 480);
+        ctx.drawImage(img, 0, 0, 640, 480);
+        for (const b of drawnBoxes) {
+          const [x, y, w, h] = b.bbox;
+          ctx.strokeStyle = '#10b981';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x, y, w, h);
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.85)';
+          ctx.fillRect(x, Math.max(0, y - 22), 185, 22);
+          ctx.fillStyle = '#022c22';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.fillText(`${b.label} [${x},${y},${w},${h}]`, x + 5, Math.max(14, y - 6));
+        }
+        if (previewRect) {
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 4]);
+          ctx.strokeRect(previewRect.x, previewRect.y, previewRect.w, previewRect.h);
+          ctx.setLineDash([]);
+        }
+      };
+      img.src = frozenImageDataUrl;
+      document.getElementById('bboxListText').textContent = drawnBoxes.length
+        ? `Đã kẻ ${drawnBoxes.length} hộp: ` + drawnBoxes.map(b => `${b.label} [${b.bbox.join(', ')}]`).join(' | ')
+        : 'Chưa kẻ hộp nào (để trống nếu là ảnh bình thường / cầm cốc nước).';
+    }
+
+    function setupCanvasMouseEvents() {
+      const canvas = document.getElementById('bboxCanvas');
+      const getCoords = (ev) => {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: Math.max(0, Math.min(640, Math.round((ev.clientX - rect.left) * (640 / rect.width)))),
+          y: Math.max(0, Math.min(480, Math.round((ev.clientY - rect.top) * (480 / rect.height))))
+        };
+      };
+      canvas.addEventListener('mousedown', (ev) => {
+        if (!frozenImageDataUrl) return;
+        isDraggingBox = true;
+        dragStart = getCoords(ev);
+      });
+      canvas.addEventListener('mousemove', (ev) => {
+        if (!isDraggingBox) return;
+        const cur = getCoords(ev);
+        redrawBBoxCanvas({
+          x: Math.min(dragStart.x, cur.x),
+          y: Math.min(dragStart.y, cur.y),
+          w: Math.abs(cur.x - dragStart.x),
+          h: Math.abs(cur.y - dragStart.y)
+        });
+      });
+      window.addEventListener('mouseup', (ev) => {
+        if (!isDraggingBox) return;
+        isDraggingBox = false;
+        const cur = getCoords(ev);
+        const x = Math.min(dragStart.x, cur.x);
+        const y = Math.min(dragStart.y, cur.y);
+        const w = Math.abs(cur.x - dragStart.x);
+        const h = Math.abs(cur.y - dragStart.y);
+        if (w >= 12 && h >= 12) {
+          const [evType, label] = document.getElementById('bboxClassSelect').value.split('|');
+          drawnBoxes.push({ label, event_type: evType, bbox: [x, y, w, h] });
+          document.getElementById('frameExpectedEvent').value = evType;
+          document.getElementById('frameIsViolation').value = 'true';
+        }
+        redrawBBoxCanvas();
+      });
+    }
+
+    function clearLastBBox() {
+      drawnBoxes.pop();
+      redrawBBoxCanvas();
+    }
+
+    async function saveAnnotatedFrame() {
+      if (!frozenImageDataUrl) return;
+      const pid = document.getElementById('pIdInput').value.trim() || 'P01';
+      const sid = document.getElementById('frameSampleId').value.trim();
+      const tags = document.getElementById('frameSliceTags').value
+        .split(',').map(s => s.trim()).filter(Boolean);
+
+      const resp = await fetch('/api/frames', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sample_id: sid,
+          participant_id: pid,
+          image_base64: frozenImageDataUrl,
+          face_count: parseInt(document.getElementById('frameFaceCount').value || '1', 10),
+          expected_event: document.getElementById('frameExpectedEvent').value,
+          is_violation: document.getElementById('frameIsViolation').value === 'true',
+          slice_tags: tags,
+          prohibited_boxes: drawnBoxes
+        })
+      });
+      if (!resp.ok) {
+        showToast('Lỗi lưu ảnh tĩnh: ' + (await resp.text()), true);
+        return;
+      }
+      frameSeqCounter += 1;
+      playBeep(1040, 130);
+      showToast(`Đã lưu mẫu ảnh ${sid} (${drawnBoxes.length} bbox)!`);
+      resumeLivePreview();
+      updateAutoIds();
+      await refreshSummary();
+    }
+
+    function applySessionScript() {
+      const s = presets.sessionScripts[document.getElementById('sessionScriptSelect').selectedIndex];
+      if (!s) return;
+      document.getElementById('sessionDurationSec').value = s.duration_sec;
+      document.getElementById('sessionScriptPreview').innerHTML =
+        `<strong>Kịch bản (${s.duration_sec}s · Gian lận=${s.is_cheating_session}):</strong><br/>` +
+        s.cues.map(c => `• [${c.start_sec}s–${c.end_sec}s] ${c.prompt}`).join('<br/>');
+      updateAutoIds();
+    }
+
+    async function startScriptedSessionRecording() {
+      if (!mediaStream) await initMediaDevices();
+      if (!mediaStream) return;
+      const s = presets.sessionScripts[document.getElementById('sessionScriptSelect').selectedIndex];
+      if (!s) return;
+
+      document.getElementById('btnStartSessionRec').disabled = true;
+      await runCountdown();
+
+      const mimeCandidates = [
+        'video/webm;codecs=vp8,opus',
+        'video/webm;codecs=vp9,opus',
+        'video/webm'
+      ];
+      const chosenMime = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+      sessionChunks = [];
+      sessionRecorder = new MediaRecorder(mediaStream, chosenMime ? { mimeType: chosenMime, videoBitsPerSecond: 1_200_000 } : undefined);
+      sessionRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) sessionChunks.push(e.data); };
+
+      const totalDur = parseInt(document.getElementById('sessionDurationSec').value || String(s.duration_sec), 10);
+      const banner = document.getElementById('cueBanner');
+      banner.style.display = 'block';
+      document.getElementById('btnStopSessionRec').disabled = false;
+
+      let lastCueIdx = -1;
+      const startMs = performance.now();
+
+      sessionRecorder.onstop = async () => {
+        clearInterval(sessionTimerInterval);
+        banner.style.display = 'none';
+        document.getElementById('btnStartSessionRec').disabled = false;
+        document.getElementById('btnStopSessionRec').disabled = true;
+        playBeep(1100, 220);
+
+        const actualDur = Math.max(2, Math.round((performance.now() - startMs) / 1000));
+        const blob = new Blob(sessionChunks, { type: chosenMime || 'video/webm' });
+        const pid = document.getElementById('pIdInput').value.trim() || 'P01';
+        const sid = document.getElementById('sessionSampleId').value.trim();
+
+        const intervals = s.cues.map(c => ({
+          start_sec: c.start_sec,
+          end_sec: Math.min(actualDur, c.end_sec),
+          behavior: c.behavior,
+          is_violation: c.is_violation
+        })).filter(iv => iv.start_sec < actualDur);
+
+        const fd = new FormData();
+        fd.append('session_id', sid);
+        fd.append('participant_id', pid);
+        fd.append('scenario_type', s.scenario_type);
+        fd.append('is_cheating_session', String(s.is_cheating_session));
+        fd.append('duration_sec', String(actualDur));
+        fd.append('slice_tags_json', JSON.stringify(s.slice_tags || []));
+        fd.append('intervals_json', JSON.stringify(intervals));
+        fd.append('video', blob, `${sid}.webm`);
+
+        const resp = await fetch('/api/sessions', { method: 'POST', body: fd });
+        if (!resp.ok) {
+          showToast('Lỗi lưu video phiên thi: ' + (await resp.text()), true);
+          return;
+        }
+        sessionSeqCounter += 1;
+        updateAutoIds();
+        showToast(`Đã lưu video gốc ${sid}.webm (${Math.round(blob.size / 1024)} KB)!`);
+        await refreshSummary();
+      };
+
+      sessionRecorder.start(500);
+      sessionTimerInterval = setInterval(() => {
+        const elapsed = (performance.now() - startMs) / 1000;
+        if (elapsed >= totalDur) {
+          if (sessionRecorder && sessionRecorder.state !== 'inactive') sessionRecorder.stop();
+          return;
+        }
+        const cueIdx = s.cues.findIndex(c => elapsed >= c.start_sec && elapsed < c.end_sec);
+        if (cueIdx !== -1) {
+          const cue = s.cues[cueIdx];
+          if (cueIdx !== lastCueIdx) {
+            lastCueIdx = cueIdx;
+            // Bíp đôi báo chuyển hành động để người đang quay mặt đi chỗ khác vẫn nghe rõ!
+            playBeep(cue.is_violation ? 840 : 620, 120, 0.20);
+            setTimeout(() => playBeep(cue.is_violation ? 980 : 700, 120, 0.20), 170);
+          }
+          banner.classList.toggle('violation', Boolean(cue.is_violation));
+          document.getElementById('cueTimeText').textContent =
+            `ĐANG GHI: ${elapsed.toFixed(1)}s / ${totalDur}s · Đoạn [${cue.start_sec}s–${cue.end_sec}s]`;
+          document.getElementById('cuePromptText').textContent = cue.prompt;
+        }
+      }, 150);
+    }
+
+    function stopSessionRecordingEarly() {
+      if (sessionRecorder && sessionRecorder.state !== 'inactive') {
+        sessionRecorder.stop();
+      }
+    }
+
+    function renderSelectedAsrSentence() {
+      const idx = document.getElementById('asrSentenceSelect').selectedIndex;
+      const item = presets.asrSentences[idx];
+      if (!item) return;
+      document.getElementById('asrPromptDisplay').textContent = `“${item.text}”`;
+      document.getElementById('asrTermsDisplay').textContent =
+        (item.technical_terms && item.technical_terms.length) ? item.technical_terms.join(', ') : '(Câu tiếng Việt thuần)';
+    }
+
+    function stepAsrSentence(delta) {
+      const sel = document.getElementById('asrSentenceSelect');
+      const next = Math.max(0, Math.min(sel.options.length - 1, sel.selectedIndex + delta));
+      sel.selectedIndex = next;
+      renderSelectedAsrSentence();
+    }
+
+    function encodeWav16kMono(float32Samples, inputRate) {
+      const targetRate = 16000;
+      const ratio = inputRate / targetRate;
+      const outLen = Math.max(1, Math.round(float32Samples.length / ratio));
+      const pcm16 = new Int16Array(outLen);
+      for (let i = 0; i < outLen; i++) {
+        const srcIdx = Math.min(float32Samples.length - 1, Math.floor(i * ratio));
+        const s = Math.max(-1, Math.min(1, float32Samples[srcIdx]));
+        pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+      }
+      const buffer = new ArrayBuffer(44 + pcm16.length * 2);
+      const view = new DataView(buffer);
+      const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + pcm16.length * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, targetRate, true);
+      view.setUint32(28, targetRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, pcm16.length * 2, true);
+      let byteOff = 44;
+      for (let i = 0; i < pcm16.length; i++, byteOff += 2) {
+        view.setInt16(byteOff, pcm16[i], true);
+      }
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    async function startWavRecording() {
+      if (!mediaStream) await initMediaDevices();
+      if (!mediaStream) return;
+      wavFloatChunks = [];
+      wavAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      wavInputSampleRate = wavAudioCtx.sampleRate;
+      wavSourceNode = wavAudioCtx.createMediaStreamSource(mediaStream);
+      wavProcessorNode = wavAudioCtx.createScriptProcessor(4096, 1, 1);
+      wavProcessorNode.onaudioprocess = (e) => {
+        wavFloatChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      };
+      wavSourceNode.connect(wavProcessorNode);
+      wavProcessorNode.connect(wavAudioCtx.destination);
+      document.getElementById('btnStartWavRec').disabled = true;
+      document.getElementById('btnStopWavRec').disabled = false;
+      playBeep(780, 100);
+    }
+
+    async function stopAndSaveWavRecording() {
+      if (!wavAudioCtx) return;
+      wavProcessorNode.disconnect();
+      wavSourceNode.disconnect();
+      await wavAudioCtx.close();
+      wavAudioCtx = null;
+
+      document.getElementById('btnStartWavRec').disabled = false;
+      document.getElementById('btnStopWavRec').disabled = true;
+
+      const totalLen = wavFloatChunks.reduce((acc, a) => acc + a.length, 0);
+      const merged = new Float32Array(totalLen);
+      let offset = 0;
+      for (const chunk of wavFloatChunks) {
+        merged.set(chunk, offset);
+        offset += chunk.length;
+      }
+      const wavBlob = encodeWav16kMono(merged, wavInputSampleRate);
+      const audioEl = document.getElementById('asrAudioPreview');
+      audioEl.src = URL.createObjectURL(wavBlob);
+      audioEl.style.display = 'block';
+
+      const idx = document.getElementById('asrSentenceSelect').selectedIndex;
+      const item = presets.asrSentences[idx];
+      const pid = document.getElementById('pIdInput').value.trim() || 'P01';
+      const sid = `${pid}_${item.sample_id}`;
+
+      const fd = new FormData();
+      fd.append('sample_id', sid);
+      fd.append('participant_id', pid);
+      fd.append('language', 'vi');
+      fd.append('reference_text', item.text);
+      fd.append('technical_terms_json', JSON.stringify(item.technical_terms || []));
+      fd.append('slice_tags_json', JSON.stringify(item.slice_tags || []));
+      fd.append('audio', wavBlob, `${sid}.wav`);
+
+      const resp = await fetch('/api/asr', { method: 'POST', body: fd });
+      if (!resp.ok) {
+        showToast('Lỗi lưu WAV: ' + (await resp.text()), true);
+        return;
+      }
+      const data = await resp.json();
+      playBeep(1040, 130);
+      showToast(`Đã lưu ${sid}.wav (${data.durationSec}s · 16kHz PCM)!`);
+      await refreshSummary();
+      stepAsrSentence(1);
+    }
+
+    async function deleteItem(kind, itemId) {
+      await fetch(`/api/item/${kind}/${encodeURIComponent(itemId)}`, { method: 'DELETE' });
+      await refreshSummary();
+    }
+
+    async function runOneClickEval(target) {
+      const btn = document.getElementById('btnRunAllEval');
+      const statusEl = document.getElementById('evalStatusMsg');
+      const outEl = document.getElementById('evalResultOutput');
+      btn.disabled = true;
+      statusEl.textContent = '⏳ Đang chạy chấm điểm thực tế trên GPU RTX 3050 (vui lòng chờ 10–30 giây)...';
+      try {
+        const resp = await fetch('/api/run-eval', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ target })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          statusEl.textContent = '❌ Chấm thử báo lỗi:';
+          outEl.textContent = JSON.stringify(data, null, 2);
+        } else {
+          statusEl.textContent = '✅ Đã chấm xong bộ dữ liệu vừa thu! Kết quả tóm tắt:';
+          outEl.textContent = JSON.stringify(data, null, 2);
+          playBeep(1040, 180);
+        }
+      } catch (err) {
+        statusEl.textContent = '❌ Lỗi kết nối: ' + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function refreshSummary() {
+      const resp = await fetch('/api/summary');
+      const data = await resp.json();
+      document.getElementById('cntParticipants').textContent = data.counts.participants;
+      document.getElementById('cntFrames').textContent = data.counts.frames;
+      document.getElementById('cntSessions').textContent = data.counts.sessions;
+      document.getElementById('cntAsr').textContent = data.counts.asr;
+
+      document.getElementById('participantsList').innerHTML = (data.participants || []).map(p =>
+        `<div class="list-item"><span><strong>${p.participant_id}</strong> (${p.gender}, kính=${p.wears_glasses}) · ${p.lighting_note || ''}</span><span style="color:#34d399;">✓ reference_face.jpg</span></div>`
+      ).join('') || '<div style="color:var(--muted);font-size:13px;">Chưa có người tham gia nào.</div>';
+
+      document.getElementById('framesList').innerHTML = (data.frames || []).slice(0, 12).map(f =>
+        `<div class="list-item"><span><strong>${f.sample_id}</strong> · ${f.ground_truth.expected_event} · boxes=${f.ground_truth.prohibited_boxes.length}</span><button class="btn-red" style="padding:4px 8px;font-size:12px;" onclick="deleteItem('frames','${f.sample_id}')">Xóa</button></div>`
+      ).join('') || '<div style="color:var(--muted);font-size:13px;">Chưa có ảnh tĩnh nào.</div>';
+
+      document.getElementById('sessionsList').innerHTML = (data.sessions || []).map(s =>
+        `<div class="list-item"><span><strong>${s.session_id}</strong> · ${s.duration_sec}s · cheat=${s.is_cheating_session}</span><button class="btn-red" style="padding:4px 8px;font-size:12px;" onclick="deleteItem('sessions','${s.session_id}')">Xóa</button></div>`
+      ).join('') || '<div style="color:var(--muted);font-size:13px;">Chưa có video phiên thi nào.</div>';
+
+      document.getElementById('asrList').innerHTML = (data.asr || []).map(a =>
+        `<div class="list-item"><span><strong>${a.sample_id}</strong> · ${a.reference_text.slice(0, 58)}...</span><button class="btn-red" style="padding:4px 8px;font-size:12px;" onclick="deleteItem('asr','${a.sample_id}')">Xóa</button></div>`
+      ).join('') || '<div style="color:var(--muted);font-size:13px;">Chưa có câu ghi âm nào.</div>';
+    }
+
+    async function bootstrapStudio() {
+      setupCanvasMouseEvents();
+      const resp = await fetch('/api/presets');
+      presets = await resp.json();
+
+      document.getElementById('framePresetSelect').innerHTML = presets.framePresets.map(p =>
+        `<option value="${p.preset_id}">${p.title}</option>`
+      ).join('');
+      document.getElementById('sessionScriptSelect').innerHTML = presets.sessionScripts.map(s =>
+        `<option value="${s.script_id}">${s.title}</option>`
+      ).join('');
+      document.getElementById('asrSentenceSelect').innerHTML = presets.asrSentences.map((a, idx) =>
+        `<option value="${a.sample_id}">Câu ${idx + 1}: ${a.text.slice(0, 62)}...</option>`
+      ).join('');
+
+      applyFramePreset();
+      applySessionScript();
+      renderSelectedAsrSentence();
+      await refreshSummary();
+    }
+
+    bootstrapStudio();
+  </script>
+</body>
+</html>

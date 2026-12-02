@@ -19,6 +19,7 @@ import {
   ArrowRight,
   RefreshCw,
   ShieldCheck,
+  Camera,
 } from 'lucide-react';
 import { useAcademy } from '../context/AcademyContext';
 import {
@@ -27,6 +28,7 @@ import {
 } from '../services/profile-interview.api';
 import { CvParsedData } from '../types/domain';
 import { AvatarWithFallback } from './BotanicalStickers';
+import { FaceEnrollmentModal } from './FaceEnrollmentModal';
 
 export interface ResumeProjectItem {
   id: string;
@@ -281,14 +283,13 @@ export function mapParsedCvToStudentResume(
     : [];
 
   return {
-    fullName: cv.fullName || cv.candidateName || fallbackCurrent.fullName,
-    headline: cv.headline || cv.targetRole || fallbackCurrent.headline,
-    email: cv.email || fallbackCurrent.email,
-    phone: cv.phone || fallbackCurrent.phone,
-    githubUrl: cv.githubUrl || fallbackCurrent.githubUrl,
-    linkedinUrl: cv.linkedinUrl || fallbackCurrent.linkedinUrl,
-    careerObjective:
-      cv.careerObjective || cv.summaryBio || fallbackCurrent.careerObjective,
+    fullName: cv.fullName || cv.candidateName || '',
+    headline: cv.headline || cv.targetRole || '',
+    email: cv.email || '',
+    phone: cv.phone || '',
+    githubUrl: cv.githubUrl || '',
+    linkedinUrl: cv.linkedinUrl || '',
+    careerObjective: cv.careerObjective || cv.summaryBio || '',
     skills: extractedSkills,
     projects,
     workExperience,
@@ -366,9 +367,13 @@ export function applySmartSyncSelection(
   const overwriteContacts = selection.syncContactLinks === true;
 
   return {
-    fullName: selection.syncFullName ? parsed.fullName : current.fullName,
+    fullName: selection.syncFullName
+      ? parsed.fullName || current.fullName
+      : current.fullName,
     avatarUrl: current.avatarUrl || parsed.avatarUrl,
-    headline: selection.syncHeadline ? parsed.headline : current.headline,
+    headline: selection.syncHeadline
+      ? parsed.headline || current.headline
+      : current.headline,
     email: current.email || parsed.email,
     phone: overwriteContacts
       ? parsed.phone || current.phone
@@ -380,7 +385,7 @@ export function applySmartSyncSelection(
       ? parsed.linkedinUrl || current.linkedinUrl
       : current.linkedinUrl || parsed.linkedinUrl,
     careerObjective: selection.syncCareerObjective
-      ? parsed.careerObjective
+      ? parsed.careerObjective || current.careerObjective
       : current.careerObjective,
     skills: mergedSkills,
     projects: mergedProjects,
@@ -406,6 +411,14 @@ export const StudentProfileCvWorkspace: React.FC = () => {
   const [isUploading, setIsUploading] = useState<boolean>(false);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
   const [newSkillText, setNewSkillText] = useState<string>('');
+  const [faceModalOpen, setFaceModalOpen] = useState<boolean>(false);
+  const [faceProfileState, setFaceProfileState] = useState<{
+    hasReferenceFace: boolean;
+    faceReferenceUrl: string;
+  }>({
+    hasReferenceFace: false,
+    faceReferenceUrl: '',
+  });
 
   // Modal state cho Thêm / Sửa từng khối (Khối 3, 4, 5, 6)
   const [projectModalState, setProjectModalState] = useState<{
@@ -504,12 +517,21 @@ export const StudentProfileCvWorkspace: React.FC = () => {
         if (!active) return;
         const hydrated = mapApiProfileToStudentResume(res);
         setResume(hydrated);
+        setFaceProfileState({
+          hasReferenceFace: Boolean(res.userProfile?.hasReferenceFace),
+          faceReferenceUrl: res.userProfile?.faceReferenceUrl || '',
+        });
         if (
           res.userProfile?.latestCvFileName &&
           res.userProfile.latestCvFileName !== 'Chưa tải lên file CV'
         ) {
-          updateLatestCv(res.userProfile.latestCvFileName);
+          updateLatestCv(
+            res.userProfile.latestCvFileName,
+            res.userProfile.latestCvUpdatedAt
+          );
         }
+      } catch {
+        // Giữ dữ liệu khởi tạo an toàn nếu tạm thời chưa tải được hồ sơ
       } finally {
         if (active) {
           setIsLoadingProfile(false);
@@ -566,10 +588,16 @@ export const StudentProfileCvWorkspace: React.FC = () => {
         { overwriteProfile: true, previewOnly: false }
       );
       if (saved.fileName) {
-        updateLatestCv(saved.fileName);
+        updateLatestCv(saved.fileName, saved.updatedAt);
       }
       setIsEditing(false);
       showSuccessBanner('Đã lưu thành công toàn bộ hồ sơ năng lực của bạn.');
+    } catch (err) {
+      showSuccessBanner(
+        err instanceof Error
+          ? err.message
+          : 'Không thể lưu hồ sơ năng lực lúc này, vui lòng thử lại.'
+      );
     } finally {
       setIsSaving(false);
     }
@@ -606,6 +634,12 @@ export const StudentProfileCvWorkspace: React.FC = () => {
         updatedAt: res.updatedAt || 'Vừa trích xuất',
         parsedResume,
       });
+    } catch (err) {
+      showSuccessBanner(
+        err instanceof Error
+          ? err.message
+          : 'Không thể phân tích tệp CV này, vui lòng kiểm tra định dạng tệp và thử lại.'
+      );
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) {
@@ -666,6 +700,12 @@ export const StudentProfileCvWorkspace: React.FC = () => {
       updateLatestCv(pendingSyncModal.fileName);
       setPendingSyncModal(null);
       showSuccessBanner('Đã đồng bộ và lưu thành công hồ sơ năng lực theo lựa chọn của bạn.');
+    } catch (err) {
+      showSuccessBanner(
+        err instanceof Error
+          ? err.message
+          : 'Không thể đồng bộ hồ sơ lúc này, vui lòng thử lại.'
+      );
     } finally {
       setIsSaving(false);
     }
@@ -930,10 +970,16 @@ export const StudentProfileCvWorkspace: React.FC = () => {
           </div>
           <div className="min-w-0">
             <div className="text-xs font-mono font-semibold text-[#0F172A] dark:text-[#ECFDF5] truncate">
-              {latestCvFileName} <span className="text-[#475569] dark:text-[#94A3B8]">·</span>{' '}
-              <span className="font-sans font-normal text-[#475569] dark:text-[#94A3B8]">
-                Cập nhật ngày {latestCvUpdatedAt}
-              </span>
+              {latestCvFileName || 'Hồ sơ năng lực trực tuyến'}
+              {latestCvUpdatedAt && (
+                <>
+                  {' '}
+                  <span className="text-[#475569] dark:text-[#94A3B8]">·</span>{' '}
+                  <span className="font-sans font-normal text-[#475569] dark:text-[#94A3B8]">
+                    Cập nhật: {latestCvUpdatedAt}
+                  </span>
+                </>
+              )}
             </div>
             <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
               Bản hồ sơ năng lực 6 khối chuẩn quốc tế dùng để xét duyệt tại Phòng Luyện Phỏng Vấn
@@ -983,6 +1029,76 @@ export const StudentProfileCvWorkspace: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* KHỐI ĐỊNH DANH KHUÔN MẶT DỰ THI TỐT NGHIỆP */}
+      <div className="rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
+        <div className="flex items-center gap-3.5 min-w-0">
+          {faceProfileState.hasReferenceFace && faceProfileState.faceReferenceUrl ? (
+            <img
+              src={faceProfileState.faceReferenceUrl}
+              alt="Ảnh khuôn mặt dự thi"
+              className="w-11 h-11 rounded-xl object-cover ring-2 ring-[#10B981] shrink-0"
+            />
+          ) : (
+            <div className="w-11 h-11 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+          )}
+          <div className="min-w-0 space-y-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                Định danh Khuôn mặt Dự thi Cuối khóa
+              </span>
+              {faceProfileState.hasReferenceFace ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 text-[11px] font-bold">
+                  <CheckCircle2 className="w-3 h-3 text-[#10B981]" />
+                  <span>Đã xác thực</span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-bold">
+                  <span>Chưa đăng ký</span>
+                </span>
+              )}
+            </div>
+            <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+              {faceProfileState.hasReferenceFace
+                ? 'Khuôn mặt mẫu của bạn đã sẵn sàng để đối chiếu tự động khi tham gia Kỳ thi tốt nghiệp.'
+                : 'Vui lòng cập nhật ảnh khuôn mặt mẫu rõ nét trước khi bước vào Kỳ thi tốt nghiệp cuối khóa.'}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setFaceModalOpen(true)}
+          className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors shrink-0 ${
+            faceProfileState.hasReferenceFace
+              ? 'bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-[#0F172A] dark:text-[#ECFDF5]'
+              : 'bg-[#10B981] hover:bg-[#059669] text-white shadow-xs'
+          }`}
+        >
+          <Camera className="w-3.5 h-3.5 text-[#10B981] [.bg-\[\#10B981\]_&]:text-white" />
+          <span>
+            {faceProfileState.hasReferenceFace
+              ? 'Cập nhật lại khuôn mặt'
+              : 'Đăng ký khuôn mặt mẫu'}
+          </span>
+        </button>
+      </div>
+
+      <FaceEnrollmentModal
+        open={faceModalOpen}
+        onClose={() => setFaceModalOpen(false)}
+        currentFaceUrl={faceProfileState.faceReferenceUrl}
+        hasReferenceFace={faceProfileState.hasReferenceFace}
+        onEnrolled={(res) => {
+          setFaceProfileState({
+            hasReferenceFace: true,
+            faceReferenceUrl: res.faceReferenceUrl,
+          });
+          showSuccessBanner('Đã cập nhật khuôn mặt mẫu dự thi thành công!');
+        }}
+      />
 
       {/* BANNER THÔNG BÁO XANH NGỌC BÍCH */}
       {statusBanner && (

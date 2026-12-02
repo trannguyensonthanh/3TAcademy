@@ -66,7 +66,7 @@ export interface SessionAiChatMessageItem {
   id: string;
   role: 'AI' | 'USER';
   content: string;
-  citations?: { label: string; jumpSec: number; slideLabel: string }[];
+  citations?: { label: string; jumpSec?: number; slideLabel: string }[];
 }
 
 /** Tin nhắn trò chuyện trực tiếp trong phòng Live Classroom. */
@@ -404,14 +404,25 @@ export const learningApi = {
    *   - Input: `sessionId`, `question`, `currentTimestampSec?` (mốc giây video đang dừng để AI ưu tiên ngữ cảnh xung quanh).
    *   - Output: Câu trả lời Markdown `answerMd`, chủ đề nhận diện `detectedTopic` và mảng trích dẫn `citations` (`jumpSec`, `slideLabel`).
    */
-  askSessionAiTutor: (sessionId: string, question: string, currentTimestampSec?: number) =>
+  askSessionAiTutor: (
+    sessionId: string,
+    question: string,
+    currentTimestampSec?: number,
+    chatHistory?: { role: 'user' | 'assistant'; content: string }[]
+  ) =>
     httpRequest<{
       answerMd: string;
       detectedTopic?: string;
-      citations: { label: string; jumpSec: number; slideLabel: string }[];
+      epistemicMode?: string;
+      citations: { label: string; jumpSec?: number; slideLabel: string }[];
     }>('/ai/tutor/ask', {
       method: 'POST',
-      body: JSON.stringify({ sessionId, question, currentTimestampSec }),
+      body: JSON.stringify({
+        sessionId,
+        question,
+        currentTimestampSec,
+        ...(chatHistory && chatHistory.length > 0 ? { chatHistory } : {}),
+      }),
     }),
 
   /**

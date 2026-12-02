@@ -1,29 +1,55 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Lock, ShieldAlert, ArrowRight, Home, LogIn } from 'lucide-react';
 import { AcademyProvider, useAcademy } from './context/AcademyContext';
 import { TopNavbar } from './components/TopNavbar';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
-import { SessionPlayerQuizModal } from './components/SessionPlayerQuizModal';
 import { FloatingAdvisorChatWidget } from './components/FloatingAdvisorChatWidget';
 import { HomeView } from './views/HomeView';
 import { CoursesCatalogView } from './views/CoursesCatalogView';
 import { CourseDetailView } from './views/CourseDetailView';
 import { AboutAcademyView } from './views/AboutAcademyView';
-import { AiAdvisorView } from './views/AiAdvisorView';
-import { VietQrCheckoutView } from './views/VietQrCheckoutView';
 import { AuthView } from './views/AuthView';
-import { OnboardingWizardView } from './views/OnboardingWizardView';
-import { StudentDashboardView } from './views/StudentDashboardView';
-import { CohortWorkspaceView } from './views/CohortWorkspaceView';
-import { InstructorPortalView } from './views/InstructorPortalView';
-import { AdminPortalView } from './views/AdminPortalView';
-import { SessionVideoRoomView } from './views/SessionVideoRoomView';
-import { AssessmentRoomView } from './views/AssessmentRoomView';
-import { AssessmentResultView } from './views/AssessmentResultView';
-import { ProctoredExamRoomView } from './views/ProctoredExamRoomView';
-import { LivestreamClassView } from './views/LivestreamClassView';
-import { CertificateVerifyView } from './views/CertificateVerifyView';
 import { AppRole, UserRole } from './types/domain';
+
+const AiAdvisorView = lazy(() =>
+  import('./views/AiAdvisorView').then((m) => ({ default: m.AiAdvisorView }))
+);
+const VietQrCheckoutView = lazy(() =>
+  import('./views/VietQrCheckoutView').then((m) => ({ default: m.VietQrCheckoutView }))
+);
+const OnboardingWizardView = lazy(() =>
+  import('./views/OnboardingWizardView').then((m) => ({ default: m.OnboardingWizardView }))
+);
+const StudentDashboardView = lazy(() =>
+  import('./views/StudentDashboardView').then((m) => ({ default: m.StudentDashboardView }))
+);
+const CohortWorkspaceView = lazy(() =>
+  import('./views/CohortWorkspaceView').then((m) => ({ default: m.CohortWorkspaceView }))
+);
+const InstructorPortalView = lazy(() =>
+  import('./views/InstructorPortalView').then((m) => ({ default: m.InstructorPortalView }))
+);
+const AdminPortalView = lazy(() =>
+  import('./views/AdminPortalView').then((m) => ({ default: m.AdminPortalView }))
+);
+const SessionVideoRoomView = lazy(() =>
+  import('./views/SessionVideoRoomView').then((m) => ({ default: m.SessionVideoRoomView }))
+);
+const AssessmentRoomView = lazy(() =>
+  import('./views/AssessmentRoomView').then((m) => ({ default: m.AssessmentRoomView }))
+);
+const AssessmentResultView = lazy(() =>
+  import('./views/AssessmentResultView').then((m) => ({ default: m.AssessmentResultView }))
+);
+const ProctoredExamRoomView = lazy(() =>
+  import('./views/ProctoredExamRoomView').then((m) => ({ default: m.ProctoredExamRoomView }))
+);
+const LivestreamClassView = lazy(() =>
+  import('./views/LivestreamClassView').then((m) => ({ default: m.LivestreamClassView }))
+);
+const CertificateVerifyView = lazy(() =>
+  import('./views/CertificateVerifyView').then((m) => ({ default: m.CertificateVerifyView }))
+);
 
 interface RoleAccessGuardProps {
   allowedRoles: UserRole[];
@@ -250,10 +276,10 @@ const AppRouter: React.FC = () => {
       return <AssessmentRoomView assessmentId={assessmentId} />;
     }
 
-    // Proctored Final Exam Room (/app/exams/:assessmentId or /app/exams/:assessmentId/proctored)
-    if (cleanPath.startsWith('/app/exams/')) {
+    // Proctored Final Exam Room (/app/exams/:assessmentId, /app/exam/:assessmentId, or .../proctored)
+    if (cleanPath.startsWith('/app/exams/') || cleanPath.startsWith('/app/exam/')) {
       const examId = decodeURIComponent(
-        cleanPath.replace('/app/exams/', '').replace(/\/proctored$/, '')
+        cleanPath.replace(/^\/app\/exams?\//, '').replace(/\/proctored$/, '')
       );
       return <ProctoredExamRoomView assessmentId={examId} />;
     }
@@ -355,10 +381,11 @@ export default function App() {
         <TopNavbar />
         <main className="flex-1">
           <AppErrorBoundary>
-            <AppRouter />
+            <Suspense fallback={<AuthRestoringScreen />}>
+              <AppRouter />
+            </Suspense>
           </AppErrorBoundary>
         </main>
-        <SessionPlayerQuizModal />
         <CommandPaletteModal />
         <FloatingAdvisorChatWidget />
       </div>

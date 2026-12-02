@@ -3,53 +3,127 @@
  * TỆP: apps/api/src/integrations/aiService.client.ts
  * VAI TRÒ TRONG KIẾN TRÚC 3 TẦNG:
  *   - Tầng Backend (`apps/api`) — Cầu nối HTTP trung tâm (Internal Service Client)
- *     giao tiếp trực tiếp với tầng AI Service (`apps/ai-service`, chạy FastAPI/Python).
- *   - Chuẩn hóa cơ chế bảo mật nội bộ (`X-Internal-Key`), truy vết log xuyên dịch vụ
- *     (`X-Request-ID`), và kiểm soát thời gian chờ (`AbortSignal.timeout`) để tránh
- *     nghẽn cổ chai Backend khi AI Service phản hồi chậm hoặc tạm ngắt.
- *
- * LIÊN KẾT CHÉO (CROSS-LAYER):
- *   - Nhận gọi từ các route modules của `apps/api/src/modules/`:
- *     + `catalog/catalog.routes.ts`    -> gọi `askAdvisor()`
- *     + `learning/learning.routes.ts`  -> gọi `askSessionTutor()`
- *     + `profile/profile.routes.ts`    -> gọi `parseCvPdf()`, `screenCv()`
- *     + `teach/teach.routes.ts`        -> gọi `generateQuizDraft()`
- *   - Gọi tiếp sang các endpoint FastAPI trong `apps/ai-service/src/api/routes/`:
- *     + `rag_chat.py`     -> `POST /api/v1/ai/advisor/ask`, `POST /api/v1/ai/tutor/ask`
- *     + `career_ai.py`    -> `POST /api/v1/ai/cv/parse`, `POST /api/v1/ai/mock-interviews/round1-cv-defense`
- *     + `grading_ai.py`   -> `POST /api/v1/ai/assessments/generate-quiz`
- *   - Khi các lời gọi ở đây ném lỗi hoặc hết timeout, từng route module sẽ chủ động
- *     chuyển sang nhánh Fallback (ví dụ: `ragAi.service.ts` hoặc bộ phân tích dự phòng)
- *     để hệ thống vẫn phục vụ người dùng liên tục (Graceful Degradation).
+ *     giao tiếp với cụm dịch vụ Python AI (`apps/ai-service`) theo kiến trúc Chịu lỗi Kép:
+ *     1. **Primary Endpoint (`AI_SERVICE_URL`):** Máy chủ GPU chính (ví dụ AWS Tokyo T4 hoặc RTX local).
+ *     2. **Standby Fallback Endpoint (`AI_SERVICE_FALLBACK_URL`):** Máy chủ CPU dự phòng (ví dụ Azure CPU / Docker CPU)
+ *        tự động tiếp nhận lưu lượng tức thì qua **Circuit Breaker 3 trạng thái (`CLOSED -> OPEN -> HALF_OPEN`)**
+ *        khi nút GPU tắt tiết kiệm chi phí, quá tải HTTP 429/5xx hoặc đứt mạng.
+ *     3. Nếu cả 2 nút AI đều ngoại tuyến, ngoại lệ được trả nhanh về từng route module để kích hoạt
+ *        tuyến dự phòng nội bộ (`ragAi.service.ts`, `FALLBACK_HEARTBEAT`) đảm bảo không bao giờ sập phòng thi/lớp học.
  * ============================================================================
  */
 import { env } from '../config/env.js';
 
-/**
- * Lớp Client HTTP trung tâm giao tiếp giữa Node.js Backend (`apps/api`) và Python AI Service (`apps/ai-service`).
- *
- * - **Mục tiêu:** Đóng gói cấu hình base URL, header xác thực nội bộ và các phương thức
- *   định kiểu mạnh (strongly-typed) cho từng nghiệp vụ AI.
- * - **Cơ chế bảo mật:** Mọi request đều đính kèm `X-Internal-Key` khớp với `INTERNAL_API_KEY`
- *   giữa hai service, ngăn người dùng bên ngoài gọi trực tiếp vào AI Service.
- */
+// Allow decoding, cloud ASR retries and local Whisper before this request expires.
+const INTERVIEW_TRANSCRIPTION_TIMEOUT_MS = 120_000;
+
+export type CircuitBreakerState = 'CLOSED' | 'OPEN' | 'HALF_OPEN';
+
+export interface AiServiceClientOptions {
+  primaryUrl?: string;
+  fallbackUrl?: string;
+  apiKey?: string;
+  failureThreshold?: number;
+  cooldownMs?: number;
+}
+
+class HttpStatusError extends Error {
+  status: number;
+  constructor(status: number, statusText: string) {
+    super(`AI Service request failed with status ${status}: ${statusText}`);
+    this.name = 'HttpStatusError';
+    this.status = status;
+  }
+}
+
+function isServerOrTransientFailure(err: unknown): boolean {
+  if (err instanceof HttpStatusError) {
+    // Chỉ coi HTTP 429 (quá tải quota) và 5xx là lỗi sức khỏe máy chủ cần ngắt cầu dao;
+    // các mã 400/401/403/404 là lỗi nghiệp vụ hợp lệ từ phía client, KHÔNG ngắt cầu dao GPU.
+    return err.status === 429 || err.status >= 500;
+  }
+  return true;
+}
+
 export class AiServiceClient {
-  private baseUrl = env.AI_SERVICE_URL.replace(/\/+$/, '');
-  private apiKey = env.INTERNAL_API_KEY;
+  private primaryUrl: string;
+  private fallbackUrl: string | undefined;
+  private apiKey: string;
+  private failureThreshold: number;
+  private cooldownMs: number;
+
+  private circuitState: CircuitBreakerState = 'CLOSED';
+  private consecutiveFailures = 0;
+  private nextHalfOpenAtMs = 0;
+
+  constructor(opts: AiServiceClientOptions = {}) {
+    this.primaryUrl = (opts.primaryUrl ?? env.AI_SERVICE_URL).replace(/\/+$/, '');
+    const rawFallback = (opts.fallbackUrl ?? env.AI_SERVICE_FALLBACK_URL ?? '').replace(/\/+$/, '');
+    this.fallbackUrl = rawFallback && rawFallback !== this.primaryUrl ? rawFallback : undefined;
+    this.apiKey = opts.apiKey ?? env.INTERNAL_API_KEY;
+    this.failureThreshold = Math.max(1, opts.failureThreshold ?? env.AI_CIRCUIT_FAILURE_THRESHOLD ?? 2);
+    this.cooldownMs = Math.max(500, opts.cooldownMs ?? env.AI_CIRCUIT_OPEN_COOLDOWN_MS ?? 30000);
+  }
+
+  getCircuitStatus() {
+    const now = Date.now();
+    const effectiveState: CircuitBreakerState =
+      this.circuitState === 'OPEN' && now >= this.nextHalfOpenAtMs
+        ? 'HALF_OPEN'
+        : this.circuitState;
+    return {
+      state: effectiveState,
+      consecutiveFailures: this.consecutiveFailures,
+      primaryUrl: this.primaryUrl,
+      fallbackUrl: this.fallbackUrl ?? null,
+      fallbackConfigured: Boolean(this.fallbackUrl),
+      activeTarget:
+        effectiveState === 'OPEN' && this.fallbackUrl ? this.fallbackUrl : this.primaryUrl,
+    };
+  }
+
+  private async fetchJsonFromBaseUrl<T>(
+    baseUrl: string,
+    endpoint: string,
+    options: RequestInit,
+    correlationId: string,
+    timeoutMs: number
+  ): Promise<T> {
+    const headers = new Headers(options.headers || {});
+    headers.set('X-Internal-Key', this.apiKey);
+    headers.set('X-Request-ID', correlationId);
+    headers.set('Content-Type', 'application/json');
+
+    const res = await fetch(`${baseUrl}${endpoint}`, {
+      ...options,
+      headers,
+      signal: options.signal ?? AbortSignal.timeout(timeoutMs),
+    });
+
+    if (!res.ok) {
+      throw new HttpStatusError(res.status, res.statusText);
+    }
+
+    return res.json() as Promise<T>;
+  }
+
+  private onPrimarySuccess(): void {
+    this.consecutiveFailures = 0;
+    this.circuitState = 'CLOSED';
+    this.nextHalfOpenAtMs = 0;
+  }
+
+  private onPrimaryFailure(): void {
+    this.consecutiveFailures += 1;
+    if (this.circuitState === 'HALF_OPEN' || this.consecutiveFailures >= this.failureThreshold) {
+      this.circuitState = 'OPEN';
+      this.nextHalfOpenAtMs = Date.now() + this.cooldownMs;
+    }
+  }
 
   /**
-   * Hàm nền tảng thực thi lời gọi HTTP sang `apps/ai-service` kèm xác thực, correlation ID và timeout.
-   *
-   * - **Mục tiêu:** Tập trung logic dựng header, gọi `fetch`, áp đặt giới hạn thời gian chờ
-   *   và kiểm tra trạng thái HTTP phản hồi tại một nơi duy nhất.
-   * - **Liên kết luồng (Cross-layer):** Được gọi nội bộ bởi tất cả các phương thức chuyên biệt
-   *   trong `AiServiceClient` (`askAdvisor`, `askSessionTutor`, `parseCvPdf`, `screenCv`, `generateQuizDraft`).
-   * - **Đầu vào:**
-   *   + `endpoint`: Đường dẫn tương đối trên AI Service (ví dụ: `/api/v1/ai/tutor/ask`).
-   *   + `options`: Tùy chọn `RequestInit` (method, body, headers tùy biến, AbortSignal).
-   *   + `correlationId`: Mã truy vết request (`X-Request-ID`, mặc định `'internal'`) để đối soát log giữa 2 tầng.
-   *   + `timeoutMs`: Ngưỡng timeout tính bằng mili-giây (mặc định `2500ms`) nhằm fail-fast để kích hoạt fallback sớm.
-   * - **Đầu ra:** Promise giải mã JSON phản hồi theo kiểu generic `T`; ném `Error` nếu HTTP status không nằm trong `2xx` hoặc vượt quá timeout.
+   * Thực thi HTTP request có bảo vệ bởi Circuit Breaker 3 trạng thái (`CLOSED -> OPEN -> HALF_OPEN`)
+   * và tự động chuyển hướng sang `fallbackUrl` (CPU Standby) ngay khi nút GPU chính gặp sự cố.
    */
   async request<T>(
     endpoint: string,
@@ -57,44 +131,80 @@ export class AiServiceClient {
     correlationId = 'internal',
     timeoutMs = 2500
   ): Promise<T> {
-    // Bước 1: Khởi tạo tập header chuẩn cho giao tiếp nội bộ giữa Backend và AI Service
-    // (X-Internal-Key để xác thực service-to-service, X-Request-ID để truy vết log phân tán)
-    const headers = new Headers(options.headers || {});
-    headers.set('X-Internal-Key', this.apiKey);
-    headers.set('X-Request-ID', correlationId);
-    headers.set('Content-Type', 'application/json');
+    const now = Date.now();
 
-    // Bước 2: Gửi HTTP request kèm AbortSignal.timeout để cắt kết nối nếu AI Service xử lý quá lâu
-    // giúp Backend không bị treo event-loop và kịp chuyển sang cơ chế fallback cục bộ
-    const res = await fetch(`${this.baseUrl}${endpoint}`, {
-      ...options,
-      headers,
-      signal: options.signal ?? AbortSignal.timeout(timeoutMs),
-    });
-
-    // Bước 3: Kiểm tra mã HTTP trả về; nếu lỗi (4xx/5xx) lập tức ném Exception cho caller xử lý fallback
-    if (!res.ok) {
-      throw new Error(`AI Service request failed with status ${res.status}: ${res.statusText}`);
+    // Nếu cầu dao đang OPEN và chưa hết thời gian chờ phục hồi -> đi thẳng sang nút CPU dự phòng (tốn 0ms chờ timeout GPU!)
+    if (this.circuitState === 'OPEN') {
+      if (now < this.nextHalfOpenAtMs) {
+        if (this.fallbackUrl) {
+          return this.fetchJsonFromBaseUrl<T>(
+            this.fallbackUrl,
+            endpoint,
+            options,
+            correlationId,
+            timeoutMs
+          );
+        }
+        // Không cấu hình URL dự phòng thứ 2: vẫn thử gọi primary hoặc để route caller dùng fallback nội bộ
+      } else {
+        this.circuitState = 'HALF_OPEN';
+      }
     }
 
-    // Bước 4: Parse phần thân JSON trả về theo đúng kiểu dữ liệu kỳ vọng `T`
-    return res.json() as Promise<T>;
+    try {
+      const result = await this.fetchJsonFromBaseUrl<T>(
+        this.primaryUrl,
+        endpoint,
+        options,
+        correlationId,
+        timeoutMs
+      );
+      this.onPrimarySuccess();
+      return result;
+    } catch (primaryErr) {
+      if (!isServerOrTransientFailure(primaryErr)) {
+        throw primaryErr;
+      }
+
+      this.onPrimaryFailure();
+
+      if (this.fallbackUrl) {
+        return this.fetchJsonFromBaseUrl<T>(
+          this.fallbackUrl,
+          endpoint,
+          options,
+          correlationId,
+          timeoutMs
+        );
+      }
+
+      throw primaryErr;
+    }
   }
 
-  /**
-   * Gửi câu hỏi tư vấn lộ trình học tập công khai sang AI Advisor.
-   *
-   * - **Mục tiêu:** Nhờ AI Service thực hiện RAG trên kho tri thức công khai (`PUBLIC`) để tư vấn khóa học, lịch khai giảng.
-   * - **Liên kết luồng (Cross-layer):**
-   *   + Được gọi từ: `apps/api/src/modules/catalog/catalog.routes.ts` (`POST /api/v1/advisor/ask`).
-   *   + Gọi sang AI Service: `POST /api/v1/ai/advisor/ask` (`apps/ai-service/src/api/routes/rag_chat.py` -> hàm `ask_advisor`).
-   * - **Đầu vào:** `question` (câu hỏi người dùng), `correlationId` (mã truy vết request).
-   * - **Đầu ra:** Đối tượng chứa câu trả lời Markdown (`answerMd`) và danh sách trích dẫn (`citations`).
-   */
-  async askAdvisor(question: string, correlationId?: string) {
+  async askAdvisor(
+    questionOrPayload:
+      | string
+      | {
+          question: string;
+          accountId?: number;
+          enrolledCourseIds?: number[];
+          learnerProfile?: Record<string, unknown>;
+          chatHistory?: Array<{ role: string; content: string }>;
+        },
+    correlationId?: string
+  ) {
+    const bodyPayload =
+      typeof questionOrPayload === 'string'
+        ? { question: questionOrPayload }
+        : questionOrPayload;
     return this.request<{
+      recommendedCourseSlug?: string;
+      recommendedCohortId?: string;
+      recommendedCohortCodes?: string[];
       answerMd: string;
       citations: Array<{ chunkId: number; sourceType: string; snippet: string }>;
+      epistemicMode?: string;
       rerankBackend?: string;
       maxRelevanceScore?: number;
       agentTrace?: Array<Record<string, unknown>>;
@@ -102,37 +212,33 @@ export class AiServiceClient {
       '/api/v1/ai/advisor/ask',
       {
         method: 'POST',
-        body: JSON.stringify({ question }),
+        body: JSON.stringify(bodyPayload),
       },
       correlationId,
       15000
     );
   }
 
-  /**
-   * Gửi câu hỏi của học viên trong phòng học sang Trợ giảng AI (Session Tutor RAG).
-   *
-   * - **Mục tiêu:** Giải đáp kiến thức chuyên sâu bám sát giáo trình buổi học và mốc thời gian video đang xem.
-   * - **Liên kết luồng (Cross-layer):**
-   *   + Được gọi từ: `apps/api/src/modules/learning/learning.routes.ts` (`POST /api/v1/sessions/:sessionId/tutor/ask`).
-   *   + Gọi sang AI Service: `POST /api/v1/ai/tutor/ask` (`apps/ai-service/src/api/routes/rag_chat.py` -> hàm `ask_tutor`).
-   *   + Fallback khi lỗi/timeout: `learning.routes.ts` chuyển sang `askCourseTutorRag()` trong `ragAi.service.ts`.
-   * - **Đầu vào:** `payload` gồm `cohortId`, `sessionId`, `question`, `currentVideoSec` (giây hiện tại trên trình phát video).
-   * - **Đầu ra:** `answerMd` (nội dung giải thích), `detectedTopic` (chủ đề nhận diện) và `citations` (mốc giây/trang slide).
-   */
   async askSessionTutor(
     payload: {
       cohortId: number;
       sessionId: number;
       question: string;
       currentVideoSec: number;
+      accountId?: number;
+      courseId?: number;
+      enrolledCourseIds?: number[];
+      learnerProfile?: Record<string, unknown>;
+      chatHistory?: Array<{ role: string; content: string }>;
     },
     correlationId?: string
   ) {
     return this.request<{
       answerMd: string;
       detectedTopic?: string;
+      epistemicMode?: string;
       citations: Array<{
+        sourceType?: string;
         chunkId?: number;
         startSec?: number;
         endSec?: number;
@@ -156,62 +262,136 @@ export class AiServiceClient {
     );
   }
 
-  /**
-   * Yêu cầu AI Service bóc tách văn bản thô từ CV (PDF/text) thành dữ liệu cấu trúc JSON.
-   *
-   * - **Mục tiêu:** Trích xuất tự động danh sách kỹ năng, dự án, thông tin liên hệ (SĐT, GitHub, LinkedIn),
-   *   tiêu đề nghề nghiệp và mục tiêu từ nội dung CV của học viên.
-   * - **Liên kết luồng (Cross-layer):**
-   *   + Được gọi từ: `apps/api/src/modules/profile/profile.routes.ts` (`POST /api/v1/me/cv-parse`).
-   *   + Gọi sang AI Service: `POST /api/v1/ai/cv/parse` (`apps/ai-service/src/api/routes/career_ai.py` -> hàm `parse_cv_endpoint`).
-   * - **Đầu vào:** `rawText` (chuỗi văn bản đã đọc từ CV; gửi song song 2 key `raw_text` và `rawText` để tương thích cả snake_case/camelCase).
-   * - **Đầu ra:** Cấu trúc hồ sơ bóc tách gồm `skills`, `externalSkills`, `projects`, `phone`, `githubUrl`, `linkedinUrl`, `headline`, `careerObjective`.
-   */
-  async parseCvPdf(rawText: string, correlationId?: string) {
+  async parseCvPdf(
+    rawTextOrPayload:
+      | string
+      | {
+          rawText?: string;
+          pdfBase64?: string;
+          strictVerbatim?: boolean;
+        },
+    correlationId?: string
+  ) {
+    const bodyPayload =
+      typeof rawTextOrPayload === 'string'
+        ? { raw_text: rawTextOrPayload, rawText: rawTextOrPayload }
+        : {
+            raw_text: rawTextOrPayload.rawText ?? '',
+            rawText: rawTextOrPayload.rawText ?? '',
+            pdf_base64: rawTextOrPayload.pdfBase64,
+            pdfBase64: rawTextOrPayload.pdfBase64,
+            strict_verbatim: rawTextOrPayload.strictVerbatim ?? true,
+            strictVerbatim: rawTextOrPayload.strictVerbatim ?? true,
+          };
+
     return this.request<{
-      skills?: string[];
-      externalSkills?: Array<{ name: string; note?: string }>;
-      projects?: Array<Record<string, unknown>>;
+      analysisEngine?: string;
+      fullName?: string;
+      headline?: string;
+      careerObjective?: string;
+      email?: string;
       phone?: string;
       githubUrl?: string;
       linkedinUrl?: string;
-      headline?: string;
-      careerObjective?: string;
+      skills?: string[];
+      externalSkills?: Array<{ name: string; note?: string }>;
+      projects?: Array<Record<string, unknown>>;
+      workExperience?: Array<Record<string, unknown>>;
+      education?: Array<Record<string, unknown>>;
+      awardsAndCerts?: Array<Record<string, unknown>>;
+      layoutMeta?: Record<string, unknown>;
+      cacheHit?: boolean;
     }>(
       '/api/v1/ai/cv/parse',
       {
         method: 'POST',
-        body: JSON.stringify({ raw_text: rawText, rawText }),
+        body: JSON.stringify(bodyPayload),
       },
-      correlationId
+      correlationId,
+      18000
     );
   }
 
-  /**
-   * Chấm điểm mức độ phù hợp giữa CV ứng viên và Mô tả công việc (JD) cho Vòng 1 Phỏng vấn AI.
-   *
-   * - **Mục tiêu:** Đối chiếu dữ liệu CV đã bóc tách với JD mục tiêu, tính điểm match (`matchScore`),
-   *   chỉ ra kỹ năng còn thiếu (`missingSkills`) và nhận xét phản biện CV (`feedback`).
-   * - **Liên kết luồng (Cross-layer):**
-   *   + Được gọi từ: `apps/api/src/modules/profile/profile.routes.ts` (`POST /api/v1/interviews/screen-cv`).
-   *   + Gọi sang AI Service: `POST /api/v1/ai/mock-interviews/round1-cv-defense` (`apps/ai-service/src/api/routes/career_ai.py` -> hàm `round1_cv_defense`).
-   * - **Đầu vào:** `payload` gồm `cvData` (hồ sơ đã bóc tách), `targetLevel` (cấp bậc), `targetRole` (vị trí ứng tuyển), `jdRawText` (nội dung JD).
-   * - **Đầu ra:** Điểm phù hợp (`matchScore`/`match_score`), mảng kỹ năng thiếu (`missingSkills`/`missing_skills`), và nhận xét chi tiết (`feedback`).
-   */
+  async extractJdPdf(
+    payload: {
+      pdfBase64?: string;
+      rawText?: string;
+      fileName?: string;
+    },
+    correlationId?: string
+  ) {
+    return this.request<{
+      jdText: string;
+      companyName?: string;
+      roleTitle?: string;
+      detectedLevel?: 'INTERN' | 'FRESHER' | 'JUNIOR' | 'SENIOR' | string;
+      interviewerPersona?: {
+        name: string;
+        title: string;
+        gender: 'male' | 'female' | string;
+        domainFamily?: string;
+      };
+      extractionEngine: string;
+      pageCount: number;
+      twoColumnDetected?: boolean;
+    }>(
+      '/api/v1/ai/jd/extract-pdf',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          pdf_base64: payload.pdfBase64,
+          pdfBase64: payload.pdfBase64,
+          raw_text: payload.rawText ?? '',
+          rawText: payload.rawText ?? '',
+          file_name: payload.fileName ?? '',
+          fileName: payload.fileName ?? '',
+        }),
+      },
+      correlationId,
+      18000
+    );
+  }
+
   async screenCv(
     payload: {
       cvData: Record<string, unknown>;
       targetLevel: string;
       targetRole: string;
+      targetCompany?: string;
       jdRawText: string;
     },
     correlationId?: string
   ) {
     return this.request<{
+      analysisEngine?: string;
       matchScore?: number;
       match_score?: number;
+      passedGate?: boolean;
+      canProceedStretch?: boolean;
+      gateStatus?: string;
+      hasMinimumCvContent?: boolean;
+      detectedCompanyName?: string;
+      detectedRoleTitle?: string;
+      detectedLevel?: string;
+      interviewerPersona?: {
+        name: string;
+        title: string;
+        gender: string;
+        domainFamily?: string;
+      };
+      sectionScores?: {
+        skillsCoveragePct?: number;
+        projectImpactPct?: number;
+        credentialsPct?: number;
+        coreSkillsPct?: number;
+        projectRelevancePct?: number;
+        foundationsPct?: number;
+      };
+      matchedSkills?: string[];
       missingSkills?: string[];
       missing_skills?: string[];
+      layoutAndPresentationFeedback?: string;
+      jdMatchEvaluation?: string;
       feedback?: string;
     }>(
       '/api/v1/ai/mock-interviews/round1-cv-defense',
@@ -221,25 +401,66 @@ export class AiServiceClient {
           cv_parsed_data: payload.cvData,
           target_level: payload.targetLevel,
           target_role: payload.targetRole,
+          target_company: payload.targetCompany,
           jd_raw_text: payload.jdRawText,
         }),
       },
-      correlationId
+      correlationId,
+      14000
     );
   }
 
-  /**
-   * Yêu cầu AI Service sinh bản nháp bộ câu hỏi trắc nghiệm (MCQ) dựa trên nội dung/transcript buổi học.
-   *
-   * - **Mục tiêu:** Hỗ trợ Giảng viên tạo nhanh ngân hàng câu hỏi kiểm tra sau buổi học có gắn thẻ kỹ năng (`skillId`)
-   *   và giải thích đáp án (`explanationMd`).
-   * - **Liên kết luồng (Cross-layer):**
-   *   + Được gọi từ: `apps/api/src/modules/teach/teach.routes.ts` (`POST /api/v1/teach/sessions/:sessionId/generate-quiz`).
-   *   + Gọi sang AI Service: `POST /api/v1/ai/assessments/generate-quiz` (`apps/ai-service/src/api/routes/grading_ai.py` -> hàm `generate_session_quiz`).
-   * - **Đầu vào:** `params` gồm `sessionId`, `sessionTitle`, `transcriptText`, `skillIds` (danh sách ID kỹ năng khóa học), `questionCount` (mặc định 4 câu).
-   *   Sử dụng `timeoutMs = 4000` (cao hơn mặc định 2500ms) vì tác vụ sinh nhiều câu hỏi JSON cần thời gian suy luận dài hơn.
-   * - **Đầu ra:** Đối tượng chứa `session_id` và mảng `generated_items` (mỗi câu gồm `prompt`, `options`, `correctIndex`, `explanationMd`, `skillId`).
-   */
+  async planInterviewSession(
+    payload: {
+      candidateName: string;
+      cvData: Record<string, unknown>;
+      targetLevel: string;
+      targetRole: string;
+      targetCompany?: string;
+      jdRawText: string;
+      previousQuestions?: string[];
+      sessionSeed?: string;
+    },
+    correlationId?: string
+  ) {
+    return this.request<{
+      planEngine: string;
+      companyName?: string;
+      roleTitle?: string;
+      interviewerPersona?: {
+        name: string;
+        title: string;
+        gender: string;
+        domainFamily?: string;
+      };
+      openingQuestion: string;
+      plannedQuestions: Array<{
+        turnIndex: number;
+        stageTag: string;
+        focusSkill: string;
+        questionText: string;
+        expectedMechanisms: string[];
+      }>;
+    }>(
+      '/api/v1/ai/mock-interviews/plan-session',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          candidate_name: payload.candidateName,
+          cv_parsed_data: payload.cvData,
+          target_level: payload.targetLevel,
+          target_role: payload.targetRole,
+          target_company: payload.targetCompany,
+          jd_raw_text: payload.jdRawText,
+          previous_questions: payload.previousQuestions ?? [],
+          session_seed: payload.sessionSeed,
+        }),
+      },
+      correlationId,
+      14000
+    );
+  }
+
   async generateQuizDraft(
     params: {
       sessionId: number;
@@ -276,32 +497,43 @@ export class AiServiceClient {
     );
   }
 
-  /**
-   * Chấm điểm một lượt trả lời phỏng vấn Vòng 2 theo Rubric 3 tiêu chí (Technical 50% + STAR 30% + Fluency 20%).
-   *
-   * - **Mục tiêu:** Đánh giá định lượng tốc độ nói (WPM), mật độ từ đệm, cấu trúc STAR và độ bao phủ kiến thức.
-   * - **Liên kết luồng (Cross-layer):**
-   *   + Được gọi từ: `apps/api/src/modules/profile/profile.routes.ts` (`POST /api/v1/interviews/:interviewId/turn`).
-   *   + Gọi sang AI Service: `POST /api/v1/ai/mock-interviews/evaluate-answer` (`apps/ai-service/src/api/routes/career_ai.py`).
-   */
   async evaluateInterviewTurn(
     payload: {
       question: string;
       transcriptAnswer: string;
       durationSeconds?: number;
       expectedKeywords?: string[];
+      focusSkill?: string;
+      cvSkills?: string[];
+      turnIndex?: number;
+      totalExchangesSoFar?: number;
+      turnAction?: 'ANSWER' | 'ASK_CLARIFICATION' | 'SKIP_QUESTION' | string;
+      personaGender?: string;
+      plannedQuestions?: Array<Record<string, unknown>>;
+      targetRole?: string;
+      targetLevel?: string;
+      jdRawText?: string;
     },
     correlationId?: string
   ) {
     return this.request<{
+      analysisEngine?: string;
+      answerCategory?: string;
+      nextAction?: 'CLARIFY_SAME_TURN' | 'FOLLOW_UP' | 'NEXT_TOPIC' | 'WRAP_UP' | string;
+      cvClaimMismatch?: boolean;
       overallScore: number;
       technicalScore: number;
       starStructureScore: number;
       fluencyScore: number;
+      feedback?: string;
+      idealAnswerGuide?: string;
+      nextQuestionText?: string;
+      nextStageTag?: string;
       speechMetrics: {
         wordCount: number;
         wordsPerMinute: number;
         fillerCount: number;
+        hesitationPenalized?: boolean;
       };
     }>(
       '/api/v1/ai/mock-interviews/evaluate-answer',
@@ -312,22 +544,81 @@ export class AiServiceClient {
           transcriptAnswer: payload.transcriptAnswer,
           durationSeconds: payload.durationSeconds ?? 30,
           expectedKeywords: payload.expectedKeywords ?? [],
+          focusSkill: payload.focusSkill,
+          cvSkills: payload.cvSkills ?? [],
+          turnIndex: payload.turnIndex ?? 0,
+          totalExchangesSoFar: payload.totalExchangesSoFar ?? 0,
+          turnAction: payload.turnAction ?? 'ANSWER',
+          personaGender: payload.personaGender ?? 'male',
+          plannedQuestions: payload.plannedQuestions ?? [],
+          targetRole: payload.targetRole ?? 'AI / Backend Engineer',
+          targetLevel: payload.targetLevel ?? 'JUNIOR',
+          jdRawText: payload.jdRawText ?? '',
         }),
       },
       correlationId,
-      4000
+      14000
     );
   }
 
-  /**
-   * Gửi khung hình Webcam dạng Base64 sang pipeline Computer Vision giám sát thi 2 tầng (Proctoring CV).
-   *
-   * - **Mục tiêu:** Phát hiện khuôn mặt (MediaPipe/YuNet ONNX), ước lượng góc quay đầu 3D (SolvePnP),
-   *   phát hiện vật thể cấm (YOLOv8n ONNX) và leo thang xác minh Gemini Vision khi có nghi vấn.
-   * - **Liên kết luồng (Cross-layer):**
-   *   + Được gọi từ: `apps/api/src/modules/assessment/assessment.routes.ts` (`POST /api/v1/assessments/:assessmentId/proctoring-snapshot`).
-   *   + Gọi sang AI Service: `POST /api/v1/ai/proctoring/analyze-frame` (`apps/ai-service/src/api/routes/proctoring_ai.py`).
-   */
+  async synthesizeInterviewTts(
+    payload: {
+      text: string;
+      personaGender?: string;
+      voiceId?: string;
+    },
+    correlationId?: string
+  ) {
+    return this.request<{
+      audioBase64: string;
+      mimeType: string;
+      voiceId: string;
+      normalizedText: string;
+      byteLength: number;
+    }>(
+      '/api/v1/ai/mock-interviews/tts',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          text: payload.text,
+          personaGender: payload.personaGender ?? 'male',
+          voiceId: payload.voiceId,
+        }),
+      },
+      correlationId,
+      12000
+    );
+  }
+
+  async transcribeInterviewAudio(
+    payload: {
+      audioBase64: string;
+      mimeType?: string;
+      contextHints?: string[];
+    },
+    correlationId?: string
+  ) {
+    return this.request<{
+      transcript: string;
+      durationSeconds: number;
+      voicedDurationSeconds: number;
+      asrEngine: string;
+      glossaryUsed?: string;
+    }>(
+      '/api/v1/ai/mock-interviews/stt',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          audioBase64: payload.audioBase64,
+          mimeType: payload.mimeType ?? 'audio/webm',
+          contextHints: payload.contextHints ?? [],
+        }),
+      },
+      correlationId,
+      INTERVIEW_TRANSCRIPTION_TIMEOUT_MS
+    );
+  }
+
   async analyzeProctoringFrame<T = Record<string, unknown>>(
     payload: {
       imageBase64: string;
@@ -348,7 +639,239 @@ export class AiServiceClient {
       6500
     );
   }
+
+  async ingestLectureVideoAsync(
+    payload: {
+      sessionId: number;
+      recordingUrl: string;
+      mediaBase64?: string;
+      mediaExt?: string;
+      transcriptHint?: string;
+    },
+    correlationId?: string
+  ) {
+    return this.request<{
+      jobId: string;
+      jobType: string;
+      sessionId: number;
+      dispatchMode: string;
+      status: string;
+    }>(
+      '/api/v1/ai/media/ingest-video-async',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          sessionId: payload.sessionId,
+          recordingUrl: payload.recordingUrl,
+          mediaBase64: payload.mediaBase64,
+          mediaExt: payload.mediaExt ?? '.mp4',
+          transcriptHint: payload.transcriptHint,
+        }),
+      },
+      correlationId,
+      8000
+    );
+  }
+
+  async ingestLectureMaterialAsync(
+    payload: {
+      sessionId: number;
+      r2Key: string;
+      rawMarkdown?: string;
+      pdfBase64?: string;
+    },
+    correlationId?: string
+  ) {
+    return this.request<{
+      jobId: string;
+      jobType: string;
+      sessionId: number;
+      dispatchMode: string;
+      status: string;
+    }>(
+      '/api/v1/ai/media/ingest-material-async',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          sessionId: payload.sessionId,
+          r2Key: payload.r2Key,
+          rawMarkdown: payload.rawMarkdown ?? '',
+          pdfBase64: payload.pdfBase64,
+        }),
+      },
+      correlationId,
+      8000
+    );
+  }
+
+  async getMediaIngestJobStatus(jobId: string, correlationId?: string) {
+    return this.request<{
+      jobId: string;
+      jobType?: string;
+      sessionId?: number;
+      status: 'QUEUED' | 'RUNNING' | 'COMPLETED' | 'FAILED';
+      result?: Record<string, unknown>;
+      error?: string;
+    }>(`/api/v1/ai/media/jobs/${encodeURIComponent(jobId)}`, { method: 'GET' }, correlationId, 5000);
+  }
+
+  async embedTextsNeural1024(
+    texts: string[],
+    isQuery = false,
+    correlationId?: string
+  ) {
+    return this.request<{
+      model: string;
+      dimensions: number;
+      vectors: number[][];
+    }>(
+      '/api/v1/ai/embeddings',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          texts,
+          isQuery,
+        }),
+      },
+      correlationId,
+      15000
+    );
+  }
+
+  async syncDatabaseNeuralEmbeddings(force = true, correlationId?: string) {
+    return this.request<{
+      synced: boolean;
+      model: string;
+      dimensions: number;
+      updated: {
+        chunks: number;
+        courses: number;
+        assessmentItems: number;
+      };
+    }>(
+      '/api/v1/ai/embeddings/sync-db',
+      {
+        method: 'POST',
+        body: JSON.stringify({ force }),
+      },
+      correlationId,
+      30000
+    );
+  }
+
+  async enrollReferenceFace(imageBase64: string, strictQuality = true, correlationId?: string) {
+    return this.request<{
+      ok: boolean;
+      reasonCode: string;
+      model?: string;
+      faceCount: number;
+      qualityScore?: number;
+      headPose?: { yawDeg: number; pitchDeg: number; rollDeg: number };
+      embedding512?: number[];
+      messageVi: string;
+      latencyMs?: number;
+    }>(
+      '/api/v1/ai/proctoring/enroll-face',
+      {
+        method: 'POST',
+        body: JSON.stringify({ imageBase64, strictQuality }),
+      },
+      correlationId,
+      12000
+    );
+  }
+
+  async verifyReferenceFace(
+    payload: {
+      imageBase64: string;
+      referenceEmbedding512: number[];
+      threshold?: number;
+    },
+    correlationId?: string
+  ) {
+    return this.request<{
+      status: 'VERIFIED' | 'MISMATCH' | 'NO_SINGLE_FACE' | 'INVALID_REFERENCE';
+      matched: boolean;
+      reasonCode?: string;
+      faceCount: number;
+      headPose: { yawDeg: number; pitchDeg: number; rollDeg: number };
+      cosineSimilarity: number;
+      matchPercent: number;
+      messageVi: string;
+      latencyMs?: number;
+    }>(
+      '/api/v1/ai/proctoring/verify-face',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          imageBase64: payload.imageBase64,
+          referenceEmbedding512: payload.referenceEmbedding512,
+          threshold: payload.threshold ?? 0.38,
+        }),
+      },
+      correlationId,
+      12000
+    );
+  }
+
+  async analyzeProctoringAudio(
+    payload: {
+      audioBase64: string;
+      extHint?: string;
+      speechThresholdSec?: number;
+    },
+    correlationId?: string
+  ) {
+    return this.request<{
+      status: string;
+      engine?: string;
+      speechDetected: boolean;
+      eventType: string;
+      totalDurationSec: number;
+      speechDurationSec: number;
+      longestContinuousSpeechSec: number;
+      maxSpeechProb: number;
+      rmsDbfs: number;
+      riskDelta: number;
+      messageVi: string;
+      latencyMs?: number;
+    }>(
+      '/api/v1/ai/proctoring/analyze-audio',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          audioBase64: payload.audioBase64,
+          extHint: payload.extHint ?? '.wav',
+          speechThresholdSec: payload.speechThresholdSec ?? 2.2,
+        }),
+      },
+      correlationId,
+      12000
+    );
+  }
+
+  /**
+   * Trả về danh sách URL WebSocket đích (Ưu tiên GPU Primary -> Dự phòng CPU Standby) kèm `apiKey` nội bộ.
+   */
+  getWebSocketTargets(wsPath: string): Array<{ wsUrl: string; apiKey: string }> {
+    const toWsBase = (httpBase: string) =>
+      httpBase.replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:');
+
+    const status = this.getCircuitStatus();
+    const primaryWs = `${toWsBase(this.primaryUrl)}${wsPath}`;
+    const fallbackWs = this.fallbackUrl ? `${toWsBase(this.fallbackUrl)}${wsPath}` : null;
+
+    if (status.state === 'OPEN' && fallbackWs) {
+      return [
+        { wsUrl: fallbackWs, apiKey: this.apiKey },
+        { wsUrl: primaryWs, apiKey: this.apiKey },
+      ];
+    }
+    return [
+      { wsUrl: primaryWs, apiKey: this.apiKey },
+      ...(fallbackWs ? [{ wsUrl: fallbackWs, apiKey: this.apiKey }] : []),
+    ];
+  }
 }
 
-/** Singleton instance dùng chung trên toàn bộ Backend `apps/api`. */
 export const aiServiceClient = new AiServiceClient();

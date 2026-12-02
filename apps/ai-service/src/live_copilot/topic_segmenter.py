@@ -27,11 +27,37 @@ import numpy as np
 
 from ..rag.embedder import compute_semantic_embedding_1024
 
-# Danh sách từ dừng (Stopwords) tiếng Việt phổ biến cần loại bỏ khi rút trích cụm từ khóa đại diện cho tiêu đề chương.
+# Danh sách từ dừng & từ đệm hội thoại tiếng Việt cần loại bỏ khi tạo tiêu đề chương tự động.
 VI_STOPWORDS = {
     "và", "là", "của", "các", "trong", "cho", "với", "để", "khi", "một", "những",
     "được", "trên", "theo", "tại", "từ", "này", "đó", "như", "có", "không", "sẽ",
     "chúng", "ta", "bạn", "hệ", "thống", "phần", "cách", "việc", "bằng", "hoặc",
+    "rất", "nhiều", "hơn", "nhất", "cũng", "đã", "đang", "vào", "ra", "lên", "xuống",
+    "thì", "mà", "vì", "nên", "nếu", "hay", "còn", "lại", "nhưng", "tới", "đến",
+    "cùng", "qua", "mỗi", "mọi", "toàn", "bộ", "giúp", "làm", "dùng", "sử", "dụng",
+    "thực", "tế", "chiến", "hiện", "đại", "kinh", "điển", "ví", "dụ", "bài", "giảng",
+    "buổi", "học", "viên", "thầy", "cô", "mình", "anh", "em", "nhé", "nha", "luôn",
+    "thấy", "biết", "hiểu", "nói", "xem", "nhìn", "đầu", "tiên", "tiếp", "cuối",
+    "ngay", "tuyệt", "đối", "chào", "mừng", "hôm", "nay", "chỉ", "cần", "phải",
+    "đây", "đấy", "vậy", "sao", "nào", "thế", "nhá", "rồi", "xong", "chưa",
+    "the", "and", "for", "with", "from", "that", "this",
+}
+
+# Các âm tiết tiếng Việt không dấu thường gặp để không nhận nhầm thành thuật ngữ tiếng Anh CNTT
+VI_ASCII_SYLLABLES = {
+    "ngay", "sinh", "danh", "truy", "nhanh", "xong", "chao", "mung", "hom", "nay",
+    "phan", "theo", "nhau", "khac", "thay", "cung", "them", "giup", "dung", "luon",
+    "chua", "phai", "bang", "nhung", "hoac", "tren", "duoi", "trong", "ngoai", "giua",
+    "truoc", "sau", "dau", "cuoi", "tiep", "xem", "nhin", "nghe", "hieu", "biet",
+    "lam", "tao", "chay", "viet", "doc", "ghi", "xoa", "sua", "tim", "kiem", "chon",
+    "chia", "tach", "gom", "gop", "gan", "dat", "goi", "tra", "gui", "nhan", "mo",
+    "dong", "bat", "tat", "tang", "giam", "cao", "thap", "lon", "nho", "tot", "xau",
+    "moi", "cu", "dung", "sai", "du", "thieu", "nhieu", "it", "het", "con", "van",
+    "rat", "qua", "lam", "hon", "nhat", "cac", "mot", "hai", "ba", "bon", "nam",
+    "sau", "bay", "tam", "chin", "muoi", "tram", "nghin", "trieu", "ty", "lan",
+    "buoc", "diem", "cho", "noi", "luc", "khi", "neu", "thi", "ma", "vi", "nen",
+    "do", "di", "da", "se", "co", "la", "va", "tu", "so", "bo", "ca", "ho", "ta",
+    "an", "on", "in", "up", "to", "of", "by", "at", "or", "as", "is", "be", "we",
 }
 
 
@@ -43,46 +69,99 @@ def _cosine(a: np.ndarray, b: np.ndarray) -> float:
     return float(np.dot(a, b) / denom)
 
 
-def _extract_top_keyphrases(text: str, limit: int = 4) -> List[str]:
-    """Trích xuất các thuật ngữ nổi bật nhất trong một chương dựa trên tần suất xuất hiện và độ dài từ.
+def _extract_top_keyphrases(text: str, limit: int = 3) -> List[str]:
+    """Trích xuất thuật ngữ chuyên ngành CNTT & cụm từ ghép tiếng Việt có nghĩa để đặt tên chương rõ ràng.
 
-    Mục tiêu:
-        Tạo tên chương tự động ngắn gọn, giàu thông tin mà không cần gọi LLM; ưu tiên từ xuất hiện nhiều,
-        và khi hòa tần suất thì ưu tiên từ dài hơn (thường là thuật ngữ kỹ thuật chuyên ngành).
+    Ưu tiên:
+      1. Thuật ngữ kỹ thuật tiếng Anh / định danh lập trình (`Generator`, `Type Hints`, `PostgreSQL`, `HNSW`, `AsyncIO`...).
+      2. Cụm từ ghép 2 tiếng tiếng Việt không chứa hư từ (`cấu trúc`, `dữ liệu`, `bộ nhớ`, `bảng băm`, `chỉ mục`...).
     """
-    tokens = [
-        t
-        for t in re.findall(r"[A-Za-zÀ-ỹ0-9_+-]{3,}", text)
-        if t.lower() not in VI_STOPWORDS and not t.isdigit()
-    ]
-    counts = Counter(tokens)
-    ranked = sorted(counts.items(), key=lambda kv: (-kv[1], -len(kv[0])))
-    return [w for w, _ in ranked[:limit]]
+    clean_text = re.sub(r"\s+", " ", (text or "").strip())
+    if not clean_text:
+        return []
+
+    phrase_scores: Counter[str] = Counter()
+    canonical_display: Dict[str, str] = {}
+
+    # 1. Bắt các thuật ngữ kỹ thuật chữ Latinh không dấu (ưu tiên từ chuyên ngành CNTT)
+    for m in re.finditer(r"\b[A-Za-z][A-Za-z0-9_+#.-]{1,26}(?:\s+[A-Z][A-Za-z0-9_+#.-]{1,20})?\b", clean_text):
+        raw_term = m.group(0).strip("._-")
+        if len(raw_term) < 2 or raw_term.isdigit():
+            continue
+        if any(ord(ch) > 127 for ch in raw_term):
+            continue
+        low = raw_term.lower()
+        if low in VI_STOPWORDS or low in VI_ASCII_SYLLABLES:
+            continue
+        has_tech_shape = (
+            any(c.isdigit() or c in "_+#.-" for c in raw_term)
+            or sum(1 for c in raw_term if c.isupper()) >= 2
+            or (len(raw_term) >= 5 and low not in VI_ASCII_SYLLABLES)
+        )
+        if not has_tech_shape:
+            continue
+        phrase_scores[low] += 3
+        prev = canonical_display.get(low)
+        if prev is None or sum(1 for c in raw_term if c.isupper()) > sum(1 for c in prev if c.isupper()):
+            canonical_display[low] = raw_term
+
+    # 2. Bắt cụm 2 từ tiếng Việt liền kề tạo thành từ ghép có nghĩa (tránh cắt vụn 1 âm tiết như "liệu", "nhớ")
+    words = re.findall(r"[A-Za-zÀ-ỹ0-9_+-]{2,}", clean_text)
+    for idx in range(len(words) - 1):
+        w1, w2 = words[idx], words[idx + 1]
+        l1, l2 = w1.lower(), w2.lower()
+        if l1 in VI_STOPWORDS or l2 in VI_STOPWORDS:
+            continue
+        if w1.isdigit() or w2.isdigit():
+            continue
+        # Chỉ ghép bigram khi ít nhất 1 từ có dấu tiếng Việt
+        if any(ord(c) > 127 for c in (w1 + w2)):
+            bg_key = f"{l1} {l2}"
+            phrase_scores[bg_key] += 2
+            canonical_display.setdefault(bg_key, f"{l1} {l2}")
+
+    # 3. Dự phòng từ đơn nếu đoạn thoại quá ngắn chưa đủ cụm từ
+    if not phrase_scores:
+        for w in words:
+            lw = w.lower()
+            if len(lw) >= 3 and lw not in VI_STOPWORDS and not lw.isdigit():
+                phrase_scores[lw] += 1
+                canonical_display.setdefault(lw, w)
+
+    ranked = sorted(
+        phrase_scores.items(),
+        key=lambda kv: (-kv[1], -len(kv[0])),
+    )
+    selected: List[str] = []
+    used_tokens: set[str] = set()
+    for key, _score in ranked:
+        key_parts = set(key.split())
+        # Tránh lặp lại cùng một từ trong tiêu đề chương (vd vừa có "dữ liệu" vừa có "kiểu dữ")
+        if key_parts & used_tokens and len(selected) >= 1:
+            continue
+        disp = canonical_display.get(key, key)
+        if disp and disp[0].islower() and any(ord(c) > 127 for c in disp):
+            disp = disp[0].upper() + disp[1:]
+        selected.append(disp)
+        used_tokens.update(key_parts)
+        if len(selected) >= limit:
+            break
+
+    return selected
 
 
 def segment_topics_cosine_shift(
-    segments: List[Dict[str, Any]], window_size: int = 2
+    segments: List[Dict[str, Any]],
+    window_size: int = 3,
+    max_chapters: int = 7,
 ) -> List[Dict[str, Any]]:
-    """Phân đoạn chủ đề tự động (Auto-Chapters) bằng thuật toán TextTiling Cosine-Shift (Hearst, 1997).
+    """Phân đoạn chủ đề tự động (Auto-Chapters) bằng thuật toán TextTiling Cosine-Shift có kiểm soát thời lượng chương.
 
     Mục tiêu:
-        Phát hiện các điểm chuyển đổi chủ đề trong bài giảng bằng cách trượt 2 cửa sổ liền kề trái/phải
-        trên chuỗi vector embedding của từng đoạn thoại:
-        - Tại ranh giới giữa 2 chủ đề khác nhau, độ tương đồng Cosine `sim_t` giữa cửa sổ trái và phải
-          sẽ tụt sâu tạo thành "thung lũng ngữ nghĩa" (semantic valley).
-        - Điểm độ sâu thung lũng `d_t = 0.5 * ((peak_L - sim_t) + (peak_R - sim_t))` vượt ngưỡng thích nghi
-          `mean(d) + 0.35 * std(d)` sẽ được chọn làm điểm cắt chương mới.
-    Liên kết luồng (Cross-layer):
-        Được gọi bởi `src/api/routes/media_ai.py` và `src/worker/tasks.py`.
-        Sử dụng `compute_semantic_embedding_1024()` (`src/rag/embedder.py`).
-    Đầu vào / Đầu ra:
-        - Input: `segments` (list đoạn thoại có `startSec`, `endSec`, `text`), `window_size` (kích thước cửa sổ trượt).
-        - Output: Danh sách chương `[{"chapterOrder", "startSec", "endSec", "title", "keyConcepts", "summary"}, ...]`.
+        - Phát hiện các điểm chuyển đổi chủ đề sâu nhất trong bài giảng (`d_t = 0.5 * ((peak_L - sim_t) + (peak_R - sim_t))`).
+        - Đảm bảo mỗi chương trên bài giảng thực tế (6–15 phút) có độ dài hợp lý (`~50s–110s`, tối đa `max_chapters` chương),
+          không bao giờ cắt vụn thành hàng chục đoạn 3–5 giây gây rối thanh điều hướng video.
     """
-    # Slides left/right windows across timestamped segments, computes depth scores
-    # d_t = 0.5 * ((peak_L - sim_t) + (peak_R - sim_t)), and splits chapters where
-    # d_t > mean(d) + 0.35 * std(d).
-    # Bước 1: Xử lý trường hợp biên rỗng hoặc quá ngắn (<= 2 đoạn thoại -> gom thành 1 chương duy nhất).
     if not segments:
         return []
     if len(segments) <= 2:
@@ -99,16 +178,15 @@ def segment_topics_cosine_shift(
             }
         ]
 
-    # Bước 2: Mã hóa từng đoạn thoại sang không gian vector ngữ nghĩa 1024 chiều.
     vecs = [
         np.array(compute_semantic_embedding_1024(str(s.get("text", ""))), dtype=np.float32)
         for s in segments
     ]
     n = len(segments)
-    w = max(1, min(window_size, n // 2))
+    # Tự động mở rộng cửa sổ ngữ cảnh theo tổng số câu thoại để lọc nhiễu câu ngắn
+    adaptive_w = max(window_size, min(6, n // 14))
+    w = max(1, min(adaptive_w, n // 2))
 
-    # Bước 3: Trượt cặp cửa sổ trái `[i-w+1..i]` và phải `[i+1..i+w]`, tính độ tương đồng Cosine `sims[i]`
-    # giữa vector trung bình (centroid) của 2 cửa sổ tại mỗi ranh giới ứng viên `i`.
     sims: List[float] = []
     for i in range(n - 1):
         l_start = max(0, i - w + 1)
@@ -117,8 +195,6 @@ def segment_topics_cosine_shift(
         v_right = np.mean(vecs[i + 1 : r_end], axis=0)
         sims.append(_cosine(v_left, v_right))
 
-    # Bước 4: Tính điểm độ sâu thung lũng (Depth Score) tại mỗi vị trí: leo dốc sang trái (`peak_l`) và
-    # sang phải (`peak_r`) để đo mức tụt tương đồng cục bộ `d_t`.
     depths: List[float] = []
     for i, s_val in enumerate(sims):
         peak_l = s_val
@@ -135,18 +211,41 @@ def segment_topics_cosine_shift(
                 break
         depths.append(0.5 * ((peak_l - s_val) + (peak_r - s_val)))
 
-    # Bước 5: Chọn ranh giới cắt chương theo ngưỡng thích nghi thống kê (`mean + 0.35 * std` và > 0.02 để lọc nhiễu).
+    first_sec = float(segments[0].get("startSec", 0.0))
+    last_sec = float(segments[-1].get("endSec", first_sec))
+    total_dur = max(1.0, last_sec - first_sec)
+    min_chapter_sec = (
+        max(48.0, total_dur / float(max_chapters + 1))
+        if total_dur >= 180.0
+        else max(8.0, total_dur / 5.0)
+    )
+
     mean_d = float(np.mean(depths)) if depths else 0.0
     std_d = float(np.std(depths)) if depths else 0.0
-    cutoff = mean_d + 0.35 * std_d
+    cutoff = mean_d + 0.30 * std_d
 
-    boundaries = [0]
-    for i, d_val in enumerate(depths):
-        if d_val >= cutoff and d_val > 0.02 and (i + 1 - boundaries[-1]) >= 1:
-            boundaries.append(i + 1)
-    boundaries.append(n)
+    # Xếp hạng các điểm thung lũng ngữ nghĩa sâu nhất trước, chỉ nhận ranh giới đảm bảo độ dài chương tối thiểu
+    candidate_splits = sorted(
+        [(d_val, i + 1) for i, d_val in enumerate(depths) if d_val >= cutoff and d_val > 0.02],
+        key=lambda pair: -pair[0],
+    )
 
-    # Bước 6: Đóng gói các đoạn giữa từng cặp ranh giới thành danh sách chương kèm từ khóa và tóm lược đầu chương.
+    chosen_indices: List[int] = []
+    for _depth_score, cand_idx in candidate_splits:
+        if len(chosen_indices) >= max(1, max_chapters - 1):
+            break
+        cand_sec = float(segments[cand_idx].get("startSec", 0.0))
+        if (cand_sec - first_sec) < min_chapter_sec or (last_sec - cand_sec) < min_chapter_sec * 0.75:
+            continue
+        if any(
+            abs(cand_sec - float(segments[existing_idx].get("startSec", 0.0))) < min_chapter_sec
+            for existing_idx in chosen_indices
+        ):
+            continue
+        chosen_indices.append(cand_idx)
+
+    boundaries = [0, *sorted(chosen_indices), n]
+
     chapters: List[Dict[str, Any]] = []
     for c_idx in range(len(boundaries) - 1):
         st_i, en_i = boundaries[c_idx], boundaries[c_idx + 1]
@@ -154,13 +253,13 @@ def segment_topics_cosine_shift(
         if not chunk_segs:
             continue
         chapter_text = " ".join(str(s.get("text", "")) for s in chunk_segs).strip()
-        kws = _extract_top_keyphrases(chapter_text, 4)
+        kws = _extract_top_keyphrases(chapter_text, 3)
         chapters.append(
             {
                 "chapterOrder": len(chapters) + 1,
                 "startSec": round(float(chunk_segs[0].get("startSec", 0.0)), 2),
                 "endSec": round(float(chunk_segs[-1].get("endSec", 0.0)), 2),
-                "title": f"Phần {len(chapters) + 1}: {', '.join(kws[:3])}" if kws else f"Phần {len(chapters) + 1}",
+                "title": f"Phần {len(chapters) + 1}: {', '.join(kws)}" if kws else f"Phần {len(chapters) + 1}",
                 "keyConcepts": kws,
                 "summary": chapter_text[:280],
             }

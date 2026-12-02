@@ -25,6 +25,7 @@ import {
   AvatarWithFallback,
 } from '../components/BotanicalStickers';
 import { GraduationCertificateDiploma } from '../components/GraduationCertificateDiploma';
+import { getAcademicClassification } from '../utils/certificatePdfExport';
 import { studentLearningApi } from '../services/learning.api';
 import { assessmentApi } from '../services/assessment.api';
 import { useAsyncData, useAsyncQuery } from '../hooks/useAsyncData';
@@ -233,7 +234,7 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
         </div>
         <div className="space-y-2">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 font-mono text-xs font-bold">
-            YÊU CẦU GHI DANH LỚP HỌC · 403 ENROLLMENT GUARD
+            YÊU CẦU GHI DANH LỚP HỌC
           </div>
           <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
             Bạn chưa ghi danh vào Không gian Lớp học đợt {cohort.code}
@@ -888,7 +889,10 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
                 <div className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-2 text-xs font-mono">
                   <div>Học viên sở hữu: {primaryCert.studentName}</div>
                   <div>Mã chứng chỉ: {primaryCert.certificateCode}</div>
-                  <div>Điểm tổng kết: {primaryCert.finalScore}/100 (Loại Xuất Sắc)</div>
+                  <div>
+                    Điểm tổng kết: {primaryCert.finalScore}/100 (
+                    {getAcademicClassification(primaryCert.finalScore).vi})
+                  </div>
                   <div className="text-[#059669] dark:text-[#34D399] truncate">
                     Mã xác thực: {primaryCert.verificationSignature}
                   </div>
@@ -898,7 +902,7 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
                   type="button"
                   onClick={() => {
                     setStudentSidebarTab('CERTIFICATES_ORDERS');
-                    navigate('/app');
+                    navigate('/app/certificates');
                   }}
                   className="w-full py-3 px-5 rounded-xl bg-[#0F172A] dark:bg-white text-white dark:text-[#0F172A] text-xs sm:text-sm font-bold cursor-pointer"
                 >

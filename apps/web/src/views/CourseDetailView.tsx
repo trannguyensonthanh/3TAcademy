@@ -477,7 +477,7 @@ export const CourseDetailView: React.FC<{ slug: string }> = ({ slug }) => {
                 ) : (
                   'trùng lịch '
                 )}
-                với đợt <span className="font-mono font-semibold">{conflictingCohort.code}</span> mà bạn đang theo học. Bạn có thể chọn đợt khai giảng khác hoặc xem lại qua bản ghi Replay kèm AI Tutor.
+                với đợt <span className="font-mono font-semibold">{conflictingCohort.code}</span> mà bạn đang theo học. Bạn có thể chọn đợt khai giảng khác hoặc xem lại qua bản ghi bài giảng kèm Trợ giảng AI.
               </p>
             </div>
           )}
@@ -603,7 +603,7 @@ export const CourseDetailView: React.FC<{ slug: string }> = ({ slug }) => {
             <div className="flex items-center gap-2 text-[11px] text-[#475569] dark:text-[#94A3B8] pt-1">
               <ShieldCheck className="w-4 h-4 text-[#10B981] shrink-0" />
               <span>
-                Thanh toán chuyển khoản ngân hàng tự động qua mã VietQR (SePay Webhook mở khóa trong 3 giây).
+                Thanh toán chuyển khoản tự động qua mã VietQR — kích hoạt lớp học chỉ sau vài giây.
               </span>
             </div>
           </div>

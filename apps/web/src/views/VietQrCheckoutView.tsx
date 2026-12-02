@@ -301,7 +301,7 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
 
           <div className="space-y-2">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 font-mono text-xs font-bold">
-              SEPAY WEBHOOK VERIFIED · MỞ KHÓA LỚP HỌC TỨC THÌ
+              ĐÃ XÁC NHẬN THANH TOÁN · MỞ KHÓA LỚP HỌC TỨC THÌ
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
               Ghi Danh Thành Công Đợt Học {targetCohort.code}!
@@ -315,7 +315,7 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
           <div className="rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] p-5 text-left space-y-3 text-xs">
             <div className="flex items-center justify-between pb-2.5 border-b border-[#E2ECE7] dark:border-[#1E2D24]">
               <span className="font-semibold text-[#475569] dark:text-[#94A3B8]">
-                BIÊN LAI GIAO DỊCH ĐIỆN TỬ (SEPAY RECEIPT)
+                BIÊN LAI ĐÓNG HỌC PHÍ ĐIỆN TỬ
               </span>
               <span className="font-mono font-bold text-[#10B981]">{receipt.transactionRef}</span>
             </div>
@@ -380,10 +380,10 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
     <div className="max-w-[1180px] mx-auto px-6 pt-8 pb-28 space-y-6">
       <div className="space-y-1">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-[#ECFDF5]">
-          Thanh Toán Chuyển Khoản Ngân Hàng Tự Động VietQR (SePay)
+          Thanh Toán Học Phí Tự Động Qua Mã VietQR
         </h1>
         <p className="text-sm text-[#475569] dark:text-[#94A3B8]">
-          Không cần nhập thẻ thủ công — Quét mã VietQR Napas247 để hệ thống SePay tự động xác nhận và mở khóa lớp học trong 3 giây.
+          Không cần nhập thẻ thủ công — Quét mã VietQR Napas247 để hệ thống tự động đối soát và mở khóa lớp học ngay lập tức.
         </p>
       </div>
 
@@ -496,7 +496,7 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
                   3
                 </span>
                 <span>
-                  Hệ thống <strong>SePay Webhook</strong> tự động xác nhận biến động số dư và mở khóa Không gian Lớp học trong <strong>3 giây</strong>.
+                  Hệ thống thanh toán tự động xác nhận giao dịch và mở khóa Không gian Lớp học chỉ sau <strong>vài giây</strong>.
                 </span>
               </li>
             </ol>
@@ -517,7 +517,7 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
                 </div>
               </div>
               <span className="px-2.5 py-1 rounded bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 font-mono text-xs font-bold">
-                VietQR · SePay
+                VietQR 24/7
               </span>
             </div>
 
@@ -694,7 +694,7 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 py-2.5 px-4 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-medium text-[#059669] dark:text-[#34D399]">
                   <div className="flex items-center gap-2.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#10B981] animate-ping shrink-0" />
-                    <span>Đang chờ ngân hàng xác nhận giao dịch tự động (SePay Webhook)...</span>
+                    <span>Đang chờ ngân hàng xác nhận giao dịch chuyển khoản tự động...</span>
                   </div>
                   <button
                     type="button"

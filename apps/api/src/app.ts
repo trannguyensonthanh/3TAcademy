@@ -1,3 +1,4 @@
+import path from 'node:path';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -37,6 +38,20 @@ app.use(
 );
 
 app.use(cookieParser());
+// Phục vụ tĩnh các tệp video bài giảng tải lên cục bộ (/videos/uploads/...) kèm hỗ trợ tua HTTP Range (206 Partial Content)
+app.use(
+  '/videos',
+  express.static(path.resolve(process.cwd(), '../web/public/videos'), {
+    acceptRanges: true,
+    maxAge: '1h',
+  })
+);
+app.use(
+  '/materials',
+  express.static(path.resolve(process.cwd(), '../web/public/materials'), {
+    maxAge: '1h',
+  })
+);
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 

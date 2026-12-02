@@ -8,13 +8,18 @@ const { Pool } = pg;
 
 export const pool = new Pool({
   connectionString: env.DATABASE_URL,
-  max: 20,
+  max: 24,
   idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 5000,
+  connectionTimeoutMillis: 25000,
+  keepAlive: true,
 });
 
+let hasLoggedInitialPgConnect = false;
 pool.on('connect', () => {
-  logger.info('Connected to PostgreSQL pool (pgvector enabled)');
+  if (!hasLoggedInitialPgConnect) {
+    hasLoggedInitialPgConnect = true;
+    logger.info('Connected to PostgreSQL pool (pgvector enabled)');
+  }
 });
 
 pool.on('error', (err) => {

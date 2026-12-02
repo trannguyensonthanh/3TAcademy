@@ -1,0 +1,39 @@
+{
+  "provider": "Gemini",
+  "model": "gemini-3.5-flash-lite",
+  "fixtureHash": "408d4d6d680ed0899d1677eccac610c32ef82fcc0ffd0118214a3ce63f58e4a2",
+  "variants": {
+    "A": [
+      0.2,
+      ""
+    ],
+    "B": [
+      0.2,
+      "Trả lời trực tiếp trong tối đa hai câu. Chỉ khẳng định điều người đọc có thể kiểm chứng từ học liệu đã cho. Giữ nguyên số liệu, điều kiện và điểm bắt đầu tính thời hạn. Nếu thiếu dữ kiện được hỏi, nói rõ dữ kiện còn thiếu."
+    ]
+  },
+  "summary": {
+    "passedA": 0,
+    "passedB": 0,
+    "pairedWins": 0,
+    "pairedLosses": 0,
+    "pairedTies": 0,
+    "excludedPairs": 1,
+    "deltaPassPoints": null,
+    "signTestP": 1,
+    "improvedCases": 0,
+    "regressedCases": 0,
+    "plannedPairs": 12,
+    "completedPairs": 0
+  },
+  "records": [
+    {
+      "id": "rrf",
+      "repeat": 1,
+      "variant": "A",
+      "temperature": 0.2,
+      "promptHash": "409a2f3bbcb6be1a6857d099ba3693491325bb6b3d24f99f73583dd09a4f95a7",
+      "error": "HTTP 401"
+    }
+  ]
+}

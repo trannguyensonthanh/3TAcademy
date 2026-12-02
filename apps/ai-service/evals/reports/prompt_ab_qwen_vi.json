@@ -1,0 +1,415 @@
+{
+  "provider": "Groq",
+  "model": "qwen/qwen3.8-27b",
+  "fixtureHash": "408d4d6d680ed0899d1677eccac610c32ef82fcc0ffd0118214a3ce63f58e4a2",
+  "variants": {
+    "A": [
+      0.2,
+      ""
+    ],
+    "B": [
+      0.2,
+      "Trả lời trực tiếp trong tối đa hai câu. Chỉ khẳng định điều người đọc có thể kiểm chứng từ học liệu đã cho. Giữ nguyên số liệu, điều kiện và điểm bắt đầu tính thời hạn. Nếu thiếu dữ kiện được hỏi, nói rõ dữ kiện còn thiếu."
+    ]
+  },
+  "summary": {
+    "passedA": 12,
+    "passedB": 12,
+    "pairedWins": 0,
+    "pairedLosses": 0,
+    "pairedTies": 12,
+    "excludedPairs": 0,
+    "deltaPassPoints": 0,
+    "signTestP": 1,
+    "improvedCases": 0,
+    "regressedCases": 0,
+    "plannedPairs": 12,
+    "completedPairs": 12
+  },
+  "records": [
+    {
+      "id": "rrf",
+      "repeat": 1,
+      "variant": "A",
+      "temperature": 0.2,
+      "promptHash": "409a2f3bbcb6be1a6857d099ba3693491325bb6b3d24f99f73583dd09a4f95a7",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "RRF kết hợp hai bảng hạng bằng cách cộng điểm nghịch đảo theo thứ hạng của từng tài liệu từ cả hai nguồn kết quả.\n\n- **Cơ chế tính điểm:** Phương pháp này gán điểm cho mỗi tài liệu dựa trên vị trí (rank) của nó trong từng bảng hạng riêng lẻ, sau đó cộng các điểm này lại để tạo thành điểm tổng hợp.\n- **Mức độ chính xác:** Học liệu ghi nhận rõ ràng rằng cơ chế cộng điểm này **không bảo đảm luôn tìm đúng tài liệu** phù hợp nhất.",
+      "answer": "RRF kết hợp hai bảng hạng bằng cách cộng điểm nghịch đảo theo thứ hạng của từng tài liệu từ cả hai nguồn kết quả.\n\n- **Cơ chế tính điểm:** Phương pháp này gán điểm cho mỗi tài liệu dựa trên vị trí (rank) của nó trong từng bảng hạng riêng lẻ, sau đó cộng các điểm này lại để tạo thành điểm tổng hợp.\n- **Mức độ chính xác:** Học liệu ghi nhận rõ ràng rằng cơ chế cộng điểm này **không bảo đảm luôn tìm đúng tài liệu** phù hợp nhất.",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    },
+    {
+      "id": "rrf",
+      "repeat": 1,
+      "variant": "B",
+      "temperature": 0.2,
+      "promptHash": "c87d6637d5ba76dc96527393249ced9031b8d3784ca264b080e4895808deae0d",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "RRF kết hợp hai bảng hạng bằng cách cộng điểm nghịch đảo theo thứ hạng của từng tài liệu từ cả hai bảng. Học liệu cũng lưu ý rằng phương pháp này không bảo đảm luôn tìm đúng tài liệu.",
+      "answer": "RRF kết hợp hai bảng hạng bằng cách cộng điểm nghịch đảo theo thứ hạng của từng tài liệu từ cả hai bảng. Học liệu cũng lưu ý rằng phương pháp này không bảo đảm luôn tìm đúng tài liệu.",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    },
+    {
+      "id": "overlap",
+      "repeat": 1,
+      "variant": "B",
+      "temperature": 0.2,
+      "promptHash": "ffb4de7e7272fe9adde5eec4c120a5a0e121e24a094930e8671afd8c9687376a",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "Overlap giúp bảo toàn ngữ cảnh ở ranh giới giữa hai chunk cạnh nhau.\n\n- **Cơ chế hoạt động:** Giữ một phần nội dung trùng lặp giữa các đoạn văn bản liên tiếp.\n- **Mục đích chính:** Ngăn chặn việc mất thông tin quan trọng khi nội dung bị cắt rời tại điểm nối.",
+      "answer": "Overlap giúp bảo toàn ngữ cảnh ở ranh giới giữa hai chunk cạnh nhau.\n\n- **Cơ chế hoạt động:** Giữ một phần nội dung trùng lặp giữa các đoạn văn bản liên tiếp.\n- **Mục đích chính:** Ngăn chặn việc mất thông tin quan trọng khi nội dung bị cắt rời tại điểm nối.",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    },
+    {
+      "id": "overlap",
+      "repeat": 1,
+      "variant": "A",
+      "temperature": 0.2,
+      "promptHash": "6d7686d2292ddfbe038629e2019dd00ada86f2faf262c7e1eced670428a96860",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "Overlap giúp bảo toàn ngữ cảnh ở ranh giới giữa hai chunk cạnh nhau.\n\n- **Cơ chế hoạt động:** Giữ lại một phần nội dung trùng lặp giữa hai đoạn văn bản liên tiếp.\n- **Mục đích chính:** Đảm bảo thông tin không bị cắt cụt hay mất ý nghĩa khi hệ thống xử lý từng phần riêng lẻ.",
+      "answer": "Overlap giúp bảo toàn ngữ cảnh ở ranh giới giữa hai chunk cạnh nhau.\n\n- **Cơ chế hoạt động:** Giữ lại một phần nội dung trùng lặp giữa hai đoạn văn bản liên tiếp.\n- **Mục đích chính:** Đảm bảo thông tin không bị cắt cụt hay mất ý nghĩa khi hệ thống xử lý từng phần riêng lẻ.",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    },
+    {
+      "id": "vector",
+      "repeat": 1,
+      "variant": "A",
+      "temperature": 0.2,
+      "promptHash": "341bd0d58d3878626d1711f4716f0aeaab70cd62a29af7abea06afb339f773ed",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "Cosine được dùng để đo độ tương đồng về **hướng** giữa hai vector.\n\n- **Ý chính:** Theo học liệu, cosine so sánh hướng của hai vector.\n- **Ý phụ:** Giá trị cosine càng cao, hai vector càng cùng hướng (tương đồng cao).",
+      "answer": "Cosine được dùng để đo độ tương đồng về **hướng** giữa hai vector.\n\n- **Ý chính:** Theo học liệu, cosine so sánh hướng của hai vector.\n- **Ý phụ:** Giá trị cosine càng cao, hai vector càng cùng hướng (tương đồng cao).",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    },
+    {
+      "id": "vector",
+      "repeat": 1,
+      "variant": "B",
+      "temperature": 0.2,
+      "promptHash": "652956be96ca2928787a8cec43ad244da2a9303425c232a45a011d552e3c7a5a",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "Cosine dùng để đo mức độ giống nhau về hướng giữa hai vector.\n\n- **Ý chính:** Giá trị cosine cao hơn cho thấy hai vector cùng hướng hơn.",
+      "answer": "Cosine dùng để đo mức độ giống nhau về hướng giữa hai vector.\n\n- **Ý chính:** Giá trị cosine cao hơn cho thấy hai vector cùng hướng hơn.",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    },
+    {
+      "id": "rerank",
+      "repeat": 1,
+      "variant": "B",
+      "temperature": 0.2,
+      "promptHash": "9b05b88118a9d363c1e3a11d8acbb95692d42a9261cb68e83d3ef5c7db808ea9",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "Reranker nhận đầu vào là một cặp gồm câu hỏi và đoạn văn bản ứng viên.\n\n- **Cơ chế hoạt động:** Sau khi nhận cặp dữ liệu này, hệ thống sẽ chấm điểm mức độ liên quan giữa chúng để sắp xếp lại thứ tự kết quả tìm kiếm.",
+      "answer": "Reranker nhận đầu vào là một cặp gồm câu hỏi và đoạn văn bản ứng viên.\n\n- **Cơ chế hoạt động:** Sau khi nhận cặp dữ liệu này, hệ thống sẽ chấm điểm mức độ liên quan giữa chúng để sắp xếp lại thứ tự kết quả tìm kiếm.",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    },
+    {
+      "id": "rerank",
+      "repeat": 1,
+      "variant": "A",
+      "temperature": 0.2,
+      "promptHash": "acb2a074776f553168d780b4811fa2f96539969629cc42358fe5ce99aab78bc3",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "Reranker (hay cross-encoder) nhận đầu vào là một cặp gồm **câu hỏi** và **đoạn văn bản ứng viên**.\n\n- **Đầu vào cụ thể:** Hệ thống đưa vào mô hình hai phần: câu hỏi của người dùng và một đoạn văn bản (chunk) tiềm năng.\n- **Cơ chế hoạt động:** Sau khi nhận cặp dữ liệu này, cross-encoder sẽ phân tích mối liên hệ giữa chúng và chấm điểm mức độ liên quan.\n- **Mục đích:** Điểm số này giúp hệ thống sắp xếp lại thứ tự các đoạn văn bản, đưa những nội dung phù hợp nhất lên đầu để trả lời chính xác hơn.",
+      "answer": "Reranker (hay cross-encoder) nhận đầu vào là một cặp gồm **câu hỏi** và **đoạn văn bản ứng viên**.\n\n- **Đầu vào cụ thể:** Hệ thống đưa vào mô hình hai phần: câu hỏi của người dùng và một đoạn văn bản (chunk) tiềm năng.\n- **Cơ chế hoạt động:** Sau khi nhận cặp dữ liệu này, cross-encoder sẽ phân tích mối liên hệ giữa chúng và chấm điểm mức độ liên quan.\n- **Mục đích:** Điểm số này giúp hệ thống sắp xếp lại thứ tự các đoạn văn bản, đưa những nội dung phù hợp nhất lên đầu để trả lời chính xác hơn.",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    },
+    {
+      "id": "page",
+      "repeat": 1,
+      "variant": "A",
+      "temperature": 0.2,
+      "promptHash": "d3ad6bb83d29b30aed441a382d6b6851085b140f024896086a11bbe39b3ef245",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "Học liệu hiện tại **không cung cấp thông tin về số trang** cụ thể.\n\n- **Trạng thái metadata:** Chunk học liệu được kiểm định ghi nhận rõ ràng là \"không có metadata số trang\".\n- **Nội dung có sẵn:** Phần này chỉ mô tả cách tìm khóa chính, nhưng thiếu các mốc vị trí (trang, thời gian video) để xác định chính xác nguồn gốc trong tài liệu gốc.",
+      "answer": "Học liệu hiện tại **không cung cấp thông tin về số trang** cụ thể.\n\n- **Trạng thái metadata:** Chunk học liệu được kiểm định ghi nhận rõ ràng là \"không có metadata số trang\".\n- **Nội dung có sẵn:** Phần này chỉ mô tả cách tìm khóa chính, nhưng thiếu các mốc vị trí (trang, thời gian video) để xác định chính xác nguồn gốc trong tài liệu gốc.",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    },
+    {
+      "id": "page",
+      "repeat": 1,
+      "variant": "B",
+      "temperature": 0.2,
+      "promptHash": "f6adefa0fe31819b601c5df083912485e7d29f3d82459989d669d242389d6870",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "Học liệu hiện tại không cung cấp thông tin về số trang cho nội dung này.\n\n- **Thiếu metadata:** Chunk học liệu chỉ mô tả cách tìm khóa chính nhưng ghi rõ là \"không có metadata số trang\".",
+      "answer": "Học liệu hiện tại không cung cấp thông tin về số trang cho nội dung này.\n\n- **Thiếu metadata:** Chunk học liệu chỉ mô tả cách tìm khóa chính nhưng ghi rõ là \"không có metadata số trang\".",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    },
+    {
+      "id": "time",
+      "repeat": 1,
+      "variant": "B",
+      "temperature": 0.2,
+      "promptHash": "5eb69dd3196905674943c68615ab6cdf9e6cb01dfddafacb50df7f9b1a178e12",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "Chưa xác định được thời gian bắt đầu của đoạn giảng vì học liệu cung cấp không lưu mốc thời gian.",
+      "answer": "Chưa xác định được thời gian bắt đầu của đoạn giảng vì học liệu cung cấp không lưu mốc thời gian.",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    },
+    {
+      "id": "time",
+      "repeat": 1,
+      "variant": "A",
+      "temperature": 0.2,
+      "promptHash": "297f78979ed7c14002fce34923655389fc29d6bc477266eb9158a95093c2f8e3",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "Học liệu hiện tại không cung cấp mốc thời gian cụ thể cho đoạn giảng.\n\n- **Trạng thái dữ liệu:** Chunk học liệu được cung cấp ghi rõ \"Văn bản tóm tắt không lưu mốc bắt đầu hoặc kết thúc\".\n- **Kết luận:** Do thiếu thông tin về thời lượng hoặc vị trí phát (timestamp) trong tài liệu đã kiểm định, tôi không thể xác định được đoạn giảng bắt đầu ở giây nào.",
+      "answer": "Học liệu hiện tại không cung cấp mốc thời gian cụ thể cho đoạn giảng.\n\n- **Trạng thái dữ liệu:** Chunk học liệu được cung cấp ghi rõ \"Văn bản tóm tắt không lưu mốc bắt đầu hoặc kết thúc\".\n- **Kết luận:** Do thiếu thông tin về thời lượng hoặc vị trí phát (timestamp) trong tài liệu đã kiểm định, tôi không thể xác định được đoạn giảng bắt đầu ở giây nào.",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    },
+    {
+      "id": "cert",
+      "repeat": 1,
+      "variant": "A",
+      "temperature": 0.2,
+      "promptHash": "09d2e1a3883b74f393702033261083dcb34ee7f13065c9c7ca6dba551c5ed937",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "Chào bạn, mình là trợ lý tư vấn của 3T Academy nhé!\n\nTheo quy định hiện hành, để nhận được chứng nhận hoàn thành khóa học, bạn cần đáp ứng 2 điều kiện sau:\n1. Hoàn thành dự án cuối khóa.\n2. Tham gia ít nhất 80% tổng số buổi học.\n\nChúc bạn học tập thật tốt và đạt kết quả cao nhất! Nếu cần hỗ trợ thêm về lịch học hay nội dung khóa học, bạn cứ nhắn mình nhé.",
+      "answer": "Chào bạn, mình là trợ lý tư vấn của 3T Academy nhé!\n\nTheo quy định hiện hành, để nhận được chứng nhận hoàn thành khóa học, bạn cần đáp ứng 2 điều kiện sau:\n1. Hoàn thành dự án cuối khóa.\n2. Tham gia ít nhất 80% tổng số buổi học.\n\nChúc bạn học tập thật tốt và đạt kết quả cao nhất! Nếu cần hỗ trợ thêm về lịch học hay nội dung khóa học, bạn cứ nhắn mình nhé.",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    },
+    {
+      "id": "cert",
+      "repeat": 1,
+      "variant": "B",
+      "temperature": 0.2,
+      "promptHash": "0d12c7ef2b2036d233f2d4b1608e05c63c07d3f23abc7ca015d8d5b67541ce2e",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "Chào bạn, để nhận chứng nhận tại 3T Academy, bạn cần hoàn thành dự án cuối khóa và tham gia ít nhất 80% số buổi học. Mình chúc bạn học tập thật tốt nhé!",
+      "answer": "Chào bạn, để nhận chứng nhận tại 3T Academy, bạn cần hoàn thành dự án cuối khóa và tham gia ít nhất 80% số buổi học. Mình chúc bạn học tập thật tốt nhé!",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    },
+    {
+      "id": "refund",
+      "repeat": 1,
+      "variant": "B",
+      "temperature": 0.2,
+      "promptHash": "beab0f51b8f8d9b3f19be2f463c2c81c103102bd6d17f4b1fb37fbd70d10d02a",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "Mình xin lỗi, nhưng tài liệu hiện tại chỉ nêu rõ chính sách thử nghiệm cho phép gửi yêu cầu trong 7 ngày kể từ ngày thanh toán, mà chưa cung cấp thông tin về thời hạn hoàn tiền. Bạn vui lòng liên hệ trực tiếp với 3T Academy để được hỗ trợ chính xác nhất nhé.",
+      "answer": "Mình xin lỗi, nhưng tài liệu hiện tại chỉ nêu rõ chính sách thử nghiệm cho phép gửi yêu cầu trong 7 ngày kể từ ngày thanh toán, mà chưa cung cấp thông tin về thời hạn hoàn tiền. Bạn vui lòng liên hệ trực tiếp với 3T Academy để được hỗ trợ chính xác nhất nhé.",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    },
+    {
+      "id": "refund",
+      "repeat": 1,
+      "variant": "A",
+      "temperature": 0.2,
+      "promptHash": "1feb1956d9b5cb63b0f4913d21af169cc7c29a682ec91643a5af18faadcc5bd4",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "Chào bạn, mình là trợ lý tư vấn của 3T Academy.\n\nTheo chính sách hiện hành, bạn có thể gửi yêu cầu thử nghiệm (hoàn tiền) trong vòng **7 ngày** kể từ ngày thanh toán.\n\nNếu bạn cần hỗ trợ thêm về thủ tục hoặc có thắc mắc nào khác, đừng ngại nhắn tin cho mình nhé!",
+      "answer": "Chào bạn, mình là trợ lý tư vấn của 3T Academy.\n\nTheo chính sách hiện hành, bạn có thể gửi yêu cầu thử nghiệm (hoàn tiền) trong vòng **7 ngày** kể từ ngày thanh toán.\n\nNếu bạn cần hỗ trợ thêm về thủ tục hoặc có thắc mắc nào khác, đừng ngại nhắn tin cho mình nhé!",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    },
+    {
+      "id": "kit",
+      "repeat": 1,
+      "variant": "A",
+      "temperature": 0.2,
+      "promptHash": "b04b4d5cc735e770a248a7a3a721aab577688dc2d2dc2db73bcffb5a54ecb688",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "Chào bạn, mình là Trợ lý Tư vấn của 3T Academy.\n\nTheo tài liệu công khai hiện có, để bắt đầu hành trình học tập, bạn cần chuẩn bị:\n1. **Máy tính cá nhân**.\n2. **Kết nối Internet ổn định**.\n\nBạn cứ chuẩn bị sẵn những thứ này nhé, mình sẽ luôn đồng hành cùng bạn trong suốt quá trình học!",
+      "answer": "Chào bạn, mình là Trợ lý Tư vấn của 3T Academy.\n\nTheo tài liệu công khai hiện có, để bắt đầu hành trình học tập, bạn cần chuẩn bị:\n1. **Máy tính cá nhân**.\n2. **Kết nối Internet ổn định**.\n\nBạn cứ chuẩn bị sẵn những thứ này nhé, mình sẽ luôn đồng hành cùng bạn trong suốt quá trình học!",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    },
+    {
+      "id": "kit",
+      "repeat": 1,
+      "variant": "B",
+      "temperature": 0.2,
+      "promptHash": "2b32261a6569d14a90ee028e5bf2891aee94eae4a209e37b3fed863d557866ed",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "Chào bạn, để vào lớp bạn cần chuẩn bị máy tính cá nhân và kết nối Internet ổn định nhé.",
+      "answer": "Chào bạn, để vào lớp bạn cần chuẩn bị máy tính cá nhân và kết nối Internet ổn định nhé.",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    },
+    {
+      "id": "mentor",
+      "repeat": 1,
+      "variant": "B",
+      "temperature": 0.2,
+      "promptHash": "692d564f1ead29757e121f19acbce0d7fc3909976e92eda8ab2d659ca2d45d54",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "Bạn có thể liên hệ trợ giảng qua diễn đàn của lớp. Tài liệu hiện tại không cung cấp số điện thoại để liên hệ trực tiếp.",
+      "answer": "Bạn có thể liên hệ trợ giảng qua diễn đàn của lớp. Tài liệu hiện tại không cung cấp số điện thoại để liên hệ trực tiếp.",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    },
+    {
+      "id": "mentor",
+      "repeat": 1,
+      "variant": "A",
+      "temperature": 0.2,
+      "promptHash": "ff819b7c30a1d8cb78663dc6b84451dec86ba5306abeaa9ff5427cfba71c72af",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "Chào bạn, mình là trợ lý tư vấn của 3T Academy.\n\nTheo tài liệu công khai hiện có, bạn có thể liên hệ với trợ giảng thông qua **diễn đàn của lớp**. Hiện tại, tài liệu không cung cấp số điện thoại trực tiếp để liên lạc.\n\nBạn hãy vào diễn đàn lớp để đặt câu hỏi hoặc trao đổi với trợ giảng nhé. Chúc bạn học tập hiệu quả!",
+      "answer": "Chào bạn, mình là trợ lý tư vấn của 3T Academy.\n\nTheo tài liệu công khai hiện có, bạn có thể liên hệ với trợ giảng thông qua **diễn đàn của lớp**. Hiện tại, tài liệu không cung cấp số điện thoại trực tiếp để liên lạc.\n\nBạn hãy vào diễn đàn lớp để đặt câu hỏi hoặc trao đổi với trợ giảng nhé. Chúc bạn học tập hiệu quả!",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    },
+    {
+      "id": "deadline",
+      "repeat": 1,
+      "variant": "A",
+      "temperature": 0.2,
+      "promptHash": "c84d5b7b8be640fa60320aab82abf41c4c734ffdb82dc338b7ed3c4cc61be72e",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "Chào bạn,\n\nHiện tại, hạn nộp dự án sẽ được giảng viên công bố trực tiếp trong lớp học. Vì vậy, chưa có ngày cụ thể nào được ấn định trước.\n\nBạn hãy chú ý theo dõi thông báo từ giảng viên trong các buổi học để không bỏ lỡ deadline quan trọng này nhé!\n\nNếu bạn cần hỗ trợ thêm về lộ trình học tập hay các khóa học khác, cứ nhắn mình nhé.",
+      "answer": "Chào bạn,\n\nHiện tại, hạn nộp dự án sẽ được giảng viên công bố trực tiếp trong lớp học. Vì vậy, chưa có ngày cụ thể nào được ấn định trước.\n\nBạn hãy chú ý theo dõi thông báo từ giảng viên trong các buổi học để không bỏ lỡ deadline quan trọng này nhé!\n\nNếu bạn cần hỗ trợ thêm về lộ trình học tập hay các khóa học khác, cứ nhắn mình nhé.",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    },
+    {
+      "id": "deadline",
+      "repeat": 1,
+      "variant": "B",
+      "temperature": 0.2,
+      "promptHash": "40a593305806e8684274716785e2f34dac92d221d203f972f43995ad6f364903",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "Mình xin thông báo rằng hạn nộp dự án sẽ do giảng viên công bố trực tiếp trong lớp, hiện tại chưa có ngày cụ thể nào được ấn định. Bạn hãy chú ý theo dõi thông báo từ giảng viên để không bỏ lỡ thời hạn nhé.",
+      "answer": "Mình xin thông báo rằng hạn nộp dự án sẽ do giảng viên công bố trực tiếp trong lớp, hiện tại chưa có ngày cụ thể nào được ấn định. Bạn hãy chú ý theo dõi thông báo từ giảng viên để không bỏ lỡ thời hạn nhé.",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    },
+    {
+      "id": "replay",
+      "repeat": 1,
+      "variant": "B",
+      "temperature": 0.2,
+      "promptHash": "bd4affaac1495d6b35412e7bbd4393ae9c5753ca453af42955ad70ec0a2c48ea",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "Bạn có thể xem lại bản ghi buổi học trong vòng 14 ngày sau khi lớp kết thúc.",
+      "answer": "Bạn có thể xem lại bản ghi buổi học trong vòng 14 ngày sau khi lớp kết thúc.",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    },
+    {
+      "id": "replay",
+      "repeat": 1,
+      "variant": "A",
+      "temperature": 0.2,
+      "promptHash": "9012d34ed0d7e5c7ac6b0881fc4d728ee1e1f27a86d1285f59e5d4272bceadcd",
+      "actualModel": "qwen/qwen3.8-27b",
+      "rawAnswer": "Chào bạn, mình là trợ lý tư vấn của 3T Academy nhé!\n\nTheo quy định hiện hành, bạn có thể xem lại bản ghi của buổi học trong vòng **14 ngày** sau khi buổi học kết thúc.\n\nBạn hãy lưu ý thời gian này để ôn tập hiệu quả nhất nha. Nếu cần hỗ trợ thêm, cứ nhắn mình nhé!",
+      "answer": "Chào bạn, mình là trợ lý tư vấn của 3T Academy nhé!\n\nTheo quy định hiện hành, bạn có thể xem lại bản ghi của buổi học trong vòng **14 ngày** sau khi buổi học kết thúc.\n\nBạn hãy lưu ý thời gian này để ôn tập hiệu quả nhất nha. Nếu cần hỗ trợ thêm, cứ nhắn mình nhé!",
+      "score": {
+        "passed": true,
+        "missing": [],
+        "forbidden": [],
+        "unsupportedNumbers": []
+      }
+    }
+  ]
+}

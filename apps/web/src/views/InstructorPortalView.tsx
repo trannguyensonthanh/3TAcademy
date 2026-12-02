@@ -3,10 +3,8 @@ import {
   Video,
   Layers,
   MessageSquare,
-  Calendar,
   Copy,
   Check,
-  Upload,
   Send,
   Play,
   Bell,
@@ -28,8 +26,10 @@ import {
   BarChart3,
   LogOut,
   Search,
-  ExternalLink,
   X,
+  Upload,
+  Trash2,
+  Loader2,
 } from 'lucide-react';
 import { useAcademy, InstructorSidebarTab } from '../context/AcademyContext';
 import { Enrollment, Notification, ChatMessage, ClassSession, CohortMaterial } from '../types/domain';
@@ -66,28 +66,43 @@ interface BehindScheduleStudent {
   reminded: boolean;
 }
 
-interface CohortStudentProgressRow {
-  id: string;
-  fullName: string;
-  email: string;
-  attendedCount: string;
-  completedQuizzes: string;
-  avgScore: string;
-  statusLabel: 'Đúng tiến độ' | 'Cần nhắc làm bài';
-}
-
 interface ProctoredExamReviewItem {
   id: string;
   studentName: string;
   studentEmail: string;
+  studentFaceReferenceUrl?: string;
   cohortCode: string;
   examTitle: string;
   mcqScore: string;
   submittedAt: string;
+  totalRiskScore?: number;
+  integrityStatus?: string;
   cameraFlagReason: string;
   cameraTimestamp: string;
   snapshotNote: string;
+  evidencePhotoUrl?: string;
+  evidenceEvents?: Array<{
+    id: string;
+    eventType: string;
+    timestamp: string;
+    riskDelta: number;
+    snapshotUrl: string;
+    note: string;
+  }>;
   decision: 'PENDING' | 'APPROVED' | 'RETAKE_REQUIRED';
+}
+
+function formatProctoringEventLabel(eventType: string): string {
+  const upper = (eventType || '').toUpperCase();
+  if (upper === 'FACE_MISMATCH') return 'Không khớp khuôn mặt hồ sơ';
+  if (upper === 'PHONE_DETECTED') return 'Phát hiện thiết bị / tài liệu';
+  if (upper === 'MULTI_FACE') return 'Nhiều người trong khung hình';
+  if (upper === 'AUDIO_SPEECH_DETECTED') return 'Phát hiện hội thoại phòng thi';
+  if (upper === 'NO_FACE') return 'Rời khỏi khung hình Camera';
+  if (upper === 'FULLSCREEN_EXIT') return 'Thoát toàn màn hình';
+  if (upper === 'WINDOW_FOCUS_LOST') return 'Mất tiêu điểm cửa sổ';
+  if (upper === 'TAB_HIDDEN') return 'Chuyển sang tab khác';
+  return eventType || 'Cảnh báo giám sát';
 }
 
 export const InstructorPortalView: React.FC = () => {
@@ -313,11 +328,7 @@ export const InstructorPortalView: React.FC = () => {
   const [finalExamSavedNotice, setFinalExamSavedNotice] = useState<string | null>(null);
 
   // Cấp 3: Khối 1 (Livestream / Bản ghi), Khối 2 (Tài liệu & Tóm tắt), Khối 3 (Bài kiểm tra 10 câu của buổi)
-  const [isPlayingReplayPreview, setIsPlayingReplayPreview] = useState<boolean>(false);
   const [sessionVideoUrlById, setSessionVideoUrlById] = useState<Record<string, string>>({});
-  const [videoInputUrl, setVideoInputUrl] = useState<string>('');
-  const [videoSaveMsg, setVideoSaveMsg] = useState<string | null>(null);
-  const [isSavingVideo, setIsSavingVideo] = useState<boolean>(false);
   const [editSessionSummary, setEditSessionSummary] = useState<string>(
     activeSession.aiSummaryMd
   );
@@ -329,7 +340,7 @@ export const InstructorPortalView: React.FC = () => {
   >('SLIDE');
   const [localMaterials, setLocalMaterials] = useState<CohortMaterial[]>([]);
   const [previewSuppVideoUrl, setPreviewSuppVideoUrl] = useState<string | null>(null);
-  const [uploadSavedMsg, setUploadSavedMsg] = useState<string | null>(null);
+  const [isUploadingPdfMaterial, setIsUploadingPdfMaterial] = useState<boolean>(false);
 
   // Bài kiểm tra 10 câu A, B, C, D gắn trực tiếp với từng buổi học + Trạng thái DRAFT / PUBLISHED
   const [sessionAssessmentIdById, setSessionAssessmentIdById] = useState<
@@ -366,6 +377,12 @@ export const InstructorPortalView: React.FC = () => {
 
   // Tab 4: Xem lại ca thi cuối khóa
   const [examReviews, setExamReviews] = useState<ProctoredExamReviewItem[]>([]);
+  const [zoomEvidenceModal, setZoomEvidenceModal] = useState<{
+    studentName: string;
+    referenceUrl?: string;
+    evidenceUrl: string;
+    caption: string;
+  } | null>(null);
 
   useEffect(() => {
     if (scheduleData) {
@@ -545,22 +562,29 @@ export const InstructorPortalView: React.FC = () => {
       scopedInstructorSessions.find((s) => String(s.id) === String(sessId));
     if (found) {
       setEditSessionSummary(formatCleanSummaryText(found.aiSummaryMd));
-      setVideoInputUrl(found.videoR2Key || '');
     }
-    setIsPlayingReplayPreview(false);
     setSessionSavedMsg(null);
-    setVideoSaveMsg(null);
-    setUploadSavedMsg(null);
     setQuizNotice(null);
     setEditingQuestionIdx(null);
     setShowAddSessionQForm(false);
     setCohortFlowLevel('LEVEL_3_SESSION_DETAIL');
     const detail = await teachApi.getInstructorSessionDetail(targetCohortId, sessId);
+    if (detail.session) {
+      setCohortDetailSessions((prev) =>
+        prev.map((s) =>
+          String(s.id) === String(sessId)
+            ? {
+                ...s,
+                status: detail.session.status,
+                videoR2Key: detail.session.videoR2Key || '',
+                durationSeconds: detail.session.durationSeconds || s.durationSeconds,
+              }
+            : s
+        )
+      );
+    }
     if (detail.session?.aiSummaryMd !== undefined) {
       setEditSessionSummary(formatCleanSummaryText(detail.session.aiSummaryMd));
-    }
-    if (detail.session?.videoR2Key !== undefined) {
-      setVideoInputUrl(detail.session.videoR2Key || '');
     }
     if (detail.videoUrl !== undefined) {
       setSessionVideoUrlById((prev) => ({
@@ -591,47 +615,6 @@ export const InstructorPortalView: React.FC = () => {
     }
   };
 
-  const handleSaveSessionVideoAndStatus = async (
-    nextStatus?: 'LIVE' | 'SCHEDULED' | 'REPLAY_READY'
-  ) => {
-    setIsSavingVideo(true);
-    setVideoSaveMsg(null);
-    try {
-      const res = await teachApi.updateSessionMaterials(activeSession.id, {
-        videoR2Key: videoInputUrl.trim(),
-        ...(nextStatus ? { status: nextStatus } : {}),
-      });
-      if (res.videoUrl !== undefined) {
-        setSessionVideoUrlById((prev) => ({
-          ...prev,
-          [activeSession.id]: res.videoUrl || '',
-        }));
-      }
-      updateSessionDetails(activeSession.id, {
-        videoR2Key: videoInputUrl.trim(),
-        ...(res.session?.status ? { status: res.session.status } : {}),
-      });
-      setCohortDetailSessions((prev) =>
-        prev.map((s) =>
-          String(s.id) === String(activeSession.id)
-            ? {
-                ...s,
-                videoR2Key: videoInputUrl.trim(),
-                ...(res.session?.status ? { status: res.session.status } : {}),
-              }
-            : s
-        )
-      );
-      await refetchSchedule();
-      setVideoSaveMsg(
-        `Đã lưu nguồn video & cập nhật trạng thái Buổi ${activeSession.sessionOrder} lên hệ thống.`
-      );
-      setTimeout(() => setVideoSaveMsg(null), 4000);
-    } finally {
-      setIsSavingVideo(false);
-    }
-  };
-
   const handleCreateGuestLink = async () => {
     const res = await teachApi.createGuestSpeakerLink(liveSession.id);
     navigator.clipboard?.writeText(res.oneTimeGuestUrl).catch(() => {});
@@ -654,6 +637,159 @@ export const InstructorPortalView: React.FC = () => {
     navigate(`/live/${targetSessionId}`);
   };
 
+  const [isUploadingDraftVideo, setIsUploadingDraftVideo] = useState<boolean>(false);
+  const [isPublishingDraftVideo, setIsPublishingDraftVideo] = useState<boolean>(false);
+  const [confirmPublishSessionId, setConfirmPublishSessionId] = useState<string | null>(null);
+  const [draftVideoUrlInput, setDraftVideoUrlInput] = useState<string>('');
+  const [draftVideoNotice, setDraftVideoNotice] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  const measureBrowserVideoDurationSec = (file: File): Promise<number | undefined> =>
+    new Promise((resolve) => {
+      if (typeof document === 'undefined' || typeof URL === 'undefined') {
+        resolve(undefined);
+        return;
+      }
+      const tempUrl = URL.createObjectURL(file);
+      const vid = document.createElement('video');
+      vid.preload = 'metadata';
+      const cleanup = () => {
+        URL.revokeObjectURL(tempUrl);
+        vid.removeAttribute('src');
+      };
+      vid.onloadedmetadata = () => {
+        const d = Number.isFinite(vid.duration) && vid.duration > 0 ? Math.round(vid.duration) : undefined;
+        cleanup();
+        resolve(d);
+      };
+      vid.onerror = () => {
+        cleanup();
+        resolve(undefined);
+      };
+      vid.src = tempUrl;
+    });
+
+  const handleUploadDraftVideoFile = async (
+    targetSessionId: string,
+    file?: File,
+    manualUrl?: string
+  ) => {
+    setDraftVideoNotice(null);
+    setConfirmPublishSessionId(null);
+    if (!file && !(manualUrl && manualUrl.trim())) {
+      setDraftVideoNotice({
+        type: 'error',
+        text: 'Vui lòng chọn tệp video (.mp4 / .webm) hoặc nhập đường dẫn video trước khi tải lên.',
+      });
+      return;
+    }
+
+    setIsUploadingDraftVideo(true);
+    try {
+      const measuredDur = file ? await measureBrowserVideoDurationSec(file) : undefined;
+      const res = await teachApi.uploadSessionDraftVideo(targetSessionId, {
+        file,
+        videoUrl: manualUrl?.trim(),
+        durationSeconds: measuredDur,
+      });
+      setSessionVideoUrlById((prev) => ({
+        ...prev,
+        [targetSessionId]: res.videoUrl || res.videoR2Key,
+      }));
+      updateSessionDetails(targetSessionId, {
+        status: 'SCHEDULED',
+        videoR2Key: res.videoR2Key,
+      });
+      setCohortDetailSessions((prev) =>
+        prev.map((s) =>
+          String(s.id) === String(targetSessionId)
+            ? { ...s, status: 'SCHEDULED', videoR2Key: res.videoR2Key }
+            : s
+        )
+      );
+      setDraftVideoUrlInput('');
+      setDraftVideoNotice({
+        type: 'success',
+        text: 'Đã tải video vào chế độ Xem thử nháp (học viên chưa thấy). Bạn hãy kiểm tra hình ảnh & âm thanh trước khi bấm Công bố chính thức.',
+      });
+      await refetchSchedule();
+    } catch (err) {
+      setDraftVideoNotice({
+        type: 'error',
+        text:
+          err instanceof Error
+            ? err.message
+            : 'Không thể tải video nháp lúc này, vui lòng kiểm tra định dạng tệp và thử lại.',
+      });
+    } finally {
+      setIsUploadingDraftVideo(false);
+    }
+  };
+
+  const handleRemoveDraftVideo = async (targetSessionId: string) => {
+    setDraftVideoNotice(null);
+    setConfirmPublishSessionId(null);
+    setIsUploadingDraftVideo(true);
+    try {
+      await teachApi.deleteSessionDraftVideo(targetSessionId);
+      setSessionVideoUrlById((prev) => ({ ...prev, [targetSessionId]: '' }));
+      updateSessionDetails(targetSessionId, { status: 'SCHEDULED', videoR2Key: '' });
+      setCohortDetailSessions((prev) =>
+        prev.map((s) =>
+          String(s.id) === String(targetSessionId)
+            ? { ...s, status: 'SCHEDULED', videoR2Key: '' }
+            : s
+        )
+      );
+      setDraftVideoNotice({
+        type: 'success',
+        text: 'Đã gỡ bản nháp video. Bạn có thể chọn tệp khác hoặc mở phòng dạy trực tuyến như bình thường.',
+      });
+      await refetchSchedule();
+    } catch (err) {
+      setDraftVideoNotice({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Không thể gỡ bản nháp video lúc này.',
+      });
+    } finally {
+      setIsUploadingDraftVideo(false);
+    }
+  };
+
+  const handlePublishDraftVideo = async (targetSessionId: string) => {
+    setDraftVideoNotice(null);
+    setIsPublishingDraftVideo(true);
+    try {
+      const res = await teachApi.publishSessionDraftVideo(targetSessionId);
+      setConfirmPublishSessionId(null);
+      setSessionVideoUrlById((prev) => ({
+        ...prev,
+        [targetSessionId]: res.videoUrl || res.videoR2Key,
+      }));
+      updateSessionDetails(targetSessionId, {
+        status: 'REPLAY_READY',
+        videoR2Key: res.videoR2Key,
+      });
+      setCohortDetailSessions((prev) =>
+        prev.map((s) =>
+          String(s.id) === String(targetSessionId)
+            ? { ...s, status: 'REPLAY_READY', videoR2Key: res.videoR2Key }
+            : s
+        )
+      );
+      await refetchSchedule();
+    } catch (err) {
+      setDraftVideoNotice({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Không thể công bố bản ghi lúc này.',
+      });
+    } finally {
+      setIsPublishingDraftVideo(false);
+    }
+  };
+
   const handleStopLiveSession = async (targetSessionId: string) => {
     try {
       await teachApi.updateSessionLiveStatus(targetSessionId, { status: 'REPLAY_READY' });
@@ -673,22 +809,27 @@ export const InstructorPortalView: React.FC = () => {
     const res = await teachApi.sendAiPersonalizedReminder(studentId);
     setRemindedEnrollmentIds((prev) => ({ ...prev, [studentId]: true }));
     await refetchSchedule();
-    setRemindToast(res.title || `Đã gửi thông báo nhắc làm bài kiểm tra cho học viên ${name}.`);
-    setTimeout(() => setRemindToast(null), 3500);
+    const mailNote = res.emailDelivered
+      ? ' (đã gửi thông báo Web & Gmail)'
+      : ' (đã gửi chuông thông báo Web · sẵn sàng khung Gmail)';
+    setRemindToast(`${res.title || `Đã nhắc học AI cho ${name}`}${mailNote}`);
+    setTimeout(() => setRemindToast(null), 4500);
   };
 
   const handleRemindAllBehind = async () => {
-    await Promise.all(
-      behindStudents.map((st) => teachApi.sendAiPersonalizedReminder(st.id))
-    );
+    const sweepRes = await teachApi.runStudyReminderSweep({ forceIgnoreCooldown: true });
     const updatedMap: Record<string, boolean> = {};
     behindStudents.forEach((st) => {
       updatedMap[st.id] = true;
     });
     setRemindedEnrollmentIds((prev) => ({ ...prev, ...updatedMap }));
     await refetchSchedule();
-    setRemindToast('Đã gửi lời nhắc làm bài kiểm tra tới toàn bộ học viên đang chậm tiến độ.');
-    setTimeout(() => setRemindToast(null), 3500);
+    setRemindToast(
+      `Trợ lý AI đã chẩn đoán & gửi ${sweepRes.sentCount} lời nhắc cá nhân hóa${
+        sweepRes.smtpConfigured ? ' qua Web + Gmail (điều tiết an toàn)' : ' trên Chuông thông báo Web'
+      }.`
+    );
+    setTimeout(() => setRemindToast(null), 4500);
   };
 
   // Lưu tóm tắt kiến thức trọng tâm & tải tài liệu / video bổ sung cho buổi học (Cấp 3 - Khối 2)
@@ -747,6 +888,52 @@ export const InstructorPortalView: React.FC = () => {
     setTimeout(() => setSessionSavedMsg(null), 4000);
   };
 
+  const handleUploadSessionPdfFile = async (targetSessionId: string, file: File) => {
+    setSessionSavedMsg(null);
+    setIsUploadingPdfMaterial(true);
+    try {
+      const res = await teachApi.uploadSessionPdfMaterial(
+        targetSessionId,
+        file,
+        newMatTitle.trim() || undefined
+      );
+      if (res.material) {
+        setLocalMaterials((prev) => [
+          res.material,
+          ...prev.filter(
+            (m) =>
+              m.id !== res.material.id &&
+              !(
+                String(m.sessionId) === String(targetSessionId) &&
+                m.title.toLowerCase() === res.material.title.toLowerCase()
+              )
+          ),
+        ]);
+        setCohortDetailSessions((prev) =>
+          prev.map((s) =>
+            String(s.id) === String(targetSessionId)
+              ? { ...s, attachmentsCount: Math.max(1, s.attachmentsCount + 1) }
+              : s
+          )
+        );
+      }
+      setNewMatTitle('');
+      setSessionSavedMsg(
+        `Đã tải tệp PDF "${res.material?.title || file.name}" lên Cloud R2 và kích hoạt đồng bộ kho tri thức AI RAG cho Buổi ${activeSession.sessionOrder}.`
+      );
+      await refetchSchedule();
+      setTimeout(() => setSessionSavedMsg(null), 5000);
+    } catch (err) {
+      setSessionSavedMsg(
+        err instanceof Error
+          ? `Lỗi tải PDF: ${err.message}`
+          : 'Không thể tải tệp PDF lúc này, vui lòng kiểm tra tệp và thử lại.'
+      );
+    } finally {
+      setIsUploadingPdfMaterial(false);
+    }
+  };
+
   // Tạo 10 câu hỏi gợi ý từ nội dung buổi học đang chọn -> Mặc định ở trạng thái Bản nháp (DRAFT)
   const handleAutoSuggest5QuestionsForSession = async () => {
     const res = await teachApi.generateSessionQuizByAi(activeSession.id);
@@ -770,12 +957,12 @@ export const InstructorPortalView: React.FC = () => {
       [activeSession.id]: res.status, // 'DRAFT'
     }));
     setQuizNotice(
-      `Đã tạo ${suggested.length} câu hỏi gợi ý ở trạng thái Bản nháp (DRAFT) cho Buổi ${activeSession.sessionOrder}. Giảng viên vui lòng rà soát và bấm "Duyệt & Xuất bản đề (PUBLISHED)" để mở cho học viên làm bài.`
+      `Đã tạo ${suggested.length} câu hỏi gợi ý ở trạng thái Bản nháp cho Buổi ${activeSession.sessionOrder}. Giảng viên vui lòng rà soát và bấm "Duyệt & Xuất bản đề" để mở cho học viên làm bài.`
     );
     setTimeout(() => setQuizNotice(null), 5000);
   };
 
-  // Duyệt & Xuất bản bộ đề buổi học (DRAFT -> PUBLISHED)
+  // Duyệt & Xuất bản bộ đề buổi học
   const handlePublishSessionQuiz = async () => {
     const targetAssessmentId =
       sessionAssessmentIdById[activeSession.id] ||
@@ -790,12 +977,12 @@ export const InstructorPortalView: React.FC = () => {
       [activeSession.id]: res.status,
     }));
     setQuizNotice(
-      `Đã duyệt & xuất bản bộ đề (${currentSessionQuestions.length} câu trắc nghiệm) sang trạng thái PUBLISHED cho học viên Buổi ${activeSession.sessionOrder}.`
+      `Đã duyệt & xuất bản bộ đề (${currentSessionQuestions.length} câu trắc nghiệm) cho học viên Buổi ${activeSession.sessionOrder}.`
     );
     setTimeout(() => setQuizNotice(null), 4500);
   };
 
-  // Duyệt & Xuất bản đề thi cuối khóa (DRAFT -> PUBLISHED)
+  // Duyệt & Xuất bản đề thi cuối khóa
   const handlePublishFinalExam = async () => {
     const targetFinalAssessmentId =
       finalExamAssessmentId || `final-exam-${selectedCohort.id}`;
@@ -805,7 +992,7 @@ export const InstructorPortalView: React.FC = () => {
     );
     setFinalExamPublishStatus(res.status);
     setFinalExamSavedNotice(
-      `Đã duyệt & xuất bản đề thi tốt nghiệp cuối khóa (${finalMcqList.length} câu trắc nghiệm) sang trạng thái PUBLISHED cho lớp ${selectedCohort.code}.`
+      `Đã duyệt & xuất bản đề thi tốt nghiệp cuối khóa (${finalMcqList.length} câu trắc nghiệm) cho lớp ${selectedCohort.code}.`
     );
     setTimeout(() => setFinalExamSavedNotice(null), 4500);
   };
@@ -969,7 +1156,7 @@ export const InstructorPortalView: React.FC = () => {
     setNewQOptD('');
     setNewQExplanation('');
     setFinalExamSavedNotice(
-      `Đã thêm Câu hỏi số ${nextNum} (Trạng thái: Bản nháp ${res.status}). Hãy bấm "Duyệt & Xuất bản đề (PUBLISHED)" để áp dụng cho lớp ${selectedCohort.code}.`
+      `Đã thêm Câu hỏi số ${nextNum} (Trạng thái: Bản nháp). Hãy bấm "Duyệt & Xuất bản đề" để áp dụng cho lớp ${selectedCohort.code}.`
     );
     setTimeout(() => setFinalExamSavedNotice(null), 4500);
   };
@@ -1022,7 +1209,7 @@ export const InstructorPortalView: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-[#F7FBF9] dark:bg-[#090F0C] text-[#0F172A] dark:text-[#ECFDF5]">
       {/* ====================================================================
-          LEFT SIDEBAR CỐ ĐỊNH BÊN TRÁI (CHỈ 4 MỤC — KHÔNG CÓ NÚT TRANG CHỦ)
+          LEFT SIDEBAR CỐ ĐỊNH BÊN TRÁI (6 MỤC CHỨC NĂNG — ĐỘC LẬP CỔNG GIẢNG VIÊN)
          ==================================================================== */}
       <aside className="w-full lg:w-[272px] shrink-0 lg:h-screen lg:sticky lg:top-0 bg-white dark:bg-[#111A15] border-b lg:border-b-0 lg:border-r border-[#E2ECE7] dark:border-[#1E2D24] p-5 flex flex-col justify-between gap-6">
         <div className="space-y-6">
@@ -1036,7 +1223,7 @@ export const InstructorPortalView: React.FC = () => {
             </div>
           </div>
 
-          {/* 4 Sidebar Menu Items */}
+          {/* 6 Sidebar Menu Items */}
           <nav className="space-y-1.5" aria-label="Menu Cổng Giảng Viên và Trợ Giảng">
             {sidebarItems.map((item) => {
               const Icon = item.icon;
@@ -1694,8 +1881,8 @@ export const InstructorPortalView: React.FC = () => {
                           }`}
                         >
                           {finalExamPublishStatus === 'PUBLISHED'
-                            ? 'Đã xuất bản (PUBLISHED)'
-                            : 'Bản nháp (DRAFT)'}
+                            ? 'Đã xuất bản'
+                            : 'Bản nháp'}
                         </span>
                       </div>
                       <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-1">
@@ -1719,7 +1906,7 @@ export const InstructorPortalView: React.FC = () => {
                         className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Duyệt &amp; Xuất bản đề (PUBLISHED)</span>
+                        <span>Duyệt &amp; Xuất bản đề</span>
                       </button>
                     </div>
                   </div>
@@ -2082,16 +2269,46 @@ export const InstructorPortalView: React.FC = () => {
                           ? 'bg-[#D1FAE5] dark:bg-[#065F46]/40 text-[#065F46] dark:text-[#34D399]'
                           : activeSession.status === 'LIVE'
                           ? 'bg-[#EF4444]/15 text-[#EF4444]'
+                          : Boolean(
+                              (
+                                sessionVideoUrlById[activeSession.id] ||
+                                activeSession.videoR2Key ||
+                                ''
+                              ).trim()
+                            )
+                          ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/40'
                           : 'bg-slate-200/70 dark:bg-slate-800 text-[#475569] dark:text-[#94A3B8]'
                       }`}
                     >
                       {activeSession.status === 'REPLAY_READY'
-                        ? 'Đã kết thúc & Lưu bản ghi chính thức (Đã khóa trạng thái)'
+                        ? 'Đã công bố & Khóa bản ghi chính thức'
                         : activeSession.status === 'LIVE'
-                        ? 'Đang phát trực tuyến (19:30 - 21:30)'
-                        : 'Buổi học sắp tới — Chưa diễn ra'}
+                        ? activeSession.scheduledStart
+                          ? `Đang phát trực tuyến (${formatSessionDateTimeVi(activeSession.scheduledStart)})`
+                          : 'Đang phát trực tuyến'
+                        : Boolean(
+                            (
+                              sessionVideoUrlById[activeSession.id] ||
+                              activeSession.videoR2Key ||
+                              ''
+                            ).trim()
+                          )
+                        ? 'Bản nháp Video thay thế (Chưa mở cho học viên)'
+                        : 'Buổi học sắp tới — Chưa có bản ghi'}
                     </span>
                   </div>
+
+                  {draftVideoNotice && (
+                    <div
+                      className={`p-3.5 rounded-xl text-xs font-semibold border ${
+                        draftVideoNotice.type === 'error'
+                          ? 'bg-rose-500/10 border-rose-500/40 text-rose-700 dark:text-rose-300'
+                          : 'bg-[#ECFDF5] dark:bg-emerald-950/60 border-[#10B981]/50 text-[#065F46] dark:text-[#34D399]'
+                      }`}
+                    >
+                      {draftVideoNotice.text}
+                    </div>
+                  )}
 
                   {/* Trường hợp 1: Buổi học đang diễn ra (LIVE) */}
                   {activeSession.status === 'LIVE' && (
@@ -2187,30 +2404,207 @@ export const InstructorPortalView: React.FC = () => {
                     </div>
                   )}
 
-                  {/* Trường hợp 3: Buổi học sắp tới chưa phát trực tuyến (SCHEDULED) */}
-                  {activeSession.status === 'SCHEDULED' && (
-                    <div className="p-5 rounded-2xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-4">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="space-y-1">
-                          <div className="text-sm font-bold">
-                            Buổi học chưa diễn ra ({formatSessionDateTimeVi(activeSession.scheduledStart)})
-                          </div>
-                          <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                            Khi đến giờ lên lớp, bấm nút bên phải để mở phòng học trực tuyến cho học viên tham gia.
-                          </p>
-                        </div>
+                  {/* Trường hợp 3: Buổi học chưa chốt bản ghi (SCHEDULED) -> Hỗ trợ cả Dạy trực tuyến lẫn Tải Video thay thế có bước Nháp */}
+                  {activeSession.status === 'SCHEDULED' &&
+                    (() => {
+                      const draftVideoSrc = (
+                        sessionVideoUrlById[activeSession.id] ||
+                        (activeSession.videoR2Key?.startsWith('http') ||
+                        activeSession.videoR2Key?.startsWith('/')
+                          ? activeSession.videoR2Key
+                          : '')
+                      ).trim();
+                      const hasDraft = Boolean(
+                        draftVideoSrc || (activeSession.videoR2Key || '').trim()
+                      );
 
-                        <button
-                          type="button"
-                          onClick={() => void handleStartAndEnterLiveSession(activeSession.id)}
-                          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer"
-                        >
-                          <Play className="w-3.5 h-3.5 fill-current" />
-                          <span>Mở Phòng &amp; Bắt Đầu Dạy Trực Tuyến</span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                      if (hasDraft) {
+                        return (
+                          <div className="p-5 rounded-2xl bg-amber-500/5 dark:bg-amber-950/20 border-2 border-amber-500/40 space-y-4">
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                              <div className="space-y-1 max-w-2xl">
+                                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-800 dark:text-amber-300">
+                                  <Film className="w-4 h-4 shrink-0" />
+                                  <span>
+                                    Xem thử Bản nháp Video bài giảng (Học viên hiện chưa nhìn thấy video này)
+                                  </span>
+                                </div>
+                                <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                                  Hãy tua kiểm tra hình ảnh và âm thanh ngay bên dưới. Ở bước nháp này bạn vẫn có thể{' '}
+                                  <strong>Gỡ &amp; chọn lại file khác</strong>. Một khi bấm{' '}
+                                  <strong>Công bố chính thức</strong>, hệ thống sẽ mở cho học viên, tự tạo phụ đề + tri thức AI và{' '}
+                                  <strong>khóa cố định vĩnh viễn</strong> giống như bản ghi Livestream.
+                                </p>
+                              </div>
+                            </div>
+
+                            <SessionVideoPlayer
+                              src={draftVideoSrc}
+                              title={`[Bản nháp xem thử] ${activeSession.title}`}
+                              compact
+                              emptyTitle="Đã nạp đường dẫn video nháp"
+                              emptyDescription="Bấm Công bố chính thức nếu đường dẫn video đã chính xác, hoặc Gỡ nháp để tải tệp khác."
+                            />
+
+                            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                              <button
+                                type="button"
+                                disabled={isUploadingDraftVideo || isPublishingDraftVideo}
+                                onClick={() => void handleRemoveDraftVideo(activeSession.id)}
+                                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white dark:bg-[#111A15] border border-rose-500/40 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-bold text-rose-600 dark:text-rose-400 cursor-pointer disabled:opacity-50"
+                              >
+                                {isUploadingDraftVideo ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                )}
+                                <span>Gỡ bản nháp &amp; Chọn lại video khác</span>
+                              </button>
+
+                              {confirmPublishSessionId === activeSession.id ? (
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="text-xs font-semibold text-amber-900 dark:text-amber-200">
+                                    Sau khi công bố sẽ khóa cố định không sửa/xóa được nữa:
+                                  </span>
+                                  <button
+                                    type="button"
+                                    disabled={isPublishingDraftVideo}
+                                    onClick={() => setConfirmPublishSessionId(null)}
+                                    className="px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#111A15] text-xs font-semibold cursor-pointer"
+                                  >
+                                    Hủy
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isPublishingDraftVideo}
+                                    onClick={() => void handlePublishDraftVideo(activeSession.id)}
+                                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                                  >
+                                    {isPublishingDraftVideo ? (
+                                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                    ) : (
+                                      <Lock className="w-3.5 h-3.5" />
+                                    )}
+                                    <span>Xác nhận Công bố &amp; Khóa bản ghi</span>
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={isUploadingDraftVideo || isPublishingDraftVideo}
+                                  onClick={() => setConfirmPublishSessionId(activeSession.id)}
+                                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-50"
+                                >
+                                  <CheckCircle2 className="w-4 h-4" />
+                                  <span>Công bố bản ghi chính thức cho lớp</span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                          {/* Lựa chọn A: Dạy trực tuyến theo lịch */}
+                          <div className="p-5 rounded-2xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] flex flex-col justify-between gap-4">
+                            <div className="space-y-1.5">
+                              <div className="text-xs font-bold uppercase tracking-wide text-[#059669] dark:text-[#34D399]">
+                                Hình thức 1 · Giảng dạy trực tuyến (Livestream)
+                              </div>
+                              <div className="text-sm font-bold">
+                                Lịch dạy: {formatSessionDateTimeVi(activeSession.scheduledStart)}
+                              </div>
+                              <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                                Mở phòng học trực tiếp cho cả lớp tham gia. Khi buổi dạy kết thúc và lưu bản ghi, trạng thái buổi học sẽ được khóa cố định.
+                              </p>
+                            </div>
+
+                            <div>
+                              <button
+                                type="button"
+                                disabled={isUploadingDraftVideo}
+                                onClick={() => void handleStartAndEnterLiveSession(activeSession.id)}
+                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                              >
+                                <Play className="w-3.5 h-3.5 fill-current" />
+                                <span>Mở Phòng &amp; Bắt Đầu Dạy Trực Tuyến</span>
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Lựa chọn B: Tải lên Video bài giảng thay thế (khi bận đột xuất không Live được) */}
+                          <div className="p-5 rounded-2xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] flex flex-col justify-between gap-3.5">
+                            <div className="space-y-1.5">
+                              <div className="text-xs font-bold uppercase tracking-wide text-[#334155] dark:text-[#CBD5E1]">
+                                Hình thức 2 · Tải lên Video bài giảng thay thế
+                              </div>
+                              <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                                Dùng khi giảng viên không thể dạy trực tiếp đúng giờ. Video được nạp vào chế độ{' '}
+                                <strong>Xem thử nháp</strong> trước để bạn kiểm tra, chỉ khóa cố định sau khi bấm{' '}
+                                <strong>Công bố chính thức</strong>.
+                              </p>
+                            </div>
+
+                            <div className="space-y-2.5">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0F172A] dark:bg-[#1E2D24] hover:opacity-90 text-white text-xs font-bold cursor-pointer">
+                                  {isUploadingDraftVideo ? (
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                  ) : (
+                                    <Upload className="w-3.5 h-3.5 text-[#34D399]" />
+                                  )}
+                                  <span>
+                                    {isUploadingDraftVideo
+                                      ? 'Đang tải video nháp...'
+                                      : 'Chọn tệp Video (.mp4 / .webm)'}
+                                  </span>
+                                  <input
+                                    type="file"
+                                    accept="video/mp4,video/webm,video/*"
+                                    disabled={isUploadingDraftVideo}
+                                    className="hidden"
+                                    onChange={(e) => {
+                                      const f = e.target.files?.[0];
+                                      e.target.value = '';
+                                      if (f) {
+                                        void handleUploadDraftVideoFile(activeSession.id, f);
+                                      }
+                                    }}
+                                  />
+                                </label>
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="text"
+                                  value={draftVideoUrlInput}
+                                  onChange={(e) => setDraftVideoUrlInput(e.target.value)}
+                                  placeholder="Hoặc dán đường dẫn video .mp4 / .m3u8 có sẵn..."
+                                  className="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-mono"
+                                />
+                                {draftVideoUrlInput.trim() && (
+                                  <button
+                                    type="button"
+                                    disabled={isUploadingDraftVideo}
+                                    onClick={() =>
+                                      void handleUploadDraftVideoFile(
+                                        activeSession.id,
+                                        undefined,
+                                        draftVideoUrlInput
+                                      )
+                                    }
+                                    className="px-3.5 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer shrink-0"
+                                  >
+                                    Nạp xem thử
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
                 </div>
 
                 {/* KHỐI 2 (CẤP 3): TÀI LIỆU, GHI CHÚ & VIDEO HƯỚNG DẪN BỔ SUNG */}
@@ -2291,10 +2685,37 @@ export const InstructorPortalView: React.FC = () => {
                       </div>
                     </div>
 
-                    <div>
-                      <label className="block text-xs font-semibold mb-1.5">
-                        Đường dẫn Video bổ sung (.mp4 / .m3u8) hoặc Link tải tài liệu (Tùy chọn)
-                      </label>
+                    <div className="space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label className="block text-xs font-semibold">
+                          Tải trực tiếp tệp PDF từ máy hoặc dán Link học liệu bổ sung
+                        </label>
+                        <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#0F172A] dark:bg-[#1E2D24] hover:opacity-90 text-white text-xs font-bold cursor-pointer">
+                          {isUploadingPdfMaterial ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#34D399]" />
+                          ) : (
+                            <Upload className="w-3.5 h-3.5 text-[#34D399]" />
+                          )}
+                          <span>
+                            {isUploadingPdfMaterial
+                              ? 'Đang đẩy PDF lên Cloud R2 & RAG...'
+                              : 'Chọn tệp PDF từ máy (.pdf)'}
+                          </span>
+                          <input
+                            type="file"
+                            accept=".pdf,application/pdf"
+                            disabled={isUploadingPdfMaterial}
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              e.target.value = '';
+                              if (f) {
+                                void handleUploadSessionPdfFile(activeSession.id, f);
+                              }
+                            }}
+                          />
+                        </label>
+                      </div>
                       <input
                         type="text"
                         value={newMatUrl}
@@ -2302,7 +2723,7 @@ export const InstructorPortalView: React.FC = () => {
                         placeholder={
                           newMatType === 'VIDEO'
                             ? 'VD: https://.../video-huong-dan-bo-sung.mp4'
-                            : 'VD: https://.../tai-lieu-bo-sung.pdf (Để trống nếu tải lên kho lưu trữ mặc định)'
+                            : 'Hoặc dán đường dẫn ngoài (GitHub Repo / Google Colab / Link PDF có sẵn)...'
                         }
                         className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-mono"
                       />
@@ -2352,6 +2773,16 @@ export const InstructorPortalView: React.FC = () => {
                                 >
                                   {previewSuppVideoUrl === m.downloadUrl ? 'Đóng video' : 'Xem video'}
                                 </button>
+                              )}
+                              {!isVideoMat && m.downloadUrl && (
+                                <a
+                                  href={m.downloadUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-2.5 py-1 rounded-lg bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 font-bold text-[11px] shrink-0"
+                                >
+                                  Mở PDF ↗
+                                </a>
                               )}
                             </div>
                           );
@@ -2415,12 +2846,12 @@ export const InstructorPortalView: React.FC = () => {
                           }`}
                         >
                           {currentSessionQuizStatus === 'PUBLISHED'
-                            ? 'Đã xuất bản (PUBLISHED)'
-                            : 'Bản nháp (DRAFT)'}
+                            ? 'Đã xuất bản'
+                            : 'Bản nháp'}
                         </span>
                       </div>
                       <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-0.5">
-                        Khi AI mới tạo câu hỏi gợi ý, đề sẽ ở trạng thái <strong>Bản nháp (DRAFT)</strong>. Giảng viên rà soát và bấm <strong>Duyệt &amp; Xuất bản đề (PUBLISHED)</strong> để mở cho học viên làm bài.
+                        Khi hệ thống mới tạo câu hỏi gợi ý, đề sẽ ở trạng thái <strong>Bản nháp</strong>. Giảng viên rà soát và bấm <strong>Duyệt &amp; Xuất bản đề</strong> để mở cho học viên làm bài.
                       </p>
                     </div>
 
@@ -2431,7 +2862,7 @@ export const InstructorPortalView: React.FC = () => {
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#D1FAE5] dark:bg-emerald-950/90 hover:bg-[#10B981] hover:text-white text-[#065F46] dark:text-emerald-300 text-xs font-bold transition-colors cursor-pointer"
                       >
                         <Sparkles className="w-3.5 h-3.5" />
-                        <span>Tạo bộ câu hỏi gợi ý từ nội dung buổi học này (DRAFT)</span>
+                        <span>Tạo bộ câu hỏi gợi ý từ nội dung buổi học này</span>
                       </button>
 
                       <button
@@ -2449,7 +2880,7 @@ export const InstructorPortalView: React.FC = () => {
                         className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Duyệt &amp; Xuất bản đề (PUBLISHED)</span>
+                        <span>Duyệt &amp; Xuất bản đề</span>
                       </button>
                     </div>
                   </div>
@@ -3775,8 +4206,7 @@ export const InstructorPortalView: React.FC = () => {
         {/* ==================================================================
             4. XEM LẠI CA THI CUỐI KHÓA (/teach/schedule)
            ================================================================== */}
-        {(instructorSidebarTab === 'AVAILABILITY' ||
-          instructorSidebarTab === 'AI_GRADING') && (
+        {instructorSidebarTab === 'AVAILABILITY' && (
           <div className="space-y-6">
             <div>
               <h1 className="text-xl sm:text-2xl font-bold">
@@ -3827,18 +4257,114 @@ export const InstructorPortalView: React.FC = () => {
                         </span>
                       </div>
 
-                      <div className="p-3.5 rounded-xl bg-slate-900 text-white space-y-2 border border-slate-800">
+                      <div className="p-3.5 rounded-xl bg-slate-900 text-white space-y-3 border border-slate-800">
                         <div className="flex items-center justify-between text-[11px] text-amber-300 font-mono">
                           <span className="inline-flex items-center gap-1.5">
                             <Camera className="w-3.5 h-3.5" />
-                            Ảnh chụp tự động từ Camera giám sát
+                            <span>Bằng chứng Giám sát Phòng thi</span>
                           </span>
-                          <span>{rev.cameraTimestamp}</span>
+                          <div className="flex items-center gap-2">
+                            {typeof rev.totalRiskScore === 'number' && rev.totalRiskScore > 0 && (
+                              <span className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">
+                                Điểm rủi ro: {rev.totalRiskScore}
+                              </span>
+                            )}
+                            <span>{rev.cameraTimestamp}</span>
+                          </div>
                         </div>
+
+                        {(rev.studentFaceReferenceUrl || rev.evidencePhotoUrl) && (
+                          <div className="grid grid-cols-2 gap-2.5 pt-0.5">
+                            <div className="rounded-lg bg-slate-950 border border-slate-800 p-2 space-y-1">
+                              <div className="text-[10px] font-semibold text-emerald-400">
+                                Ảnh mẫu Hồ sơ đăng ký
+                              </div>
+                              {rev.studentFaceReferenceUrl ? (
+                                <img
+                                  src={rev.studentFaceReferenceUrl}
+                                  alt="Ảnh mẫu hồ sơ học viên"
+                                  className="w-full h-24 object-cover rounded"
+                                />
+                              ) : (
+                                <div className="h-24 rounded bg-slate-900 flex items-center justify-center text-[10px] text-slate-500">
+                                  Chưa lưu ảnh mẫu
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="rounded-lg bg-slate-950 border border-amber-500/40 p-2 space-y-1">
+                              <div className="text-[10px] font-semibold text-amber-300">
+                                Ảnh chụp tại mốc {rev.cameraTimestamp}
+                              </div>
+                              {rev.evidencePhotoUrl ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setZoomEvidenceModal({
+                                      studentName: rev.studentName,
+                                      referenceUrl: rev.studentFaceReferenceUrl,
+                                      evidenceUrl: rev.evidencePhotoUrl!,
+                                      caption: rev.cameraFlagReason,
+                                    })
+                                  }
+                                  className="w-full block relative group cursor-pointer"
+                                >
+                                  <img
+                                    src={rev.evidencePhotoUrl}
+                                    alt="Ảnh bằng chứng vi phạm"
+                                    className="w-full h-24 object-cover rounded group-hover:opacity-90 transition-opacity"
+                                  />
+                                  <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/75 text-[9px] text-white">
+                                    Phóng to
+                                  </span>
+                                </button>
+                              ) : (
+                                <div className="h-24 rounded bg-slate-900 flex items-center justify-center text-[10px] text-slate-500 px-2 text-center">
+                                  Sự kiện trình duyệt / âm thanh (không kèm khung hình)
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
                         <div className="text-xs font-semibold text-white">
                           Lý do cảnh báo: {rev.cameraFlagReason}
                         </div>
-                        <div className="text-[11px] text-slate-300">{rev.snapshotNote}</div>
+
+                        {rev.evidenceEvents && rev.evidenceEvents.length > 0 && (
+                          <div className="space-y-1.5 pt-1 border-t border-slate-800 max-h-28 overflow-y-auto">
+                            {rev.evidenceEvents.slice(0, 4).map((ev) => (
+                              <div
+                                key={ev.id}
+                                className="flex items-center justify-between gap-2 text-[11px] text-slate-300 bg-slate-950/80 px-2.5 py-1.5 rounded-lg"
+                              >
+                                <span className="truncate">
+                                  <strong className="font-mono text-amber-300">[{ev.timestamp}]</strong>{' '}
+                                  {formatProctoringEventLabel(ev.eventType)}
+                                </span>
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <span className="font-mono text-rose-400">+{ev.riskDelta}</span>
+                                  {ev.snapshotUrl && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setZoomEvidenceModal({
+                                          studentName: rev.studentName,
+                                          referenceUrl: rev.studentFaceReferenceUrl,
+                                          evidenceUrl: ev.snapshotUrl,
+                                          caption: `[${ev.timestamp}] ${ev.note}`,
+                                        })
+                                      }
+                                      className="text-emerald-400 hover:underline font-semibold cursor-pointer"
+                                    >
+                                      Xem ảnh
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -3878,6 +4404,64 @@ export const InstructorPortalView: React.FC = () => {
                 ))}
               </div>
               )}
+            </div>
+          </div>
+        )}
+
+        {zoomEvidenceModal && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4"
+            onClick={() => setZoomEvidenceModal(null)}
+          >
+            <div
+              className="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full p-5 space-y-4 text-white shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-3">
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold">
+                    Đối chiếu Bằng chứng Phòng thi · {zoomEvidenceModal.studentName}
+                  </h3>
+                  <p className="text-xs text-amber-300 mt-0.5">{zoomEvidenceModal.caption}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setZoomEvidenceModal(null)}
+                  className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-semibold cursor-pointer"
+                >
+                  Đóng
+                </button>
+              </div>
+              <div
+                className={`grid grid-cols-1 ${
+                  zoomEvidenceModal.referenceUrl ? 'sm:grid-cols-2' : ''
+                } gap-4`}
+              >
+                {zoomEvidenceModal.referenceUrl && (
+                  <div className="space-y-1.5">
+                    <div className="text-xs font-semibold text-emerald-400">
+                      Ảnh khuôn mặt mẫu trong Hồ sơ
+                    </div>
+                    <img
+                      src={zoomEvidenceModal.referenceUrl}
+                      alt="Ảnh khuôn mặt mẫu"
+                      className="w-full max-h-80 object-cover rounded-xl border border-emerald-500/40"
+                    />
+                  </div>
+                )}
+                <div className="space-y-1.5">
+                  <div className="text-xs font-semibold text-amber-300">
+                    Ảnh chụp tự động tại thời điểm cảnh báo
+                  </div>
+                  <img
+                    src={zoomEvidenceModal.evidenceUrl}
+                    alt="Ảnh bằng chứng camera"
+                    className="w-full max-h-80 object-cover rounded-xl border border-amber-500/50"
+                  />
+                </div>
+              </div>
             </div>
           </div>
         )}
