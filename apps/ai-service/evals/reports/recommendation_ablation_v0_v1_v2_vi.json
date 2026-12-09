@@ -1,0 +1,1331 @@
+{
+  "generatedAtUtc": "2026-12-05T08:26:34.906529+00:00",
+  "embeddingModel": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "catalogSize": 4,
+  "caseCount": 30,
+  "variants": {
+    "v0": {
+      "mode": "v0",
+      "caseCount": 30,
+      "metrics": {
+        "hitRateAt1": 0.6667,
+        "precisionAt2": 0.5833,
+        "recallAt2": 0.9,
+        "mrr": 0.8139,
+        "ndcgAt3": 0.8525,
+        "prerequisiteViolationRate": 0.7
+      },
+      "groupHitRateAt1": {
+        "BEGINNER_CAREER_SWITCH": 0.375,
+        "AI_ENGINEERING_ADVANCE": 1.0,
+        "BACKEND_SYSTEMS": 0.6667,
+        "DATA_ENGINEERING": 1.0,
+        "COLD_START_BEHAVIORAL": 0.4
+      },
+      "cases": [
+        {
+          "caseId": "REC-BEG-01",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.5897,
+          "prerequisiteViolated": true
+        },
+        {
+          "caseId": "REC-BEG-02",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.6443,
+          "prerequisiteViolated": true
+        },
+        {
+          "caseId": "REC-BEG-03",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.6443,
+          "prerequisiteViolated": true
+        },
+        {
+          "caseId": "REC-BEG-04",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "rankedSlugs": [
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-05",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "rankedSlugs": [
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-06",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.7098,
+          "prerequisiteViolated": true
+        },
+        {
+          "caseId": "REC-BEG-07",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "rankedSlugs": [
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-08",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.0827,
+          "prerequisiteViolated": true
+        },
+        {
+          "caseId": "REC-AI-01",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-02",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-03",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-04",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-05",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-06",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-01",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "rankedSlugs": [
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9828,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-02",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "rankedSlugs": [
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-03",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "rankedSlugs": [
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-04",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "rankedSlugs": [
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-05",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.6309,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-06",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.5,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-01",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "rankedSlugs": [
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-02",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "rankedSlugs": [
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-03",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "rankedSlugs": [
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9828,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-04",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "rankedSlugs": [
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-05",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "rankedSlugs": [
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-01",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.6309,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-02",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "rankedSlugs": [
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-03",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-04",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.6309,
+          "prerequisiteViolated": true
+        },
+        {
+          "caseId": "REC-CS-05",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.7098,
+          "prerequisiteViolated": true
+        }
+      ]
+    },
+    "v1": {
+      "mode": "v1",
+      "caseCount": 30,
+      "metrics": {
+        "hitRateAt1": 0.6667,
+        "precisionAt2": 0.6,
+        "recallAt2": 0.8833,
+        "mrr": 0.8111,
+        "ndcgAt3": 0.8374,
+        "prerequisiteViolationRate": 0.6
+      },
+      "groupHitRateAt1": {
+        "BEGINNER_CAREER_SWITCH": 0.375,
+        "AI_ENGINEERING_ADVANCE": 0.5,
+        "BACKEND_SYSTEMS": 1.0,
+        "DATA_ENGINEERING": 0.8,
+        "COLD_START_BEHAVIORAL": 0.8
+      },
+      "cases": [
+        {
+          "caseId": "REC-BEG-01",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.7098,
+          "prerequisiteViolated": true
+        },
+        {
+          "caseId": "REC-BEG-02",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "rankedSlugs": [
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.5897,
+          "prerequisiteViolated": true
+        },
+        {
+          "caseId": "REC-BEG-03",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "rankedSlugs": [
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.7098,
+          "prerequisiteViolated": true
+        },
+        {
+          "caseId": "REC-BEG-04",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "rankedSlugs": [
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-05",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "rankedSlugs": [
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-06",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.131,
+          "prerequisiteViolated": true
+        },
+        {
+          "caseId": "REC-BEG-07",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "rankedSlugs": [
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-08",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "rankedSlugs": [
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.131,
+          "prerequisiteViolated": true
+        },
+        {
+          "caseId": "REC-AI-01",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-02",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9828,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-03",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-04",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "rankedSlugs": [
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.6443,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-05",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "rankedSlugs": [
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.6309,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-06",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "rankedSlugs": [
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.6309,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-01",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "rankedSlugs": [
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-02",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "rankedSlugs": [
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-03",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "rankedSlugs": [
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-04",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "rankedSlugs": [
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-05",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "rankedSlugs": [
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-06",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "rankedSlugs": [
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-01",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "rankedSlugs": [
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-02",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "rankedSlugs": [
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-03",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "rankedSlugs": [
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-04",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "rankedSlugs": [
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.6309,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-05",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "rankedSlugs": [
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.7872,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-01",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "rankedSlugs": [
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-02",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "rankedSlugs": [
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-03",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-04",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "rankedSlugs": [
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-05",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.7098,
+          "prerequisiteViolated": true
+        }
+      ]
+    },
+    "v2": {
+      "mode": "v2",
+      "caseCount": 30,
+      "metrics": {
+        "hitRateAt1": 1.0,
+        "precisionAt2": 0.6667,
+        "recallAt2": 1.0,
+        "mrr": 1.0,
+        "ndcgAt3": 0.9955,
+        "prerequisiteViolationRate": 0.0
+      },
+      "groupHitRateAt1": {
+        "BEGINNER_CAREER_SWITCH": 1.0,
+        "AI_ENGINEERING_ADVANCE": 1.0,
+        "BACKEND_SYSTEMS": 1.0,
+        "DATA_ENGINEERING": 1.0,
+        "COLD_START_BEHAVIORAL": 1.0
+      },
+      "cases": [
+        {
+          "caseId": "REC-BEG-01",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "rankedSlugs": [
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-02",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "rankedSlugs": [
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-03",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "rankedSlugs": [
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-04",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "rankedSlugs": [
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-05",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "rankedSlugs": [
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-06",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "rankedSlugs": [
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-07",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "rankedSlugs": [
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-08",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "rankedSlugs": [
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-01",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-02",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9828,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-03",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-04",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9828,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-05",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-06",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-01",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "rankedSlugs": [
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-02",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "rankedSlugs": [
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-03",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "rankedSlugs": [
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-04",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "rankedSlugs": [
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-05",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "rankedSlugs": [
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-06",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "rankedSlugs": [
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-01",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "rankedSlugs": [
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9828,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-02",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "rankedSlugs": [
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-03",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "rankedSlugs": [
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-04",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "rankedSlugs": [
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-05",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "rankedSlugs": [
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-01",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "rankedSlugs": [
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-02",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "rankedSlugs": [
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-03",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-04",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "rankedSlugs": [
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-05",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "rankedSlugs": [
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        }
+      ]
+    }
+  }
+}

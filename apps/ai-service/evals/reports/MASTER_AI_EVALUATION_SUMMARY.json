@@ -1,5 +1,5 @@
 {
-  "generatedAtUtc": "2026-11-30T03:11:30.898279+00:00",
+  "generatedAtUtc": "2026-12-05T08:26:26.796030+00:00",
   "modelRegistry": {
     "modelsRoot": "D:\\Lap_Trinh_ST\\web\\edutech-ai-platform\\apps\\ai-service\\models",
     "hardware": {
@@ -20,13 +20,13 @@
       "isolatedAdvisorKey": true,
       "isolatedCareerKey": true,
       "isolatedProctorKey": true,
-      "poolSize": 6,
+      "poolSize": 13,
       "groqConfigured": true,
       "domainPrimaryCounts": {
-        "tutor_rag": 2,
-        "advisor": 1,
-        "career": 2,
-        "proctor_ops": 1
+        "tutor_rag": 5,
+        "advisor": 2,
+        "career": 4,
+        "proctor_ops": 2
       }
     },
     "runtimes": {
@@ -51,12 +51,24 @@
       },
       "yolo_prohibited_objects_onnx": {
         "configured": "auto",
-        "model": "yolo11m.onnx",
-        "path": "D:\\Lap_Trinh_ST\\web\\edutech-ai-platform\\apps\\ai-service\\models\\proctoring\\yolo11m.onnx",
+        "model": "yolo11s.onnx",
+        "path": "D:\\Lap_Trinh_ST\\web\\edutech-ai-platform\\apps\\ai-service\\models\\proctoring\\yolo11s.onnx",
         "inputSize": 640,
         "present": true,
-        "sizeKb": 78755.3,
+        "sizeKb": 37137.6,
         "variants": {
+          "yolo11n_proctor.onnx": {
+            "present": false,
+            "sizeKb": 0
+          },
+          "yolo11s_proctor.onnx": {
+            "present": false,
+            "sizeKb": 0
+          },
+          "yolo11m_proctor.onnx": {
+            "present": false,
+            "sizeKb": 0
+          },
           "yolov8n.onnx": {
             "present": true,
             "sizeKb": 12470.4
@@ -734,7 +746,7 @@
     }
   },
   "careerAi": {
-    "evaluatedAtUtc": "2026-11-30T03:11:07.309084+00:00",
+    "evaluatedAtUtc": "2026-12-05T08:26:14.830739+00:00",
     "cvPdfParsing": {
       "twoColumnDetected": true,
       "sixBlockExtractionRecall": 1.0,
@@ -759,9 +771,9 @@
       },
       "v1": {
         "pairwiseWinRate": 1.0,
-        "meanHesitantCorrectScore": 90.65,
-        "meanVerboseBullshitScore": 21.3,
-        "meanScoreMargin": 69.35,
+        "meanHesitantCorrectScore": 90.82,
+        "meanVerboseBullshitScore": 22.5,
+        "meanScoreMargin": 68.32,
         "bullshitCapComplianceRate": 1.0
       },
       "honestyClassificationAccuracy": 1.0,
@@ -771,23 +783,23 @@
           "domain": "Backend ACID",
           "hesitantScore": 94.7,
           "hesitantFluency": 92.5,
-          "bullshitScore": 21.3,
+          "bullshitScore": 22.5,
           "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
         },
         {
           "id": "pair_02_hybrid_rag_rbac",
           "domain": "AI / Hybrid RAG",
-          "hesitantScore": 89.9,
+          "hesitantScore": 90.3,
           "hesitantFluency": 92.5,
-          "bullshitScore": 21.3,
+          "bullshitScore": 22.5,
           "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
         },
         {
           "id": "pair_03_spark_watermark",
           "domain": "Data Streaming",
-          "hesitantScore": 87.2,
+          "hesitantScore": 87.0,
           "hesitantFluency": 92.5,
-          "bullshitScore": 21.3,
+          "bullshitScore": 22.5,
           "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
         },
         {
@@ -795,23 +807,23 @@
           "domain": "Caching & Scale",
           "hesitantScore": 93.5,
           "hesitantFluency": 86.5,
-          "bullshitScore": 21.3,
+          "bullshitScore": 22.5,
           "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
         },
         {
           "id": "pair_05_p95_incident",
           "domain": "Production Incident",
-          "hesitantScore": 89.9,
+          "hesitantScore": 90.3,
           "hesitantFluency": 92.5,
-          "bullshitScore": 21.3,
+          "bullshitScore": 22.5,
           "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
         },
         {
           "id": "pair_06_llm_guardrail",
           "domain": "LLMOps & Reliability",
-          "hesitantScore": 88.7,
+          "hesitantScore": 89.1,
           "hesitantFluency": 86.5,
-          "bullshitScore": 21.3,
+          "bullshitScore": 22.5,
           "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
         }
       ],
@@ -2633,6 +2645,2074 @@
           "p99Ms": 206.94,
           "throughputFps": 5.33
         }
+      }
+    }
+  },
+  "courseRecommendation": {
+    "generatedAtUtc": "2026-12-05T05:28:28.508678+00:00",
+    "embeddingModel": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "catalogSize": 4,
+    "caseCount": 30,
+    "variants": {
+      "v0": {
+        "mode": "v0",
+        "caseCount": 30,
+        "metrics": {
+          "hitRateAt1": 0.6667,
+          "precisionAt2": 0.5833,
+          "recallAt2": 0.9,
+          "mrr": 0.8139,
+          "ndcgAt3": 0.8525,
+          "prerequisiteViolationRate": 0.7
+        },
+        "groupHitRateAt1": {
+          "BEGINNER_CAREER_SWITCH": 0.375,
+          "AI_ENGINEERING_ADVANCE": 1.0,
+          "BACKEND_SYSTEMS": 0.6667,
+          "DATA_ENGINEERING": 1.0,
+          "COLD_START_BEHAVIORAL": 0.4
+        },
+        "cases": [
+          {
+            "caseId": "REC-BEG-01",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            ],
+            "hitAt1": 0.0,
+            "ndcgAt3": 0.5897,
+            "prerequisiteViolated": true
+          },
+          {
+            "caseId": "REC-BEG-02",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 0.0,
+            "ndcgAt3": 0.6443,
+            "prerequisiteViolated": true
+          },
+          {
+            "caseId": "REC-BEG-03",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 0.0,
+            "ndcgAt3": 0.6443,
+            "prerequisiteViolated": true
+          },
+          {
+            "caseId": "REC-BEG-04",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "rankedSlugs": [
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-ai-thuc-chien-rag-agents-llmops"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BEG-05",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "rankedSlugs": [
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-ai-thuc-chien-rag-agents-llmops"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 0.9173,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BEG-06",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 0.0,
+            "ndcgAt3": 0.7098,
+            "prerequisiteViolated": true
+          },
+          {
+            "caseId": "REC-BEG-07",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "rankedSlugs": [
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BEG-08",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 0.0,
+            "ndcgAt3": 0.0827,
+            "prerequisiteViolated": true
+          },
+          {
+            "caseId": "REC-AI-01",
+            "personaGroup": "AI_ENGINEERING_ADVANCE",
+            "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-AI-02",
+            "personaGroup": "AI_ENGINEERING_ADVANCE",
+            "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 0.9173,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-AI-03",
+            "personaGroup": "AI_ENGINEERING_ADVANCE",
+            "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-AI-04",
+            "personaGroup": "AI_ENGINEERING_ADVANCE",
+            "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-AI-05",
+            "personaGroup": "AI_ENGINEERING_ADVANCE",
+            "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-AI-06",
+            "personaGroup": "AI_ENGINEERING_ADVANCE",
+            "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BE-01",
+            "personaGroup": "BACKEND_SYSTEMS",
+            "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "rankedSlugs": [
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "ky-su-ai-thuc-chien-rag-agents-llmops"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 0.9828,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BE-02",
+            "personaGroup": "BACKEND_SYSTEMS",
+            "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "rankedSlugs": [
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BE-03",
+            "personaGroup": "BACKEND_SYSTEMS",
+            "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "rankedSlugs": [
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BE-04",
+            "personaGroup": "BACKEND_SYSTEMS",
+            "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "rankedSlugs": [
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BE-05",
+            "personaGroup": "BACKEND_SYSTEMS",
+            "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 0.0,
+            "ndcgAt3": 0.6309,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BE-06",
+            "personaGroup": "BACKEND_SYSTEMS",
+            "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 0.0,
+            "ndcgAt3": 0.5,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-DE-01",
+            "personaGroup": "DATA_ENGINEERING",
+            "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "rankedSlugs": [
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-DE-02",
+            "personaGroup": "DATA_ENGINEERING",
+            "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "rankedSlugs": [
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-DE-03",
+            "personaGroup": "DATA_ENGINEERING",
+            "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "rankedSlugs": [
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "ky-su-ai-thuc-chien-rag-agents-llmops"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 0.9828,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-DE-04",
+            "personaGroup": "DATA_ENGINEERING",
+            "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "rankedSlugs": [
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-DE-05",
+            "personaGroup": "DATA_ENGINEERING",
+            "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "rankedSlugs": [
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-CS-01",
+            "personaGroup": "COLD_START_BEHAVIORAL",
+            "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            ],
+            "hitAt1": 0.0,
+            "ndcgAt3": 0.6309,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-CS-02",
+            "personaGroup": "COLD_START_BEHAVIORAL",
+            "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "rankedSlugs": [
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "ky-su-ai-thuc-chien-rag-agents-llmops"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-CS-03",
+            "personaGroup": "COLD_START_BEHAVIORAL",
+            "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-CS-04",
+            "personaGroup": "COLD_START_BEHAVIORAL",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 0.0,
+            "ndcgAt3": 0.6309,
+            "prerequisiteViolated": true
+          },
+          {
+            "caseId": "REC-CS-05",
+            "personaGroup": "COLD_START_BEHAVIORAL",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 0.0,
+            "ndcgAt3": 0.7098,
+            "prerequisiteViolated": true
+          }
+        ]
+      },
+      "v1": {
+        "mode": "v1",
+        "caseCount": 30,
+        "metrics": {
+          "hitRateAt1": 0.6667,
+          "precisionAt2": 0.6,
+          "recallAt2": 0.8833,
+          "mrr": 0.8111,
+          "ndcgAt3": 0.8374,
+          "prerequisiteViolationRate": 0.6
+        },
+        "groupHitRateAt1": {
+          "BEGINNER_CAREER_SWITCH": 0.375,
+          "AI_ENGINEERING_ADVANCE": 0.5,
+          "BACKEND_SYSTEMS": 1.0,
+          "DATA_ENGINEERING": 0.8,
+          "COLD_START_BEHAVIORAL": 0.8
+        },
+        "cases": [
+          {
+            "caseId": "REC-BEG-01",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 0.0,
+            "ndcgAt3": 0.7098,
+            "prerequisiteViolated": true
+          },
+          {
+            "caseId": "REC-BEG-02",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "rankedSlugs": [
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            ],
+            "hitAt1": 0.0,
+            "ndcgAt3": 0.5897,
+            "prerequisiteViolated": true
+          },
+          {
+            "caseId": "REC-BEG-03",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "rankedSlugs": [
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "ky-su-ai-thuc-chien-rag-agents-llmops"
+            ],
+            "hitAt1": 0.0,
+            "ndcgAt3": 0.7098,
+            "prerequisiteViolated": true
+          },
+          {
+            "caseId": "REC-BEG-04",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "rankedSlugs": [
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BEG-05",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "rankedSlugs": [
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BEG-06",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 0.0,
+            "ndcgAt3": 0.131,
+            "prerequisiteViolated": true
+          },
+          {
+            "caseId": "REC-BEG-07",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "rankedSlugs": [
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BEG-08",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "rankedSlugs": [
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 0.0,
+            "ndcgAt3": 0.131,
+            "prerequisiteViolated": true
+          },
+          {
+            "caseId": "REC-AI-01",
+            "personaGroup": "AI_ENGINEERING_ADVANCE",
+            "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-AI-02",
+            "personaGroup": "AI_ENGINEERING_ADVANCE",
+            "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 0.9828,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-AI-03",
+            "personaGroup": "AI_ENGINEERING_ADVANCE",
+            "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-AI-04",
+            "personaGroup": "AI_ENGINEERING_ADVANCE",
+            "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "rankedSlugs": [
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 0.0,
+            "ndcgAt3": 0.6443,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-AI-05",
+            "personaGroup": "AI_ENGINEERING_ADVANCE",
+            "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "rankedSlugs": [
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 0.0,
+            "ndcgAt3": 0.6309,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-AI-06",
+            "personaGroup": "AI_ENGINEERING_ADVANCE",
+            "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "rankedSlugs": [
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 0.0,
+            "ndcgAt3": 0.6309,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BE-01",
+            "personaGroup": "BACKEND_SYSTEMS",
+            "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "rankedSlugs": [
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BE-02",
+            "personaGroup": "BACKEND_SYSTEMS",
+            "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "rankedSlugs": [
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BE-03",
+            "personaGroup": "BACKEND_SYSTEMS",
+            "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "rankedSlugs": [
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BE-04",
+            "personaGroup": "BACKEND_SYSTEMS",
+            "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "rankedSlugs": [
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BE-05",
+            "personaGroup": "BACKEND_SYSTEMS",
+            "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "rankedSlugs": [
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BE-06",
+            "personaGroup": "BACKEND_SYSTEMS",
+            "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "rankedSlugs": [
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-DE-01",
+            "personaGroup": "DATA_ENGINEERING",
+            "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "rankedSlugs": [
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 0.9173,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-DE-02",
+            "personaGroup": "DATA_ENGINEERING",
+            "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "rankedSlugs": [
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-ai-thuc-chien-rag-agents-llmops"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-DE-03",
+            "personaGroup": "DATA_ENGINEERING",
+            "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "rankedSlugs": [
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 0.9173,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-DE-04",
+            "personaGroup": "DATA_ENGINEERING",
+            "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "rankedSlugs": [
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "ky-su-ai-thuc-chien-rag-agents-llmops"
+            ],
+            "hitAt1": 0.0,
+            "ndcgAt3": 0.6309,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-DE-05",
+            "personaGroup": "DATA_ENGINEERING",
+            "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "rankedSlugs": [
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 0.7872,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-CS-01",
+            "personaGroup": "COLD_START_BEHAVIORAL",
+            "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "rankedSlugs": [
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-CS-02",
+            "personaGroup": "COLD_START_BEHAVIORAL",
+            "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "rankedSlugs": [
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-CS-03",
+            "personaGroup": "COLD_START_BEHAVIORAL",
+            "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-CS-04",
+            "personaGroup": "COLD_START_BEHAVIORAL",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "rankedSlugs": [
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-CS-05",
+            "personaGroup": "COLD_START_BEHAVIORAL",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 0.0,
+            "ndcgAt3": 0.7098,
+            "prerequisiteViolated": true
+          }
+        ]
+      },
+      "v2": {
+        "mode": "v2",
+        "caseCount": 30,
+        "metrics": {
+          "hitRateAt1": 1.0,
+          "precisionAt2": 0.6667,
+          "recallAt2": 1.0,
+          "mrr": 1.0,
+          "ndcgAt3": 0.9955,
+          "prerequisiteViolationRate": 0.0
+        },
+        "groupHitRateAt1": {
+          "BEGINNER_CAREER_SWITCH": 1.0,
+          "AI_ENGINEERING_ADVANCE": 1.0,
+          "BACKEND_SYSTEMS": 1.0,
+          "DATA_ENGINEERING": 1.0,
+          "COLD_START_BEHAVIORAL": 1.0
+        },
+        "cases": [
+          {
+            "caseId": "REC-BEG-01",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "rankedSlugs": [
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BEG-02",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "rankedSlugs": [
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "ky-su-ai-thuc-chien-rag-agents-llmops"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BEG-03",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "rankedSlugs": [
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-ai-thuc-chien-rag-agents-llmops"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BEG-04",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "rankedSlugs": [
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BEG-05",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "rankedSlugs": [
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-ai-thuc-chien-rag-agents-llmops"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 0.9173,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BEG-06",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "rankedSlugs": [
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BEG-07",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "rankedSlugs": [
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BEG-08",
+            "personaGroup": "BEGINNER_CAREER_SWITCH",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "rankedSlugs": [
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "ky-su-ai-thuc-chien-rag-agents-llmops"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-AI-01",
+            "personaGroup": "AI_ENGINEERING_ADVANCE",
+            "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-AI-02",
+            "personaGroup": "AI_ENGINEERING_ADVANCE",
+            "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 0.9828,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-AI-03",
+            "personaGroup": "AI_ENGINEERING_ADVANCE",
+            "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-AI-04",
+            "personaGroup": "AI_ENGINEERING_ADVANCE",
+            "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 0.9828,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-AI-05",
+            "personaGroup": "AI_ENGINEERING_ADVANCE",
+            "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-AI-06",
+            "personaGroup": "AI_ENGINEERING_ADVANCE",
+            "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BE-01",
+            "personaGroup": "BACKEND_SYSTEMS",
+            "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "rankedSlugs": [
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BE-02",
+            "personaGroup": "BACKEND_SYSTEMS",
+            "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "rankedSlugs": [
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BE-03",
+            "personaGroup": "BACKEND_SYSTEMS",
+            "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "rankedSlugs": [
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BE-04",
+            "personaGroup": "BACKEND_SYSTEMS",
+            "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "rankedSlugs": [
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BE-05",
+            "personaGroup": "BACKEND_SYSTEMS",
+            "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "rankedSlugs": [
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-BE-06",
+            "personaGroup": "BACKEND_SYSTEMS",
+            "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "rankedSlugs": [
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-DE-01",
+            "personaGroup": "DATA_ENGINEERING",
+            "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "rankedSlugs": [
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "ky-su-ai-thuc-chien-rag-agents-llmops"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 0.9828,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-DE-02",
+            "personaGroup": "DATA_ENGINEERING",
+            "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "rankedSlugs": [
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-DE-03",
+            "personaGroup": "DATA_ENGINEERING",
+            "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "rankedSlugs": [
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-DE-04",
+            "personaGroup": "DATA_ENGINEERING",
+            "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "rankedSlugs": [
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-DE-05",
+            "personaGroup": "DATA_ENGINEERING",
+            "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "rankedSlugs": [
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-CS-01",
+            "personaGroup": "COLD_START_BEHAVIORAL",
+            "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "rankedSlugs": [
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "ky-su-ai-thuc-chien-rag-agents-llmops"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-CS-02",
+            "personaGroup": "COLD_START_BEHAVIORAL",
+            "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "rankedSlugs": [
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-CS-03",
+            "personaGroup": "COLD_START_BEHAVIORAL",
+            "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "rankedSlugs": [
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-CS-04",
+            "personaGroup": "COLD_START_BEHAVIORAL",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "rankedSlugs": [
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+              "ky-su-ai-thuc-chien-rag-agents-llmops"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          },
+          {
+            "caseId": "REC-CS-05",
+            "personaGroup": "COLD_START_BEHAVIORAL",
+            "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "rankedSlugs": [
+              "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+              "ky-su-ai-thuc-chien-rag-agents-llmops",
+              "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            ],
+            "hitAt1": 1.0,
+            "ndcgAt3": 1.0,
+            "prerequisiteViolated": false
+          }
+        ]
+      }
+    }
+  },
+  "dropoutEarlyWarning": {
+    "generatedAtUtc": "2026-12-05T08:26:14.878358+00:00",
+    "caseCount": 30,
+    "variants": {
+      "v0": {
+        "variant": "V0",
+        "metrics": {
+          "totalCases": 30,
+          "confusionMatrix": {
+            "tp": 8,
+            "fp": 7,
+            "tn": 8,
+            "fn": 7
+          },
+          "accuracy": 0.5333,
+          "precision": 0.5333,
+          "recall": 0.5333,
+          "f1Score": 0.5333,
+          "rocAuc": 0.6422,
+          "highRiskRecall": 0.5556,
+          "newOpeningCohortFalseAlarmRate": 1.0
+        },
+        "cases": [
+          {
+            "caseId": "DRP-01",
+            "scenarioGroup": "ACTIVE_STRUGGLER",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "HIGH",
+            "predictedScore": 0.0714,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Hoạt động gần đây bình thường"
+            ]
+          },
+          {
+            "caseId": "DRP-02",
+            "scenarioGroup": "ACTIVE_STRUGGLER",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "HIGH",
+            "predictedScore": 0.1429,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Hoạt động gần đây bình thường"
+            ]
+          },
+          {
+            "caseId": "DRP-03",
+            "scenarioGroup": "ACTIVE_STRUGGLER",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "MEDIUM",
+            "predictedScore": 0.2143,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Hoạt động gần đây bình thường"
+            ]
+          },
+          {
+            "caseId": "DRP-04",
+            "scenarioGroup": "ACTIVE_STRUGGLER",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "HIGH",
+            "predictedScore": 0.0357,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Hoạt động gần đây bình thường"
+            ]
+          },
+          {
+            "caseId": "DRP-05",
+            "scenarioGroup": "ACTIVE_STRUGGLER",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "HIGH",
+            "predictedScore": 0.2857,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Hoạt động gần đây bình thường"
+            ]
+          },
+          {
+            "caseId": "DRP-06",
+            "scenarioGroup": "ACTIVE_STRUGGLER",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "MEDIUM",
+            "predictedScore": 0.1429,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Hoạt động gần đây bình thường"
+            ]
+          },
+          {
+            "caseId": "DRP-07",
+            "scenarioGroup": "ACTIVE_STRUGGLER",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "MEDIUM",
+            "predictedScore": 0.2143,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Hoạt động gần đây bình thường"
+            ]
+          },
+          {
+            "caseId": "DRP-08",
+            "scenarioGroup": "DISENGAGED_INACTIVE",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "HIGH",
+            "predictedScore": 1.0,
+            "predictedRiskLevel": "HIGH",
+            "riskReasonsVi": [
+              "14 ngày chưa hoạt động"
+            ]
+          },
+          {
+            "caseId": "DRP-09",
+            "scenarioGroup": "DISENGAGED_INACTIVE",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "HIGH",
+            "predictedScore": 1.0,
+            "predictedRiskLevel": "HIGH",
+            "riskReasonsVi": [
+              "16 ngày chưa hoạt động"
+            ]
+          },
+          {
+            "caseId": "DRP-10",
+            "scenarioGroup": "DISENGAGED_INACTIVE",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "HIGH",
+            "predictedScore": 0.7857,
+            "predictedRiskLevel": "HIGH",
+            "riskReasonsVi": [
+              "11 ngày chưa hoạt động"
+            ]
+          },
+          {
+            "caseId": "DRP-11",
+            "scenarioGroup": "DISENGAGED_INACTIVE",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "MEDIUM",
+            "predictedScore": 0.6429,
+            "predictedRiskLevel": "MEDIUM",
+            "riskReasonsVi": [
+              "9 ngày chưa hoạt động"
+            ]
+          },
+          {
+            "caseId": "DRP-12",
+            "scenarioGroup": "DISENGAGED_INACTIVE",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "HIGH",
+            "predictedScore": 0.8571,
+            "predictedRiskLevel": "HIGH",
+            "riskReasonsVi": [
+              "12 ngày chưa hoạt động"
+            ]
+          },
+          {
+            "caseId": "DRP-13",
+            "scenarioGroup": "DISENGAGED_INACTIVE",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "MEDIUM",
+            "predictedScore": 0.5714,
+            "predictedRiskLevel": "MEDIUM",
+            "riskReasonsVi": [
+              "8 ngày chưa hoạt động"
+            ]
+          },
+          {
+            "caseId": "DRP-14",
+            "scenarioGroup": "DISENGAGED_INACTIVE",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "HIGH",
+            "predictedScore": 1.0,
+            "predictedRiskLevel": "HIGH",
+            "riskReasonsVi": [
+              "15 ngày chưa hoạt động"
+            ]
+          },
+          {
+            "caseId": "DRP-15",
+            "scenarioGroup": "DISENGAGED_INACTIVE",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "MEDIUM",
+            "predictedScore": 0.5,
+            "predictedRiskLevel": "MEDIUM",
+            "riskReasonsVi": [
+              "7 ngày chưa hoạt động"
+            ]
+          },
+          {
+            "caseId": "DRP-16",
+            "scenarioGroup": "NEW_OPENING_COHORT",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.7143,
+            "predictedRiskLevel": "HIGH",
+            "riskReasonsVi": [
+              "10 ngày chưa hoạt động"
+            ]
+          },
+          {
+            "caseId": "DRP-17",
+            "scenarioGroup": "NEW_OPENING_COHORT",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.9286,
+            "predictedRiskLevel": "HIGH",
+            "riskReasonsVi": [
+              "13 ngày chưa hoạt động"
+            ]
+          },
+          {
+            "caseId": "DRP-18",
+            "scenarioGroup": "NEW_OPENING_COHORT",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.5714,
+            "predictedRiskLevel": "MEDIUM",
+            "riskReasonsVi": [
+              "8 ngày chưa hoạt động"
+            ]
+          },
+          {
+            "caseId": "DRP-19",
+            "scenarioGroup": "NEW_OPENING_COHORT",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 1.0,
+            "predictedRiskLevel": "HIGH",
+            "riskReasonsVi": [
+              "14 ngày chưa hoạt động"
+            ]
+          },
+          {
+            "caseId": "DRP-20",
+            "scenarioGroup": "NEW_ENROLLEE_GRACE",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.0357,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Hoạt động gần đây bình thường"
+            ]
+          },
+          {
+            "caseId": "DRP-21",
+            "scenarioGroup": "ON_TRACK_LEARNER",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.0714,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Hoạt động gần đây bình thường"
+            ]
+          },
+          {
+            "caseId": "DRP-22",
+            "scenarioGroup": "ON_TRACK_LEARNER",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.1429,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Hoạt động gần đây bình thường"
+            ]
+          },
+          {
+            "caseId": "DRP-23",
+            "scenarioGroup": "ON_TRACK_LEARNER",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.4643,
+            "predictedRiskLevel": "MEDIUM",
+            "riskReasonsVi": [
+              "6 ngày chưa hoạt động"
+            ]
+          },
+          {
+            "caseId": "DRP-24",
+            "scenarioGroup": "ON_TRACK_LEARNER",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.5714,
+            "predictedRiskLevel": "MEDIUM",
+            "riskReasonsVi": [
+              "8 ngày chưa hoạt động"
+            ]
+          },
+          {
+            "caseId": "DRP-25",
+            "scenarioGroup": "ON_TRACK_LEARNER",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.0714,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Hoạt động gần đây bình thường"
+            ]
+          },
+          {
+            "caseId": "DRP-26",
+            "scenarioGroup": "ON_TRACK_LEARNER",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.0143,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Hoạt động gần đây bình thường"
+            ]
+          },
+          {
+            "caseId": "DRP-27",
+            "scenarioGroup": "ON_TRACK_LEARNER",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.6429,
+            "predictedRiskLevel": "MEDIUM",
+            "riskReasonsVi": [
+              "9 ngày chưa hoạt động"
+            ]
+          },
+          {
+            "caseId": "DRP-28",
+            "scenarioGroup": "GRADUATED_COMPLETED",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.02,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Đã hoàn thành khóa học"
+            ]
+          },
+          {
+            "caseId": "DRP-29",
+            "scenarioGroup": "GRADUATED_COMPLETED",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.02,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Đã hoàn thành khóa học"
+            ]
+          },
+          {
+            "caseId": "DRP-30",
+            "scenarioGroup": "ON_TRACK_LEARNER",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.2143,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Hoạt động gần đây bình thường"
+            ]
+          }
+        ]
+      },
+      "v1": {
+        "variant": "V1",
+        "metrics": {
+          "totalCases": 30,
+          "confusionMatrix": {
+            "tp": 15,
+            "fp": 0,
+            "tn": 15,
+            "fn": 0
+          },
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1Score": 1.0,
+          "rocAuc": 1.0,
+          "highRiskRecall": 1.0,
+          "newOpeningCohortFalseAlarmRate": 0.0
+        },
+        "cases": [
+          {
+            "caseId": "DRP-01",
+            "scenarioGroup": "ACTIVE_STRUGGLER",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "HIGH",
+            "predictedScore": 0.6912,
+            "predictedRiskLevel": "HIGH",
+            "riskReasonsVi": [
+              "Trễ 3/4 buổi đã có bài giảng",
+              "Chưa đạt Quiz Buổi 2 (40%)",
+              "Xem dở video Buổi 3 [09:40]"
+            ]
+          },
+          {
+            "caseId": "DRP-02",
+            "scenarioGroup": "ACTIVE_STRUGGLER",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "HIGH",
+            "predictedScore": 0.7375,
+            "predictedRiskLevel": "HIGH",
+            "riskReasonsVi": [
+              "Trễ 4/5 buổi đã có bài giảng",
+              "Chưa đạt Quiz Buổi 2 (35%)",
+              "Bỏ dở sớm 2 video bài giảng"
+            ]
+          },
+          {
+            "caseId": "DRP-03",
+            "scenarioGroup": "ACTIVE_STRUGGLER",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "MEDIUM",
+            "predictedScore": 0.4381,
+            "predictedRiskLevel": "MEDIUM",
+            "riskReasonsVi": [
+              "Trễ 2/4 buổi đã có bài giảng",
+              "Chưa đạt Quiz Buổi 3 (50%)",
+              "Bỏ dở sớm 1 video bài giảng"
+            ]
+          },
+          {
+            "caseId": "DRP-04",
+            "scenarioGroup": "ACTIVE_STRUGGLER",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "HIGH",
+            "predictedScore": 0.837,
+            "predictedRiskLevel": "HIGH",
+            "riskReasonsVi": [
+              "Trễ 3/3 buổi đã có bài giảng",
+              "Chưa đạt Quiz Buổi 1 (45%)",
+              "Xem dở video Buổi 2 [06:15]"
+            ]
+          },
+          {
+            "caseId": "DRP-05",
+            "scenarioGroup": "ACTIVE_STRUGGLER",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "HIGH",
+            "predictedScore": 0.826,
+            "predictedRiskLevel": "HIGH",
+            "riskReasonsVi": [
+              "Trễ 4/4 buổi đã có bài giảng",
+              "Chưa đạt Quiz Buổi 1 (50%)",
+              "Bỏ dở sớm 1 video bài giảng"
+            ]
+          },
+          {
+            "caseId": "DRP-06",
+            "scenarioGroup": "ACTIVE_STRUGGLER",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "MEDIUM",
+            "predictedScore": 0.4739,
+            "predictedRiskLevel": "MEDIUM",
+            "riskReasonsVi": [
+              "Trễ 2/3 buổi đã có bài giảng",
+              "Chưa đạt Quiz Buổi 2 (55%)",
+              "Bỏ dở sớm 1 video bài giảng"
+            ]
+          },
+          {
+            "caseId": "DRP-07",
+            "scenarioGroup": "ACTIVE_STRUGGLER",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "MEDIUM",
+            "predictedScore": 0.6061,
+            "predictedRiskLevel": "MEDIUM",
+            "riskReasonsVi": [
+              "Trễ 4/4 buổi đã có bài giảng",
+              "Chưa mở xem video bài giảng nào"
+            ]
+          },
+          {
+            "caseId": "DRP-08",
+            "scenarioGroup": "DISENGAGED_INACTIVE",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "HIGH",
+            "predictedScore": 0.8569,
+            "predictedRiskLevel": "HIGH",
+            "riskReasonsVi": [
+              "Trễ 4/5 buổi đã có bài giảng",
+              "Trượt 2 lượt Quiz (50%)",
+              "14 ngày chưa vào học"
+            ]
+          },
+          {
+            "caseId": "DRP-09",
+            "scenarioGroup": "DISENGAGED_INACTIVE",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "HIGH",
+            "predictedScore": 0.8825,
+            "predictedRiskLevel": "HIGH",
+            "riskReasonsVi": [
+              "Trễ 6/6 buổi đã có bài giảng",
+              "16 ngày chưa vào học",
+              "Chưa mở xem video bài giảng nào"
+            ]
+          },
+          {
+            "caseId": "DRP-10",
+            "scenarioGroup": "DISENGAGED_INACTIVE",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "HIGH",
+            "predictedScore": 0.7459,
+            "predictedRiskLevel": "HIGH",
+            "riskReasonsVi": [
+              "Trễ 3/4 buổi đã có bài giảng",
+              "Trượt 1 lượt Quiz (60%)",
+              "11 ngày chưa vào học"
+            ]
+          },
+          {
+            "caseId": "DRP-11",
+            "scenarioGroup": "DISENGAGED_INACTIVE",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "MEDIUM",
+            "predictedScore": 0.4547,
+            "predictedRiskLevel": "MEDIUM",
+            "riskReasonsVi": [
+              "Trễ 3/5 buổi đã có bài giảng",
+              "9 ngày chưa vào học",
+              "Bỏ dở sớm 1 video bài giảng"
+            ]
+          },
+          {
+            "caseId": "DRP-12",
+            "scenarioGroup": "DISENGAGED_INACTIVE",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "HIGH",
+            "predictedScore": 0.8546,
+            "predictedRiskLevel": "HIGH",
+            "riskReasonsVi": [
+              "Trễ 3/4 buổi đã có bài giảng",
+              "Trượt 2 lượt Quiz (40%)",
+              "12 ngày chưa vào học"
+            ]
+          },
+          {
+            "caseId": "DRP-13",
+            "scenarioGroup": "DISENGAGED_INACTIVE",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "MEDIUM",
+            "predictedScore": 0.5374,
+            "predictedRiskLevel": "MEDIUM",
+            "riskReasonsVi": [
+              "Trễ 4/6 buổi đã có bài giảng",
+              "8 ngày chưa vào học",
+              "Bỏ dở sớm 1 video bài giảng"
+            ]
+          },
+          {
+            "caseId": "DRP-14",
+            "scenarioGroup": "DISENGAGED_INACTIVE",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "HIGH",
+            "predictedScore": 0.8825,
+            "predictedRiskLevel": "HIGH",
+            "riskReasonsVi": [
+              "Trễ 3/3 buổi đã có bài giảng",
+              "15 ngày chưa vào học",
+              "Chưa mở xem video bài giảng nào"
+            ]
+          },
+          {
+            "caseId": "DRP-15",
+            "scenarioGroup": "DISENGAGED_INACTIVE",
+            "expectedAtRisk": true,
+            "expectedRiskLevel": "MEDIUM",
+            "predictedScore": 0.4857,
+            "predictedRiskLevel": "MEDIUM",
+            "riskReasonsVi": [
+              "Trễ 3/4 buổi đã có bài giảng",
+              "Trượt 1 lượt Quiz (60%)",
+              "7 ngày chưa vào học"
+            ]
+          },
+          {
+            "caseId": "DRP-16",
+            "scenarioGroup": "NEW_OPENING_COHORT",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.02,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Lớp mới mở — chờ lịch học chính thức"
+            ]
+          },
+          {
+            "caseId": "DRP-17",
+            "scenarioGroup": "NEW_OPENING_COHORT",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.02,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Lớp mới mở — chờ lịch học chính thức"
+            ]
+          },
+          {
+            "caseId": "DRP-18",
+            "scenarioGroup": "NEW_OPENING_COHORT",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.02,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Lớp mới mở — chờ lịch học chính thức"
+            ]
+          },
+          {
+            "caseId": "DRP-19",
+            "scenarioGroup": "NEW_OPENING_COHORT",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.02,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Lớp mới mở — chờ lịch học chính thức"
+            ]
+          },
+          {
+            "caseId": "DRP-20",
+            "scenarioGroup": "NEW_ENROLLEE_GRACE",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.1256,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Học viên mới nhập học"
+            ]
+          },
+          {
+            "caseId": "DRP-21",
+            "scenarioGroup": "ON_TRACK_LEARNER",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.02,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Đang bám sát tiến độ lớp học"
+            ]
+          },
+          {
+            "caseId": "DRP-22",
+            "scenarioGroup": "ON_TRACK_LEARNER",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.1232,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Trễ 1/4 buổi đã có bài giảng"
+            ]
+          },
+          {
+            "caseId": "DRP-23",
+            "scenarioGroup": "ON_TRACK_LEARNER",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.1161,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "6 ngày chưa vào học"
+            ]
+          },
+          {
+            "caseId": "DRP-24",
+            "scenarioGroup": "ON_TRACK_LEARNER",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.1429,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "8 ngày chưa vào học"
+            ]
+          },
+          {
+            "caseId": "DRP-25",
+            "scenarioGroup": "ON_TRACK_LEARNER",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.0679,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Trượt 1 lượt bài kiểm tra"
+            ]
+          },
+          {
+            "caseId": "DRP-26",
+            "scenarioGroup": "ON_TRACK_LEARNER",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.0619,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Trễ 1/6 buổi đã có bài giảng"
+            ]
+          },
+          {
+            "caseId": "DRP-27",
+            "scenarioGroup": "ON_TRACK_LEARNER",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.1607,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "9 ngày chưa vào học"
+            ]
+          },
+          {
+            "caseId": "DRP-28",
+            "scenarioGroup": "GRADUATED_COMPLETED",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.02,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Đã hoàn thành khóa học"
+            ]
+          },
+          {
+            "caseId": "DRP-29",
+            "scenarioGroup": "GRADUATED_COMPLETED",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.02,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Đã hoàn thành khóa học"
+            ]
+          },
+          {
+            "caseId": "DRP-30",
+            "scenarioGroup": "ON_TRACK_LEARNER",
+            "expectedAtRisk": false,
+            "expectedRiskLevel": "LOW",
+            "predictedScore": 0.1236,
+            "predictedRiskLevel": "LOW",
+            "riskReasonsVi": [
+              "Trễ 1/5 buổi đã có bài giảng"
+            ]
+          }
+        ]
       }
     }
   }

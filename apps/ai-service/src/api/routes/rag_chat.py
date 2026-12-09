@@ -90,6 +90,7 @@ async def ask_advisor(req: AdvisorAskRequest):
         "recommendedCohortId": str(row.get("cohortId") or ""),
         "recommendedCohortCodes": [row["cohortCode"]] if row.get("cohortCode") else [],
         "recommendedCourseSlug": row.get("slug", ""),
+        "catalogCourseSlug": (final_state.get("catalog_match") or {}).get("slug", ""),
         "answerMd": final_state.get("answer_md", ""),
         "citations": final_state.get("verified_citations", []),
         "epistemicMode": final_state.get("doc_grade", "GROUNDED"),
