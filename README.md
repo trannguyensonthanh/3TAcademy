@@ -86,12 +86,10 @@ edutech-ai-platform/
 - **Docker Desktop** (để chạy PostgreSQL 16 tích hợp `pgvector` và Redis 7)
 
 ### Bước 1: Thiết lập tệp biến môi trường
-Sao chép các tệp mẫu và điền thông tin kết nối phù hợp (khóa API mô hình ngôn ngữ, cấu hình cơ sở dữ liệu, SMTP hoặc LiveKit nếu cần kiểm thử đầy đủ):
+Tệp `.env.example` ở thư mục gốc đã được điền sẵn toàn bộ cấu hình mặc định cho PostgreSQL, Redis và khóa nội bộ chạy Local. Bạn chỉ cần sao chép ra `.env` và điền thêm `GEMINI_API_KEY` (lấy miễn phí tại https://aistudio.google.com/apikey) để kiểm thử đầy đủ các luồng hội thoại AI:
 
 ```bash
 cp .env.example .env
-cp apps/web/.env.example apps/web/.env
-cp apps/ai-service/.env.example apps/ai-service/.env
 ```
 
 ### Bước 2: Khởi động cơ sở dữ liệu PostgreSQL và Redis
@@ -124,8 +122,16 @@ Mở 3 cửa sổ dòng lệnh riêng biệt:
    # Trên Windows PowerShell: .\.venv\Scripts\Activate.ps1
    # Trên Linux / macOS: source .venv/bin/activate
    pip install -e .
+   python scripts/download_models.py
    uvicorn src.main:app --host 127.0.0.1 --port 8000 --reload
    ```
+
+> **Tài khoản mẫu có sẵn sau khi chạy `db:seed` (mật khẩu chung: `123456`):**
+> - Học viên: `an.student@3t.edu.vn` / `mai.student@3t.edu.vn`
+> - Giảng viên: `khoa.instructor@3t.edu.vn` / `ha.instructor@3t.edu.vn`
+> - Quản trị viên: `admin@3t.edu.vn`
+>
+> Xem thêm hướng dẫn rút gọn dành cho người mới clone dự án tại [**`docs/08-quickstart-clone-and-test.md`**](./docs/08-quickstart-clone-and-test.md).
 
 ---
 
@@ -162,3 +168,4 @@ Chi tiết về quy tắc nghiệp vụ, thiết kế cơ sở dữ liệu, đ�
 | [**`docs/04-backend-and-ai-service-specifications.md`**](./docs/04-backend-and-ai-service-specifications.md) | Đặc tả các nhóm REST/SSE/WebSocket endpoints của Backend API và các cổng xử lý nội bộ của AI Service. |
 | [**`docs/05-implementation-roadmap.md`**](./docs/05-implementation-roadmap.md) | Các giai đoạn xây dựng và tiêu chí hoàn thành từng phần của hệ thống. |
 | [**`docs/07-system-design-diagrams-and-flows.md`**](./docs/07-system-design-diagrams-and-flows.md) | **Tài liệu tổng hợp sơ đồ thiết kế hệ thống và các luồng hoạt động:** Kiến trúc tổng thể, Use Case, Class Diagram, sơ đồ ERD 33 bảng, kiến trúc RAG/AI và các sơ đồ tuần tự (Sequence) của toàn bộ hệ thống. |
+| [**`docs/08-quickstart-clone-and-test.md`**](./docs/08-quickstart-clone-and-test.md) | Hướng dẫn ngắn gọn từng bước để thành viên nhóm hoặc giảng viên clone mã nguồn về chạy và kiểm thử nhanh các phân hệ. |
