@@ -38,6 +38,7 @@ import { eq, and, desc, asc, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import jwt from 'jsonwebtoken';
 import { db } from '../../db/index.js';
+import { logger } from '../../config/logger.js';
 import {
   computeRequiredSessionsCount,
   getAcademicCompletionPolicy,
@@ -332,7 +333,9 @@ function mapClassSessionDto(
     db.update(classSessions)
       .set({ status: 'SCHEDULED', updatedAt: new Date() })
       .where(eq(classSessions.id, s.id))
-      .catch(() => {});
+      .catch((err) =>
+        logger.error({ err, sessionId: s.id }, 'Auto-heal REPLAY_READY status failed')
+      );
   }
 
   return {
@@ -2418,12 +2421,43 @@ learningRouter.post(
  *   Ghi vào `chat_sessions (scope = 'LIVE_COPILOT')`, `chat_messages` và broadcast SSE `chat_message`.
  */
 // 3.10 GET /sessions/:sessionId/chat-messages
-learningRouter.get('/sessions/:sessionId/chat-messages', optionalAuth, async (req, res, next) => {
+learningRouter.get('/sessions/:sessionId/chat-messages', requireAuth, async (req, res, next) => {
   try {
     const session = await resolveSession(req.params.sessionId);
     if (!session) {
       res.json([]);
       return;
+    }
+
+    const accountId = req.user!.id;
+    const userRole = String(req.user!.role || '').trim().toUpperCase();
+    if (userRole === 'STUDENT') {
+      await ensureEnrollmentsForPaidOrders(accountId);
+      const [enr] = await db
+        .select()
+        .from(enrollments)
+        .where(
+          and(
+            eq(enrollments.accountId, accountId),
+            eq(enrollments.cohortId, session.cohortId),
+            inArray(enrollments.status, ['ACTIVE', 'COMPLETED'])
+          )
+        )
+        .limit(1);
+
+      if (!enr) {
+        res.status(403).json({
+          success: false,
+          status: 403,
+          code: 'NOT_ENROLLED_IN_COHORT',
+          message: 'Bạn chưa ghi danh hoặc chưa hoàn tất thanh toán học phí cho đợt học này',
+          error: {
+            code: 'NOT_ENROLLED_IN_COHORT',
+            message: 'Bạn chưa ghi danh hoặc chưa hoàn tất thanh toán học phí cho đợt học này',
+          },
+        });
+        return;
+      }
     }
 
     const liveChatSessions = await db

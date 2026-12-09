@@ -33,6 +33,14 @@ export function toDbMasteryScore(score0to100: number): number {
 }
 
 /**
+ * Escapes PostgreSQL LIKE/ILIKE wildcard characters (`%`, `_`, `\`) in user-supplied
+ * input so it is matched literally instead of being interpreted as a pattern.
+ */
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
+/**
  * Resolves a Cohort record by numeric ID or cohort code.
  */
 export async function resolveCohort(idOrCode: string | string[] | number | undefined | null) {
@@ -40,6 +48,7 @@ export async function resolveCohort(idOrCode: string | string[] | number | undef
   if (firstVal === undefined || firstVal === null || firstVal === '') return undefined;
   const raw = String(firstVal).trim();
   const numId = Number(raw);
+  const escapedRaw = escapeLikePattern(raw);
 
   if (Number.isInteger(numId) && numId > 0) {
     const [byId] = await db.select().from(cohorts).where(eq(cohorts.id, numId)).limit(1);
@@ -49,7 +58,7 @@ export async function resolveCohort(idOrCode: string | string[] | number | undef
   const [byCode] = await db
     .select()
     .from(cohorts)
-    .where(ilike(cohorts.code, raw))
+    .where(ilike(cohorts.code, escapedRaw))
     .limit(1);
   if (byCode) return byCode;
 
@@ -57,7 +66,7 @@ export async function resolveCohort(idOrCode: string | string[] | number | undef
     const [byPartial] = await db
       .select()
       .from(cohorts)
-      .where(ilike(cohorts.code, `%${raw}%`))
+      .where(ilike(cohorts.code, `%${escapedRaw}%`))
       .limit(1);
     return byPartial;
   }

@@ -231,7 +231,12 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return 'GUEST';
   };
 
-  const [theme, setThemeState] = useState<'light' | 'dark'>('light');
+  const [theme, setThemeState] = useState<'light' | 'dark'>(() => {
+    if (typeof window === 'undefined') return 'light';
+    const stored = window.localStorage.getItem('3t-academy-theme');
+    if (stored === 'light' || stored === 'dark') return stored;
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  });
   const [isCommandPaletteOpen, setCommandPaletteOpen] = useState(false);
 
   const [catalogSummary, setCatalogSummary] = useState<CatalogSummaryResponse | null>(null);
@@ -621,6 +626,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     } else {
       root.classList.remove('dark');
     }
+    window.localStorage.setItem('3t-academy-theme', theme);
   }, [theme]);
 
   useEffect(() => {

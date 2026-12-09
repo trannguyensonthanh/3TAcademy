@@ -934,8 +934,13 @@ adminRouter.post('/admin/cohorts', validate(createCohortSchema), async (req, res
       if (editingCohort && existing.id === editingCohort.id) continue;
       if (existing.status === 'COMPLETED' || existing.status === 'ARCHIVED') continue;
       for (const newSlot of body.scheduleSlots) {
+        // So sánh theo khoảng thời gian chồng lấn (overlap), không chỉ đúng giờ bắt đầu trùng khớp —
+        // 2 slot cùng `dayOfWeek` xung đột khi `newStart < existingEnd && newEnd > existingStart`.
         const conflict = (existing.scheduleSlots || []).some(
-          (s) => s.dayOfWeek === newSlot.dayOfWeek && s.startTime === newSlot.startTime
+          (s) =>
+            s.dayOfWeek === newSlot.dayOfWeek &&
+            newSlot.startTime < s.endTime &&
+            newSlot.endTime > s.startTime
         );
         if (
           conflict &&
@@ -1500,8 +1505,14 @@ adminRouter.post(
         .where(eq(accounts.email, normalizedEmail))
         .limit(1);
 
+      let generatedTempPassword: string | undefined;
+
       if (!account) {
-        const passwordHash = await argon2.hash('Student@123');
+        // Sinh mật khẩu tạm ngẫu nhiên (không dùng mật khẩu cố định đoán được) cho tài khoản
+        // mới tạo thủ công; Admin có trách nhiệm truyền tay/báo mật khẩu này cho học viên
+        // và nên yêu cầu đổi mật khẩu ngay lần đăng nhập đầu tiên.
+        generatedTempPassword = crypto.randomBytes(9).toString('base64url');
+        const passwordHash = await argon2.hash(generatedTempPassword);
         const studentName = fullName || normalizedEmail.split('@')[0] || 'Học viên Mới';
         account = await db.transaction(async (tx) => {
           const [createdAcc] = await tx
@@ -1607,6 +1618,9 @@ adminRouter.post(
         cohortId: String(cohort.id),
         cohortCode: cohort.code,
         status: enrollment!.status,
+        // Chỉ xuất hiện khi tài khoản vừa được tạo mới; Admin cần gửi riêng cho học viên
+        // qua kênh an toàn (không log, không hiển thị lại sau response này).
+        temporaryPassword: generatedTempPassword,
         enrollment: {
           id: String(enrollment!.id),
           userId: String(account.id),

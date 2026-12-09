@@ -22,8 +22,6 @@ import { formatVnd, formatScheduleSlots } from '../utils/academyLogic';
 import {
   AvatarWithFallback,
 } from '../components/BotanicalStickers';
-import { useAsyncData } from '../hooks/useAsyncData';
-import { catalogApi } from '../services/catalog.api';
 
 function resolveCategoryIcon(cat: CourseCategoryItem) {
   const key = (cat.iconName || cat.slug || cat.name || '').toLowerCase();
@@ -70,22 +68,15 @@ const WHY_CHOOSE_ACADEMY = [
 
 export const HomeView: React.FC = () => {
   const {
-    catalogSummary: contextSummary,
-    courses: contextCourses,
-    categories: contextCategories,
+    catalogSummary: summary,
+    courses,
+    categories,
     cohorts,
     navigate,
     searchQueryGlobal,
     setSearchQueryGlobal,
   } = useAcademy();
 
-  const { data: apiSummary } = useAsyncData(() => catalogApi.getSummary(), []);
-  const { data: apiCourses } = useAsyncData(() => catalogApi.getCourses(), []);
-  const { data: apiCategories } = useAsyncData(() => catalogApi.getCategories(), []);
-  const summary = apiSummary ?? contextSummary;
-  const courses = apiCourses && apiCourses.length > 0 ? apiCourses : contextCourses;
-  const categories =
-    apiCategories && apiCategories.length > 0 ? apiCategories : contextCategories;
   const instructors = summary?.instructors ?? [];
 
   const handleHeroSearch = (e: React.FormEvent) => {

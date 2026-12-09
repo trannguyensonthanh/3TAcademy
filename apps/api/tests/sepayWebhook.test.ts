@@ -122,9 +122,9 @@ describe('sepay helpers', () => {
     ).toBeNull();
   });
 
-  it('allows incoming transfers and ignores outgoing transfers', () => {
+  it('allows incoming transfers and rejects outgoing or missing transfer type', () => {
     expect(isIncomingSepayTransfer({ transferType: 'in' })).toBe(true);
-    expect(isIncomingSepayTransfer({})).toBe(true);
+    expect(isIncomingSepayTransfer({})).toBe(false);
     expect(isIncomingSepayTransfer({ transferType: 'out' })).toBe(false);
   });
 

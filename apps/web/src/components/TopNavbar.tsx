@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Search,
   Sparkles,
@@ -6,6 +6,8 @@ import {
   LayoutDashboard,
   LogIn,
   LogOut,
+  Menu,
+  X,
 } from 'lucide-react';
 import { useAcademy } from '../context/AcademyContext';
 import { authApi } from '../services/auth.api';
@@ -14,6 +16,11 @@ import { AvatarWithFallback } from './BotanicalStickers';
 export const TopNavbar: React.FC = () => {
   const { currentPath, navigate, role, setRole, setCommandPaletteOpen, currentUser } =
     useAcademy();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [currentPath]);
 
   const navItems = [
     { label: 'Trang chủ', path: '/' },
@@ -23,9 +30,21 @@ export const TopNavbar: React.FC = () => {
   ];
 
   const handleLogout = async () => {
-    await authApi.logout();
-    setRole('GUEST');
-    navigate('/login');
+    try {
+      await authApi.logout();
+    } catch {
+      // Dù gọi API logout thất bại (mất mạng, server lỗi...) vẫn phải xóa phiên đăng nhập
+      // cục bộ ở client để tránh người dùng bị kẹt ở trạng thái "đã đăng nhập" giả.
+    } finally {
+      setRole('GUEST');
+      setIsMobileMenuOpen(false);
+      navigate('/login');
+    }
+  };
+
+  const handleMobileNavigate = (path: string) => {
+    setIsMobileMenuOpen(false);
+    navigate(path);
   };
 
   // Chỉ ẩn Top Header khi đang đứng trực tiếp bên trong các không gian quản trị có Sidebar riêng (/teach, /admin)
@@ -105,6 +124,17 @@ export const TopNavbar: React.FC = () => {
             </kbd>
           </button>
 
+          {/* Hamburger menu — chỉ hiển thị dưới md, vì nav chính (navItems) đã bị ẩn trên mobile */}
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+            aria-label={isMobileMenuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
+            aria-expanded={isMobileMenuOpen}
+            className="md:hidden flex items-center justify-center w-9 h-9 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] text-[#475569] dark:text-[#94A3B8] hover:border-[#10B981] hover:text-[#10B981] transition-colors cursor-pointer"
+          >
+            {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+
           {role === 'GUEST' && (
             <button
               type="button"
@@ -171,6 +201,44 @@ export const TopNavbar: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Mobile drawer — hiển thị navItems chính khi màn hình nhỏ hơn md */}
+      {isMobileMenuOpen && (
+        <>
+          <button
+            type="button"
+            aria-label="Đóng menu điều hướng"
+            className="md:hidden fixed inset-0 top-16 z-30 bg-black/40 cursor-default"
+            onClick={() => setIsMobileMenuOpen(false)}
+          />
+          <nav
+            aria-label="Điều hướng chính (mobile)"
+            className="md:hidden fixed top-16 inset-x-0 z-40 bg-white dark:bg-[#090F0C] border-b border-[#E2ECE7] dark:border-[#1E2D24] shadow-lg p-3 flex flex-col gap-1"
+          >
+            {navItems.map((item) => {
+              const isActive =
+                item.path === '/'
+                  ? currentPath === '/'
+                  : currentPath.startsWith(item.path.split('/CERT')[0]);
+              return (
+                <button
+                  key={item.path}
+                  type="button"
+                  onClick={() => handleMobileNavigate(item.path)}
+                  className={`px-3 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer flex items-center gap-1.5 text-left ${
+                    isActive
+                      ? 'bg-[#D1FAE5]/70 text-[#065F46] dark:bg-emerald-950/80 dark:text-emerald-300 font-semibold'
+                      : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#ECFDF5] hover:bg-slate-100/70 dark:hover:bg-white/5'
+                  }`}
+                >
+                  {item.highlight && <Sparkles className="w-3.5 h-3.5 text-[#10B981]" />}
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </>
+      )}
     </header>
   );
 };

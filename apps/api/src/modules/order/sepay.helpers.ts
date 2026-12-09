@@ -114,15 +114,16 @@ export function extractOrderCodeFromSepayPayload(
  *
  * - **Mục tiêu:** Chặn trường hợp biến động số dư tiền RA (`transferType: 'out'`) kích hoạt nhầm đơn hàng.
  * - **Đầu vào:** `payload` của SePay Webhook.
- * - **Đầu ra:** `true` nếu là tiền vào (`'in'` hoặc trường bị lược bỏ ở mock cũ), `false` nếu là tiền ra (`'out'`).
+ * - **Đầu ra:** `true` CHỈ KHI trường `transferType` tường minh là `'in'`; thiếu trường hoặc giá trị
+ *   lạ đều bị coi là KHÔNG phải tiền vào (an toàn theo hướng từ chối thay vì mặc định chấp nhận).
  */
 export function isIncomingSepayTransfer(payload: Record<string, unknown>): boolean {
   if (payload.transferType === undefined || payload.transferType === null) {
-    return true;
+    return false;
   }
   const normalized = String(payload.transferType).trim().toLowerCase();
   if (!normalized) {
-    return true;
+    return false;
   }
   return normalized === 'in';
 }
@@ -131,10 +132,13 @@ export function isIncomingSepayTransfer(payload: Record<string, unknown>): boole
  * So sánh 2 chuỗi bí mật theo thời gian hằng số (`crypto.timingSafeEqual`) để chống tấn công Timing Attack.
  */
 function safeEqualStrings(a: string, b: string): boolean {
-  const bufA = Buffer.from(a);
-  const bufB = Buffer.from(b);
-  if (bufA.length !== bufB.length) return false;
-  return crypto.timingSafeEqual(bufA, bufB);
+  // Hash cả hai chuỗi về cùng độ dài cố định trước khi so sánh hằng thời gian,
+  // tránh để kẻ tấn công dò ra độ dài bí mật thông qua nhánh rẽ sớm theo `length`.
+  const hashA = crypto.createHash('sha256').update(a).digest();
+  const hashB = crypto.createHash('sha256').update(b).digest();
+  const lengthMatches = a.length === b.length;
+  const hashMatches = crypto.timingSafeEqual(hashA, hashB);
+  return lengthMatches && hashMatches;
 }
 
 /**

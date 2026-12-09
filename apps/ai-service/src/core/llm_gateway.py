@@ -3,7 +3,7 @@
 Vai trò trong kiến trúc 3 tầng (Frontend `apps/web` <-> Backend `apps/api` <-> AI Service `apps/ai-service`):
 - Là điểm truy cập duy nhất từ toàn bộ AI Service tới các mô hình LLM (Cloud Gemini REST API và Self-hosted vLLM).
 - Hiện thực chiến lược chịu lỗi (High Availability) theo chuỗi fallback tuần tự:
-  `GEMINI_MODEL (cấu hình người dùng) -> gemini-2.5-flash -> gemini-2.5-flash-lite -> gemini-2.0-flash -> vLLM (Qwen2.5-7B-Instruct)`.
+  `GEMINI_MODEL (cấu hình người dùng) -> gemini-3.5-flash-lite -> gemini-3.1-flash-lite -> gemini-3.8-flash -> Groq (qwen/gpt-oss)`.
 - Tích hợp cơ chế Circuit Breaker (cooldown 60 giây cho vLLM khi bị lỗi) và dùng chung `httpx.AsyncClient`
   (HTTP keep-alive pool) để gọi bất đồng bộ không chặn event loop của FastAPI.
 

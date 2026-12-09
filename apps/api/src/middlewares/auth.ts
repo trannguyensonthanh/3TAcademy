@@ -37,14 +37,16 @@ function normalizeAuthPayload(raw: unknown): AuthUser | null {
   const upperRole = String(candidate.role || '')
     .trim()
     .toUpperCase();
-  const role: AuthUser['role'] =
-    upperRole === 'ADMIN' || upperRole === 'INSTRUCTOR' || upperRole === 'STUDENT'
-      ? upperRole
-      : 'STUDENT';
+  // Một token với `role` không khớp 1 trong 3 giá trị hợp lệ bị từ chối hoàn toàn
+  // (không bao giờ hạ cấp/mặc định về STUDENT), vì token đã qua chữ ký hợp lệ
+  // nhưng mang role lạ nhiều khả năng là dữ liệu bị thao túng hoặc lỗi hệ thống.
+  if (upperRole !== 'ADMIN' && upperRole !== 'INSTRUCTOR' && upperRole !== 'STUDENT') {
+    return null;
+  }
   return {
     id,
     email: String(candidate.email || '').trim().toLowerCase(),
-    role,
+    role: upperRole,
   };
 }
 

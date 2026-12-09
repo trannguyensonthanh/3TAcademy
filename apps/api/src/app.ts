@@ -18,6 +18,7 @@ import { assessmentRouter } from './modules/assessment/assessment.routes.js';
 import { profileRouter } from './modules/profile/profile.routes.js';
 import { teachRouter } from './modules/teach/teach.routes.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
+import { env } from './config/env.js';
 
 export const app = express();
 app.set('trust proxy', 1);
@@ -28,11 +29,15 @@ app.use(
   })
 );
 
+// Danh sách origin được phép gọi API kèm Cookie: KHÔNG BAO GIỜ mặc định `origin: true` (cho phép
+// mọi origin) khi `CORS_ORIGIN` chưa cấu hình — mặc định an toàn là chỉ cho phép `PUBLIC_WEB_URL`.
+const allowedCorsOrigins = env.CORS_ORIGIN
+  ? env.CORS_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean)
+  : [env.PUBLIC_WEB_URL];
+
 app.use(
   cors({
-    origin: process.env.CORS_ORIGIN
-      ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim())
-      : true,
+    origin: allowedCorsOrigins,
     credentials: true,
   })
 );
