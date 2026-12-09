@@ -31,6 +31,10 @@ import {
 } from '../db/schema/index.js';
 import { formatScheduleLabels } from '../db/helpers.js';
 import { env } from '../config/env.js';
+import {
+  computeRequiredSessionsCount,
+  getAcademicCompletionPolicy,
+} from '../config/academicPolicy.js';
 import { logger } from '../config/logger.js';
 import { generateGeminiText } from './ragAi.service.js';
 import {
@@ -38,6 +42,7 @@ import {
   type EmailSendResult,
   isGmailSmtpConfigured,
 } from './mailer.service.js';
+import { recomputeAndPersistCohortEnrollmentRisk } from './learningAnalytics.service.js';
 
 export type StudyReminderReason =
   | 'UPCOMING_LIVE_SESSION'
@@ -80,12 +85,28 @@ function formatMmSs(sec: number): string {
   return `${mm}:${ss}`;
 }
 
-export function isWithinVietnamQuietHours(now = new Date()): boolean {
-  // Múi giờ Việt Nam UTC+7: yên tĩnh từ 21:30 tối tới 07:30 sáng hôm sau
+function parseHhMmToMinutes(raw: string, fallbackMinutes: number): number {
+  const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec((raw || '').trim());
+  if (!m) return fallbackMinutes;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+export function isWithinVietnamQuietHours(
+  now = new Date(),
+  quietHoursStart = '21:30',
+  quietHoursEnd = '07:30'
+): boolean {
+  // Múi giờ Việt Nam UTC+7: hỗ trợ cả khoảng qua đêm (VD 21:30 -> 07:30) và khoảng trong ngày
   const vnTimeMs = now.getTime() + 7 * 3600 * 1000;
   const vnDate = new Date(vnTimeMs);
   const minutesOfDay = vnDate.getUTCHours() * 60 + vnDate.getUTCMinutes();
-  return minutesOfDay < 7 * 60 + 30 || minutesOfDay > 21 * 60 + 30;
+  const startMin = parseHhMmToMinutes(quietHoursStart, 21 * 60 + 30);
+  const endMin = parseHhMmToMinutes(quietHoursEnd, 7 * 60 + 30);
+  if (startMin === endMin) return false;
+  if (startMin > endMin) {
+    return minutesOfDay > startMin || minutesOfDay < endMin;
+  }
+  return minutesOfDay >= startMin && minutesOfDay < endMin;
 }
 
 export function isInReminderCooldown(
@@ -218,9 +239,15 @@ export async function diagnoseEnrollmentStudyState(
     };
   }
 
-  // 2. Đã hoàn thành 100% các buổi nhưng chưa thi cuối kỳ
+  const policy = await getAcademicCompletionPolicy();
+  const requiredSessionsCount = computeRequiredSessionsCount(
+    totalSessionsCount,
+    policy.requiredSessionCompletionPct
+  );
+
+  // 2. Đã hoàn thành đủ tỷ lệ số buổi quy định nhưng chưa thi cuối kỳ
   if (
-    completedSessionsCount >= totalSessionsCount &&
+    completedSessionsCount >= requiredSessionsCount &&
     sessions.length > 0 &&
     !enrollment.finalExamPassed &&
     enrollment.status !== 'COMPLETED'
@@ -236,19 +263,19 @@ export async function diagnoseEnrollmentStudyState(
       scheduleLabel,
       completedSessionsCount,
       totalSessionsCount,
-      progressPercent: 100,
+      progressPercent,
       needsReminder: true,
       reason: 'FINAL_EXAM_READY',
       reasonBadge: 'Sẵn sàng thi tốt nghiệp',
       actionPath: `/app/exam/${cohort.id}`,
       ctaLabel: 'Vào phòng Thi cuối khóa ngay',
-      defaultSubject: `🎓 [3T Academy] ${studentName} ơi, bạn đã đủ điều kiện dự thi tốt nghiệp khóa ${cohort.code}!`,
-      defaultHeadline: `Chúc mừng bạn đã hoàn thành trọn vẹn ${totalSessionsCount}/${totalSessionsCount} buổi học!`,
-      defaultBody: `Bạn đã vượt qua toàn bộ bài kiểm tra của ${totalSessionsCount} buổi trong khóa "${course.title}". Chỉ còn bước Kỳ thi sát hạch cuối khóa để nhận Chứng chỉ tốt nghiệp xác thực số của 3T Academy — dành 30 phút yên tĩnh để hoàn tất chặng cuối nhé!`,
+      defaultSubject: `🎓 [${policy.branding.academyName}] ${studentName} ơi, bạn đã đủ điều kiện dự thi tốt nghiệp khóa ${cohort.code}!`,
+      defaultHeadline: `Chúc mừng bạn đã hoàn thành ${completedSessionsCount}/${totalSessionsCount} buổi học đủ điều kiện dự thi!`,
+      defaultBody: `Bạn đã đáp ứng điều kiện tiến độ của khóa "${course.title}". Chỉ còn bước Kỳ thi sát hạch cuối khóa (đạt từ ${policy.finalExamPassPct}%) để nhận Chứng chỉ tốt nghiệp xác thực số của ${policy.branding.academyName} — dành ${policy.defaultFinalExamDurationMinutes} phút yên tĩnh để hoàn tất chặng cuối nhé!`,
     };
   }
 
-  // 3. Kiểm tra có buổi nào làm trượt bài Quiz mở khóa (`< 70%`) chưa qua được không
+  // 3. Kiểm tra có buổi nào làm trượt bài Quiz mở khóa chưa qua được không
   for (const s of sessions) {
     if (completedSessionIds.has(s.id)) continue;
     const sQuiz = cohortQuizzes.find((q) => q.sessionId === s.id);
@@ -258,6 +285,7 @@ export async function diagnoseEnrollmentStudyState(
     );
     if (failedForSess.length > 0) {
       const bestPct = Math.round(Number(failedForSess[0]?.scorePct ?? 0));
+      const quizPassPct = sQuiz.passScorePct || policy.sessionQuizPassPct;
       return {
         enrollmentId: enrollment.id,
         accountId: account.id,
@@ -279,9 +307,9 @@ export async function diagnoseEnrollmentStudyState(
         failedQuizBestScorePct: bestPct,
         actionPath: `/app/cohorts/${cohort.id}/sessions/${s.id}`,
         ctaLabel: `Ôn lại Buổi ${s.sessionOrder} & Làm lại Quiz`,
-        defaultSubject: `💡 [3T Academy] Chỉ còn thiếu một chút để mở khóa Buổi ${s.sessionOrder} lớp ${cohort.code}!`,
+        defaultSubject: `💡 [${policy.branding.academyName}] Chỉ còn thiếu một chút để mở khóa Buổi ${s.sessionOrder} lớp ${cohort.code}!`,
         defaultHeadline: `Cùng tháo gỡ vướng mắc ở Buổi ${s.sessionOrder} nhé ${studentName} ơi`,
-        defaultBody: `Mình thấy bạn đã thử sức bài kiểm tra Buổi ${s.sessionOrder} ("${s.title}") và đạt ${bestPct}% (mốc mở khóa là 70%). Bạn có thể mở lại tài liệu PDF đi kèm hoặc hỏi trực tiếp Trợ giảng AI ngay trong phòng học để nắm chắc ý còn phân vân rồi thử lại nhé!`,
+        defaultBody: `Mình thấy bạn đã thử sức bài kiểm tra Buổi ${s.sessionOrder} ("${s.title}") và đạt ${bestPct}% (mốc đạt là ${quizPassPct}%). Bạn có thể mở lại tài liệu PDF đi kèm hoặc hỏi trực tiếp Trợ giảng AI ngay trong phòng học để nắm chắc ý còn phân vân rồi thử lại nhé!`,
       };
     }
   }
@@ -455,8 +483,27 @@ export async function dispatchAiStudyReminderForEnrollment(
   if (!enr) return null;
 
   const now = new Date();
+  const policy = await getAcademicCompletionPolicy();
   if (!options?.forceManual) {
-    if (isWithinVietnamQuietHours(now)) {
+    if (!policy.reminderEnabled) {
+      return {
+        sent: false,
+        skippedReason: 'REMINDER_DISABLED_BY_ADMIN',
+        enrollmentId: String(enrollmentId),
+        userId: String(enr.accountId),
+        studentEmail: '',
+        type: 'AI_STUDY_REMINDER',
+        reason: 'BEHIND_COHORT_PACE',
+        reasonBadge: 'Tạm tắt nhắc tự động',
+        title: '',
+        message: '',
+        actionUrl: '',
+        createdAt: now.toISOString(),
+        emailDelivery: null,
+      };
+    }
+
+    if (isWithinVietnamQuietHours(now, policy.quietHoursStart, policy.quietHoursEnd)) {
       return {
         sent: false,
         skippedReason: 'QUIET_HOURS_VN',
@@ -474,7 +521,7 @@ export async function dispatchAiStudyReminderForEnrollment(
       };
     }
 
-    if (isInReminderCooldown(enr.lastRemindedAt, env.REMINDER_COOLDOWN_HOURS, now)) {
+    if (isInReminderCooldown(enr.lastRemindedAt, policy.reminderCooldownHours, now)) {
       return {
         sent: false,
         skippedReason: 'COOLDOWN_ACTIVE',
@@ -596,6 +643,7 @@ export async function runAutomatedStudyReminderSweep(options?: {
   const activeEnrs = await db
     .select({
       id: enrollments.id,
+      accountId: enrollments.accountId,
       cohortId: enrollments.cohortId,
       email: accounts.email,
     })
@@ -616,6 +664,10 @@ export async function runAutomatedStudyReminderSweep(options?: {
   const skipped: Array<{ enrollmentId: string; reason: string }> = [];
 
   for (const row of activeEnrs) {
+    await recomputeAndPersistCohortEnrollmentRisk({
+      accountId: row.accountId,
+      cohortId: row.cohortId,
+    }).catch(() => null);
     const isSeedDemoEmail = row.email.toLowerCase().endsWith('@3t.edu.vn');
     const res = await dispatchAiStudyReminderForEnrollment(row.id, {
       forceManual: Boolean(options?.forceIgnoreCooldown),

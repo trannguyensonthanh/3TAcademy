@@ -689,7 +689,8 @@ export const SessionVideoRoomView: React.FC<{
                 <span>BÀI TẬP MỞ KHÓA BUỔI HỌC · {quizQuestionCount} CÂU TRẮC NGHIỆM (A, B, C, D)</span>
               </div>
               <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                Hoàn thành {quizQuestionCount} câu trắc nghiệm (&ge; 70%) để ghi nhận hoàn tất Buổi {session.sessionOrder}
+                Hoàn thành {quizQuestionCount} câu trắc nghiệm (&ge;{' '}
+                {Math.round((sessionDetail.quizSummary?.passingScoreOutOf10 ?? 7) * 10)}%) để ghi nhận hoàn tất Buổi {session.sessionOrder}
               </h2>
               <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed">
                 Bạn hãy hoàn thành bài kiểm tra ngắn ({quizQuestionCount} câu) bên dưới để hệ thống ghi nhận bạn đã nắm vững và hoàn tất buổi học này nhé!

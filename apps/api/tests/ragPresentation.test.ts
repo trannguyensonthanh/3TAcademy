@@ -5,6 +5,10 @@ import { catalogRouter } from '../src/modules/catalog/catalog.routes.js';
 import { aiServiceClient } from '../src/integrations/aiService.client.js';
 import { catalogRecommendation, tutorSourceLabel } from '../src/integrations/ragPresentation.js';
 
+import { db } from '../src/db/index.js';
+import { systemSettings } from '../src/db/schema/index.js';
+import * as ragService from '../src/integrations/ragAi.service.js';
+
 describe('Advisor fallback and Tutor sources', () => {
   const courses = [
     { id: 4, title: 'Lập trình Python & SQL cho Kỹ sư Dữ liệu', slug: 'python', shortDescription: 'Python' },
@@ -40,6 +44,46 @@ describe('Advisor fallback and Tutor sources', () => {
       expect(ask).toHaveBeenCalledOnce();
     } finally {
       ask.mockRestore();
+      await new Promise<void>(resolve => server.close(() => resolve()));
+    }
+  });
+
+  it.each(['python', 'fallback', 'missing-policy'])('answers every part of a catalog question (%s)', async path => {
+    const q = 'Mình mới biết cơ bản lập trình, muốn học xử lý dữ liệu theo lộ trình nào? Học phí và điều kiện cấp chứng chỉ ra sao?';
+    const selection = catalogRecommendation(q, courses, [cohort], new Set())!;
+    const ask = vi.spyOn(aiServiceClient, 'askAdvisor');
+    const backup = vi.spyOn(ragService, 'askCareerAdvisorRag').mockResolvedValue(selection);
+    if (path === 'fallback') ask.mockRejectedValue(new Error('offline'));
+    else ask.mockResolvedValue(selection);
+    const faqs = [{ question: 'Người mới bắt đầu học gì?', answer: 'Ôn Python trước.' }];
+    if (path !== 'missing-policy') faqs.push({ question: 'Điều kiện nhận chứng chỉ?', answer: 'Bảo vệ dự án đạt yêu cầu.' });
+    const select = vi.spyOn(db, 'select').mockImplementation(() => ({
+      from: (table: unknown) => ({ where: () => ({ limit: async () => table === systemSettings
+        ? [{ value: JSON.stringify(faqs) }]
+        : [{ syllabus: [{ order: 2, title: 'Kafka' }, { order: 1, title: 'SQL' }] }] }) }),
+    }) as unknown as ReturnType<typeof db.select>);
+    const server = createServer(express().use(express.json()).use('/api/v1', catalogRouter));
+    try {
+      await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+      const addr = server.address();
+      if (!addr || typeof addr === 'string') throw new Error('Missing test port');
+      const res = await fetch('http://127.0.0.1:' + addr.port + '/api/v1/advisor/ask', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q }),
+      });
+      expect(res.status).toBe(200);
+      const result = await res.json();
+      expect(result.replyText).toBe(result.answerMd);
+      expect(result.answerMd).toContain('miễn phí');
+      expect(result.answerMd).toContain('Ôn Python trước.');
+      expect(result.answerMd).toContain('1. SQL\n2. Kafka');
+      expect(result.answerMd).toContain(path === 'missing-policy' ? 'chưa tìm thấy điều kiện' : 'Bảo vệ dự án đạt yêu cầu.');
+      expect(result.epistemicMode).toBe(path === 'missing-policy' ? 'PARTIAL_EVIDENCE' : 'GROUNDED');
+      expect(result.recommendedCohortCodes).toEqual([cohort.code]);
+      expect(backup).toHaveBeenCalledTimes(path === 'fallback' ? 1 : 0);
+    } finally {
+      ask.mockRestore();
+      backup.mockRestore();
+      select.mockRestore();
       await new Promise<void>(resolve => server.close(() => resolve()));
     }
   });

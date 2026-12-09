@@ -46,7 +46,8 @@ export type InstructorSidebarTab =
   | 'CLASS_ANALYTICS'
   | 'QUIZ_BUILDER'
   | 'STUDENT_QA'
-  | 'AVAILABILITY';
+  | 'AVAILABILITY'
+  | 'INSTRUCTOR_PROFILE';
 
 export type AdminSidebarTab =
   | 'OVERVIEW'
@@ -54,7 +55,8 @@ export type AdminSidebarTab =
   | 'COHORTS'
   | 'USERS_STAFF'
   | 'TUITION_RECONCILIATION'
-  | 'ISSUE_CERTIFICATES';
+  | 'ISSUE_CERTIFICATES'
+  | 'ACADEMIC_POLICY';
 
 interface AcademyContextValue {
   currentPath: string;
@@ -101,6 +103,7 @@ interface AcademyContextValue {
   upcomingTasks: UpcomingTaskItem[];
   notifications: Notification[];
   markNotificationRead: (notificationId: string) => Promise<void>;
+  markNotificationActed: (notificationId: string) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
   discussions: DiscussionThread[];
   addDiscussionQuestion: (
@@ -175,9 +178,14 @@ function mapStudentPathToTab(path: string): StudentSidebarTab {
 }
 
 function mapTeachPathToTab(path: string): InstructorSidebarTab {
-  if (path.startsWith('/teach/cohorts') || path.startsWith('/teach/quizzes')) {
+  if (
+    path.startsWith('/teach/cohorts') ||
+    path.startsWith('/teach/courses') ||
+    path.startsWith('/teach/quizzes')
+  ) {
     return 'MANAGE_COHORTS';
   }
+  if (path.startsWith('/teach/profile')) return 'INSTRUCTOR_PROFILE';
   if (path.startsWith('/teach/students')) return 'STUDENT_MANAGEMENT';
   if (path.startsWith('/teach/analytics')) return 'CLASS_ANALYTICS';
   if (path.startsWith('/teach/discussions')) return 'STUDENT_QA';
@@ -190,6 +198,7 @@ function mapAdminPathToTab(path: string): AdminSidebarTab {
   if (path.startsWith('/admin/cohorts') || path.startsWith('/admin/scheduler')) return 'COHORTS';
   if (path.startsWith('/admin/users')) return 'USERS_STAFF';
   if (path.startsWith('/admin/finance')) return 'TUITION_RECONCILIATION';
+  if (path.startsWith('/admin/policy') || path.startsWith('/admin/settings')) return 'ACADEMIC_POLICY';
   return 'OVERVIEW';
 }
 
@@ -878,6 +887,18 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     await learningApi.markNotificationRead(notificationId).catch(() => undefined);
   }, []);
 
+  const markNotificationActed = useCallback(async (notificationId: string) => {
+    const nowIso = new Date().toISOString();
+    setNotifications((prev) =>
+      prev.map((n) =>
+        n.id === notificationId
+          ? { ...n, isRead: true, readAt: n.readAt ?? nowIso, actedAt: n.actedAt ?? nowIso }
+          : n
+      )
+    );
+    await learningApi.markNotificationActed(notificationId).catch(() => undefined);
+  }, []);
+
   const markAllNotificationsRead = useCallback(async () => {
     const nowIso = new Date().toISOString();
     setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true, readAt: nowIso })));
@@ -1065,6 +1086,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         upcomingTasks,
         notifications,
         markNotificationRead,
+        markNotificationActed,
         markAllNotificationsRead,
         discussions,
         addDiscussionQuestion,

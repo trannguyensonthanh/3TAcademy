@@ -41,6 +41,7 @@ export function catalogRecommendation(cleanQuestion: string, allCourses: Course[
   const missingFee = /học phí|giá/i.test(cleanQuestion) && fee == null;
   const missingDate = /khai giảng/i.test(cleanQuestion) && !cohort?.startDate;
   return {
+    catalogCourseSlug: selected.slug,
     recommendedCourseSlug: opening ? selected.slug : '',
     recommendedCohortId: opening ? String(cohort.id) : '',
     recommendedCohortCodes: opening ? [cohort.code] : [],

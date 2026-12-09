@@ -55,6 +55,8 @@ import {
   SmoothAreaLineChart,
   CourseRatingDistributionChart,
 } from '../components/charts';
+import { AdminSystemPolicyPanel } from '../components/AdminSystemPolicyPanel';
+import { AdminCourseAndAiAnalyticsPanel } from '../components/AdminCourseAndAiAnalyticsPanel';
 
 interface CurriculumVersionItem {
   versionId: string;
@@ -95,9 +97,9 @@ export const AdminPortalView: React.FC = () => {
   const chatMessagesList = overviewData?.chatMessages ?? [];
   const notificationsList = overviewData?.notifications ?? [];
 
-  // Sub-tabs cho mục Tổng quan học viện (/admin)
+  // 3 Sub-tabs cho mục Tổng quan học viện (/admin — bao phủ đủ 9/9 chỉ tiêu Mục 3.6)
   const [overviewSubTab, setOverviewSubTab] = useState<
-    'GROWTH_TUITION' | 'TRAINING_AI_ANALYTICS'
+    'GROWTH_TUITION' | 'COURSE_EFFECTIVENESS' | 'TRAINING_AI_ANALYTICS'
   >('GROWTH_TUITION');
 
   const { data: apiCourses, refetch: refetchCourses } = useAsyncData(
@@ -221,7 +223,23 @@ export const AdminPortalView: React.FC = () => {
   const eligibleGraduates: EligibleGraduateItem[] = overviewData?.eligibleGraduates ?? [];
   const [certIssuedToast, setCertIssuedToast] = useState<string | null>(null);
 
-  // Sidebar items (5 mục tinh gọn của Cổng Quản Trị Học Viện)
+  // Đồng bộ chỉ tiêu sĩ số mặc định & lượt phỏng vấn mặc định từ cấu hình hệ thống động
+  React.useEffect(() => {
+    const p = overviewData?.academicPolicy;
+    if (!p) return;
+    if (!editingCohortScheduleId && typeof p.defaultCohortMaxSeats === 'number') {
+      setNewCohortMaxSeats(p.defaultCohortMaxSeats);
+    }
+    if (typeof p.signupFreeInterviewCredits === 'number') {
+      setFormInterviewCredits(p.signupFreeInterviewCredits);
+    }
+  }, [
+    overviewData?.academicPolicy?.defaultCohortMaxSeats,
+    overviewData?.academicPolicy?.signupFreeInterviewCredits,
+    editingCohortScheduleId,
+  ]);
+
+  // Sidebar items (6 mục của Cổng Quản Trị Học Viện)
   const sidebarItems: {
     id: AdminSidebarTab;
     path: string;
@@ -237,6 +255,12 @@ export const AdminPortalView: React.FC = () => {
       path: '/admin/finance',
       label: 'Học phí & Chứng chỉ',
       icon: Receipt,
+    },
+    {
+      id: 'ACADEMIC_POLICY',
+      path: '/admin/policy',
+      label: 'Quy chế & Cấu hình',
+      icon: ShieldCheck,
     },
   ];
 
@@ -534,7 +558,7 @@ export const AdminPortalView: React.FC = () => {
     setFormAvatarUrl('');
     setFormBio('');
     setFormCareerGoal('');
-    setFormInterviewCredits(0);
+    setFormInterviewCredits(overviewData?.academicPolicy?.signupFreeInterviewCredits ?? 0);
     setFormOrganization('');
     setFormYearsOfExp('');
     setFormExpertiseSummary('');
@@ -989,12 +1013,12 @@ export const AdminPortalView: React.FC = () => {
                   </p>
                 </div>
 
-                {/* 2 Sub-tabs tách biệt */}
-                <div className="inline-flex items-center gap-1.5 p-1.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] shrink-0">
+                {/* 3 Sub-tabs tách biệt bao phủ toàn diện 9/9 chỉ tiêu thống kê Mục 3.6 */}
+                <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] shrink-0">
                   <button
                     type="button"
                     onClick={() => setOverviewSubTab('GROWTH_TUITION')}
-                    className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                       overviewSubTab === 'GROWTH_TUITION'
                         ? 'bg-[#10B981] text-white shadow-xs'
                         : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
@@ -1004,14 +1028,25 @@ export const AdminPortalView: React.FC = () => {
                   </button>
                   <button
                     type="button"
+                    onClick={() => setOverviewSubTab('COURSE_EFFECTIVENESS')}
+                    className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                      overviewSubTab === 'COURSE_EFFECTIVENESS'
+                        ? 'bg-[#10B981] text-white shadow-xs'
+                        : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
+                    }`}
+                  >
+                    2. Chất lượng &amp; Hiệu quả Khóa học
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setOverviewSubTab('TRAINING_AI_ANALYTICS')}
-                    className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                       overviewSubTab === 'TRAINING_AI_ANALYTICS'
                         ? 'bg-[#10B981] text-white shadow-xs'
                         : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
                     }`}
                   >
-                    2. Phân tích Đào tạo &amp; Hiệu quả AI
+                    3. Phân tích Trợ lý AI &amp; Nhắc học
                   </button>
                 </div>
               </div>
@@ -1157,8 +1192,31 @@ export const AdminPortalView: React.FC = () => {
                 </div>
               )}
 
-              {/* CHẾ ĐỘ XEM 2: PHÂN TÍCH ĐÀO TẠO & HIỆU QUẢ AI */}
-              {overviewSubTab === 'TRAINING_AI_ANALYTICS' && (
+              {/* CHẾ ĐỘ XEM 2: CHẤT LƯỢNG & HIỆU QUẢ KHÓA HỌC (MỤC 3.6 — CHỈ TIÊU #1..#6) */}
+              {overviewSubTab === 'COURSE_EFFECTIVENESS' && (
+                <AdminCourseAndAiAnalyticsPanel
+                  mode="COURSE_EFFECTIVENESS"
+                  report={overviewData?.analyticsReport}
+                  ratingDistribution={ratingDistribution}
+                  avgCourseRating={avgCourseRating}
+                  totalReviewsCount={totalReviewsCount}
+                  highRatingPct={highRatingPct}
+                />
+              )}
+
+              {/* CHẾ ĐỘ XEM 3: PHÂN TÍCH TRỢ LÝ AI & NHẮC HỌC (MỤC 3.6 — CHỈ TIÊU #7, #8, #9) */}
+              {overviewSubTab === 'TRAINING_AI_ANALYTICS' && overviewData?.analyticsReport && (
+                <AdminCourseAndAiAnalyticsPanel
+                  mode="AI_REMINDER_ANALYTICS"
+                  report={overviewData.analyticsReport}
+                  ratingDistribution={ratingDistribution}
+                  avgCourseRating={avgCourseRating}
+                  totalReviewsCount={totalReviewsCount}
+                  highRatingPct={highRatingPct}
+                />
+              )}
+
+              {overviewSubTab === 'TRAINING_AI_ANALYTICS' && !overviewData?.analyticsReport && (
                 <div className="space-y-6">
                   {/* 3 Thẻ thống kê nhanh */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -2923,19 +2981,33 @@ export const AdminPortalView: React.FC = () => {
                       </p>
                     </div>
 
-                    <button
-                      type="button"
-                      disabled={pendingGraduateCount === 0}
-                      onClick={handleBatchIssueCertificates}
-                      className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer ${
-                        pendingGraduateCount > 0
-                          ? 'bg-[#10B981] hover:bg-[#059669] text-white'
-                          : 'bg-[#E2ECE7] dark:bg-[#1E2D24] text-[#94A3B8] cursor-not-allowed'
-                      }`}
-                    >
-                      <Award className="w-4 h-4" />
-                      Duyệt cấp chứng chỉ hàng loạt ({pendingGraduateCount})
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAdminSidebarTab('ACADEMIC_POLICY');
+                          navigate('/admin/policy');
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[#10B981]/50 bg-[#F7FBF9] dark:bg-[#090F0C] text-[#059669] dark:text-[#34D399] hover:bg-[#D1FAE5]/40 text-xs font-bold cursor-pointer"
+                      >
+                        <ShieldCheck className="w-4 h-4" />
+                        <span>Quy chế &amp; Ngưỡng đạt</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={pendingGraduateCount === 0}
+                        onClick={handleBatchIssueCertificates}
+                        className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer ${
+                          pendingGraduateCount > 0
+                            ? 'bg-[#10B981] hover:bg-[#059669] text-white'
+                            : 'bg-[#E2ECE7] dark:bg-[#1E2D24] text-[#94A3B8] cursor-not-allowed'
+                        }`}
+                      >
+                        <Award className="w-4 h-4" />
+                        Duyệt cấp chứng chỉ hàng loạt ({pendingGraduateCount})
+                      </button>
+                    </div>
                   </div>
 
                   <div className="space-y-3">
@@ -3032,6 +3104,21 @@ export const AdminPortalView: React.FC = () => {
               </div>
             )}
           </div>
+        )}
+
+        {/* =========================================================
+            7. QUY CHẾ ĐÀO TẠO & CẤU HÌNH VẬN HÀNH ĐỘNG (/admin/policy)
+           ========================================================= */}
+        {adminSidebarTab === 'ACADEMIC_POLICY' && (
+          <AdminSystemPolicyPanel
+            initialPolicy={overviewData?.academicPolicy}
+            onPolicySaved={async (savedPolicy) => {
+              if (!editingCohortScheduleId) {
+                setNewCohortMaxSeats(savedPolicy.defaultCohortMaxSeats);
+              }
+              await refetchAdminOverview();
+            }}
+          />
         )}
       </main>
     </div>

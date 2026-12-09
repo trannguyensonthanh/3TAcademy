@@ -104,17 +104,7 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
       materials: [],
       finalExamPassed: false,
       isPlaceholder: true,
-    } as {
-      cohort: typeof fallbackCohort;
-      course: typeof fallbackCourse;
-      sessions: typeof sessions;
-      materials: typeof materials;
-      finalExamId?: string;
-      finalExamPassed?: boolean;
-      eligibleForFinalExam?: boolean;
-      accessDenied?: boolean;
-      isPlaceholder?: boolean;
-    },
+    } as unknown as Awaited<ReturnType<typeof studentLearningApi.getCohortWorkspace>>,
     [cohortId, role, currentUser?.id]
   );
 
@@ -150,12 +140,26 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
   const [reviewFeedbackMsg, setReviewFeedbackMsg] = useState<string | null>(null);
 
   const completedCount = workspaceSessions.filter((s) => s.isCompleted).length;
+  const quizPassPct = workspaceData.academicPolicy?.sessionQuizPassPct ?? 70;
+  const quizPassOutOf10 = (quizPassPct / 10).toFixed(1);
+  const requiredSessionsCount =
+    workspaceData.requiredSessionsCount ??
+    (workspaceSessions.length > 0
+      ? Math.max(
+          1,
+          Math.ceil(
+            (workspaceSessions.length *
+              (workspaceData.academicPolicy?.requiredSessionCompletionPct ?? 100)) /
+              100
+          )
+        )
+      : 0);
   const primaryCert = Object.values(certificates).find(
     (c) => c.cohortCode === cohort.code && !c.isRevoked
   );
   const canTakeFinalExam =
     Boolean(workspaceData.eligibleForFinalExam) ||
-    (workspaceSessions.length > 0 && completedCount === workspaceSessions.length);
+    (workspaceSessions.length > 0 && completedCount >= requiredSessionsCount);
   const isFinalExamLocked = Boolean(
     workspaceData.finalExamPassed || finalExamResult?.hasPassedFinalExam
   );
@@ -305,7 +309,7 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
               <strong className="font-mono text-[#10B981]">
                 {completedCount}/{workspaceSessions.length}
               </strong>{' '}
-              buổi học (yêu cầu vượt qua bài kiểm tra năng lực &ge; 70% cuối mỗi buổi).
+              buổi học (yêu cầu vượt qua bài kiểm tra năng lực &ge; {quizPassPct}% cuối mỗi buổi).
             </p>
             {cohort.scheduleSlots && cohort.scheduleSlots.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -393,8 +397,8 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
               <ShieldCheck className="w-5 h-5 text-[#10B981] shrink-0" />
               <span>
                 <strong>Quy tắc hoàn thành buổi học:</strong> Để được tính hoàn thành một buổi học, bạn cần đạt tối thiểu{' '}
-                <strong className="font-mono">70% (7.0/10)</strong> bài kiểm tra trắc nghiệm cuối buổi. Hoàn thành trọn vẹn{' '}
-                <strong className="font-mono">{workspaceSessions.length}/{workspaceSessions.length}</strong> buổi sẽ mở khóa Kỳ thi Tốt nghiệp cuối khóa!
+                <strong className="font-mono">{quizPassPct}% ({quizPassOutOf10}/10)</strong> bài kiểm tra trắc nghiệm cuối buổi. Hoàn thành trọn vẹn{' '}
+                <strong className="font-mono">{requiredSessionsCount}/{workspaceSessions.length}</strong> buổi sẽ mở khóa Kỳ thi Tốt nghiệp cuối khóa!
               </span>
             </div>
             <span className="font-mono font-bold text-[#065F46] dark:text-emerald-300 shrink-0">
@@ -520,7 +524,7 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
                         ) : (
                           effectiveStatus === 'REPLAY_READY' && (
                             <span className="font-mono font-semibold text-[#F59E0B]">
-                              • Đang mở bài kiểm tra cuối buổi (Cần đạt &ge; 70% để hoàn thành)
+                              • Đang mở bài kiểm tra cuối buổi (Cần đạt &ge; {quizPassPct}% để hoàn thành)
                             </span>
                           )
                         )}
@@ -744,7 +748,7 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
                   Trạng thái điều kiện dự thi của bạn:
                 </div>
                 <div className="flex items-center justify-between">
-                  <span>• Số buổi học đã hoàn thành (vượt Quiz &ge; 70%):</span>
+                  <span>• Số buổi học đã hoàn thành (vượt Quiz &ge; {quizPassPct}%):</span>
                   <span className="font-mono font-bold text-[#10B981]">
                     {completedCount}/{workspaceSessions.length} buổi
                   </span>
@@ -758,7 +762,7 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
                   >
                     {canTakeFinalExam || isFinalExamLocked
                       ? 'Đủ điều kiện dự thi'
-                      : `Cần hoàn thành đủ ${workspaceSessions.length} buổi`}
+                      : `Cần hoàn thành tối thiểu ${requiredSessionsCount}/${workspaceSessions.length} buổi`}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">

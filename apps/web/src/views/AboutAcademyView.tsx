@@ -59,7 +59,14 @@ const ACADEMY_STORY_STEPS = [
 export const AboutAcademyView: React.FC = () => {
   const { navigate } = useAcademy();
   const { data: faqsData } = useAsyncData(() => catalogApi.getFaqs(), []);
-  const ACADEMY_FAQS = faqsData ?? [];
+  const { data: publicSysConfig } = useAsyncData(() => catalogApi.getPublicSystemConfig(), []);
+  const ACADEMY_FAQS = publicSysConfig?.faqs?.length ? publicSysConfig.faqs : (faqsData ?? []);
+  const branding = publicSysConfig?.branding ?? {
+    academyName: 'Học viện Công nghệ 3T Academy',
+    tagline: 'Triết lý đào tạo tử tế & thực chất',
+    hotline: '1900 636 809',
+    supportEmail: 'academic@3t.edu.vn',
+  };
   const [openFaqIds, setOpenFaqIds] = useState<string[]>([]);
 
   React.useEffect(() => {
@@ -78,9 +85,21 @@ export const AboutAcademyView: React.FC = () => {
     <div className="max-w-[1120px] mx-auto px-6 pt-10 pb-28 space-y-16">
       {/* 1. Câu chuyện về Học viện — Chân thành, gần gũi, không có nút quét CV hay phỏng vấn AI */}
       <section className="rounded-2xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-8 sm:p-10 space-y-6">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 text-xs font-semibold">
-          <HeartHandshake className="w-3.5 h-3.5 text-[#10B981]" />
-          <span>Về 3T Academy · Triết lý đào tạo tử tế &amp; thực chất</span>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 text-xs font-semibold">
+            <HeartHandshake className="w-3.5 h-3.5 text-[#10B981]" />
+            <span>
+              Về {branding.academyName} · {branding.tagline}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[#475569] dark:text-[#94A3B8]">
+            <span className="px-2.5 py-1 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] font-mono font-semibold">
+              Hotline: {branding.hotline}
+            </span>
+            <span className="px-2.5 py-1 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] font-mono font-semibold">
+              Email: {branding.supportEmail}
+            </span>
+          </div>
         </div>
 
         <h1 className="text-2xl sm:text-4xl font-bold text-[#0F172A] dark:text-[#ECFDF5] leading-tight max-w-3xl">

@@ -71,6 +71,17 @@ import {
   saveProctoringJpegBuffer,
   stripBase64ImagePrefix,
 } from '../../integrations/proctoringStorage.service.js';
+import {
+  computeRequiredSessionsCount,
+  DEFAULT_PROCTORING_RISK_WEIGHTS,
+  getAcademicCompletionPolicy,
+  type ProctoringRiskWeights,
+} from '../../config/academicPolicy.js';
+import { recordLearnerInteraction } from '../../integrations/courseRecommendation.service.js';
+import {
+  attributeReminderActedForStudent,
+  recomputeAndPersistCohortEnrollmentRisk,
+} from '../../integrations/learningAnalytics.service.js';
 
 export const assessmentRouter = Router();
 
@@ -122,7 +133,8 @@ type NormalizedProctoringType =
  */
 export function classifyIncomingProctoringEvent(
   rawType: string,
-  details?: Record<string, unknown>
+  details?: Record<string, unknown>,
+  customWeights: ProctoringRiskWeights = DEFAULT_PROCTORING_RISK_WEIGHTS
 ): { benign: true } | { benign: false; eventType: NormalizedProctoringType; riskDelta: number } {
   const upper = (rawType || '').trim().toUpperCase();
 
@@ -140,47 +152,51 @@ export function classifyIncomingProctoringEvent(
   }
 
   const canonicalRisk: Record<NormalizedProctoringType, number> = {
-    FACE_MISMATCH: 50,
-    PHONE_DETECTED: 45,
-    MULTI_FACE: 40,
-    EARPHONE_DETECTED: 35,
-    BOOK_DETECTED: 25,
-    AUDIO_SPEECH_DETECTED: 20,
-    TAB_HIDDEN: 20,
-    FULLSCREEN_EXIT: 15,
-    NO_FACE: 15,
-    WINDOW_FOCUS_LOST: 10,
+    ...DEFAULT_PROCTORING_RISK_WEIGHTS,
+    ...customWeights,
+  };
+
+  const emitOrBenign = (
+    eventType: NormalizedProctoringType,
+    overrideDelta?: number
+  ): { benign: true } | { benign: false; eventType: NormalizedProctoringType; riskDelta: number } => {
+    const delta = typeof overrideDelta === 'number' ? overrideDelta : canonicalRisk[eventType];
+    if (!(delta > 0)) {
+      return { benign: true };
+    }
+    return { benign: false, eventType, riskDelta: delta };
   };
 
   if (upper in canonicalRisk) {
-    const et = upper as NormalizedProctoringType;
-    return { benign: false, eventType: et, riskDelta: canonicalRisk[et] };
+    return emitOrBenign(upper as NormalizedProctoringType);
   }
 
   if (upper.includes('EARPHONE') || upper.includes('HEADSET') || upper.includes('HEADPHONE')) {
-    return { benign: false, eventType: 'EARPHONE_DETECTED', riskDelta: 35 };
+    return emitOrBenign('EARPHONE_DETECTED');
   }
   if (upper.includes('BOOK') || upper.includes('CHEAT_SHEET')) {
-    return { benign: false, eventType: 'BOOK_DETECTED', riskDelta: 25 };
+    return emitOrBenign('BOOK_DETECTED');
   }
   if (upper.includes('PHONE') || upper.includes('SECOND_SCREEN')) {
-    const delta = upper.includes('PHONE') ? 45 : 20;
-    return { benign: false, eventType: 'PHONE_DETECTED', riskDelta: delta };
+    const basePhone = canonicalRisk.PHONE_DETECTED;
+    if (!(basePhone > 0)) return { benign: true };
+    const delta = upper.includes('PHONE') ? basePhone : Math.min(basePhone, 20);
+    return emitOrBenign('PHONE_DETECTED', delta);
   }
   if (upper.includes('MULTI_FACE') || (details?.faceCount && Number(details.faceCount) > 1)) {
-    return { benign: false, eventType: 'MULTI_FACE', riskDelta: 35 };
+    return emitOrBenign('MULTI_FACE');
   }
   if (upper.includes('MISMATCH')) {
-    return { benign: false, eventType: 'FACE_MISMATCH', riskDelta: 50 };
+    return emitOrBenign('FACE_MISMATCH');
   }
   if (upper.includes('LOOK_AWAY') || upper.includes('GAZE') || upper.includes('NO_FACE')) {
-    return { benign: false, eventType: 'NO_FACE', riskDelta: 15 };
+    return emitOrBenign('NO_FACE');
   }
   if (upper.includes('FULLSCREEN')) {
-    return { benign: false, eventType: 'FULLSCREEN_EXIT', riskDelta: 15 };
+    return emitOrBenign('FULLSCREEN_EXIT');
   }
 
-  return { benign: false, eventType: 'TAB_HIDDEN', riskDelta: 20 };
+  return emitOrBenign('TAB_HIDDEN');
 }
 
 /**
@@ -193,9 +209,17 @@ export async function verifyAssessmentAccess(params: {
   userRole: string;
 }) {
   const { assessment, userId, userRole } = params;
+  const policy = await getAcademicCompletionPolicy();
 
   if (userRole === 'ADMIN') {
-    return { enrollment: undefined, allCohortSessionsCompleted: true };
+    return {
+      enrollment: undefined,
+      allCohortSessionsCompleted: true,
+      completedSessionsCount: 0,
+      requiredSessionsCount: 0,
+      totalCohortSessionsCount: 0,
+      policy,
+    };
   }
 
   if (userRole === 'INSTRUCTOR') {
@@ -210,7 +234,14 @@ export async function verifyAssessmentAccess(params: {
         { statusCode: 403, code: 'FORBIDDEN_NOT_COHORT_INSTRUCTOR' }
       );
     }
-    return { enrollment: undefined, allCohortSessionsCompleted: true };
+    return {
+      enrollment: undefined,
+      allCohortSessionsCompleted: true,
+      completedSessionsCount: 0,
+      requiredSessionsCount: 0,
+      totalCohortSessionsCount: 0,
+      policy,
+    };
   }
 
   const [enrollment] = await db
@@ -237,8 +268,14 @@ export async function verifyAssessmentAccess(params: {
     .from(classSessions)
     .where(eq(classSessions.cohortId, assessment.cohortId));
 
+  const totalCohortSessionsCount = cohortSessionRows.length;
+  const requiredSessionsCount = computeRequiredSessionsCount(
+    totalCohortSessionsCount,
+    policy.requiredSessionCompletionPct
+  );
+  let completedSessionsCount = 0;
   let allCohortSessionsCompleted = true;
-  if (cohortSessionRows.length > 0) {
+  if (totalCohortSessionsCount > 0) {
     const progressRows = await db
       .select()
       .from(sessionProgress)
@@ -254,10 +291,18 @@ export async function verifyAssessmentAccess(params: {
     const completedSet = new Set(
       progressRows.filter((p) => p.isCompleted).map((p) => p.sessionId)
     );
-    allCohortSessionsCompleted = cohortSessionRows.every((s) => completedSet.has(s.id));
+    completedSessionsCount = cohortSessionRows.filter((s) => completedSet.has(s.id)).length;
+    allCohortSessionsCompleted = completedSessionsCount >= requiredSessionsCount;
   }
 
-  return { enrollment, allCohortSessionsCompleted };
+  return {
+    enrollment,
+    allCohortSessionsCompleted,
+    completedSessionsCount,
+    requiredSessionsCount,
+    totalCohortSessionsCount,
+    policy,
+  };
 }
 
 /**
@@ -285,8 +330,12 @@ export async function getOrCreateOpenAttempt(params: {
   if (openAttempt) return openAttempt;
 
   const now = new Date();
+  const policy = await getAcademicCompletionPolicy();
   const durationMin =
-    assessment.durationMinutes || (assessment.purpose === 'FINAL_EXAM' ? 45 : 15);
+    assessment.durationMinutes ||
+    (assessment.purpose === 'FINAL_EXAM'
+      ? policy.defaultFinalExamDurationMinutes
+      : policy.defaultSessionQuizDurationMinutes);
   const expiresAt = new Date(now.getTime() + durationMin * 60 * 1000);
   const nextAttemptNumber = existingAttempts.length + 1;
 
@@ -333,8 +382,15 @@ export async function gradeAndRecordAssessmentSubmission(params: {
   const { assessment, accountId, userRole, rawAnswers } = params;
   const isFinalExam = assessment.purpose === 'FINAL_EXAM';
 
-  // Bước 1: Kiểm tra phân quyền, chặn nộp đề Nháp và xác minh điều kiện tiên quyết của Kỳ thi cuối khóa (6/6 buổi)
-  const { enrollment, allCohortSessionsCompleted } = await verifyAssessmentAccess({
+  // Bước 1: Kiểm tra phân quyền, chặn nộp đề Nháp và xác minh điều kiện tiên quyết theo Quy chế Đào tạo động
+  const {
+    enrollment,
+    allCohortSessionsCompleted,
+    completedSessionsCount,
+    requiredSessionsCount,
+    totalCohortSessionsCount,
+    policy,
+  } = await verifyAssessmentAccess({
     assessment,
     userId: accountId,
     userRole,
@@ -359,7 +415,7 @@ export async function gradeAndRecordAssessmentSubmission(params: {
     if (!allCohortSessionsCompleted) {
       throw Object.assign(
         new Error(
-          'Bạn cần hoàn thành đầy đủ tất cả các buổi học (đạt Quiz từng buổi) trước khi nộp bài Thi cuối khóa.'
+          `Bạn cần hoàn thành tối thiểu ${requiredSessionsCount}/${totalCohortSessionsCount} buổi học (hiện đạt ${completedSessionsCount} buổi) trước khi nộp bài Thi cuối khóa.`
         ),
         { statusCode: 403, code: 'FINAL_EXAM_PREREQUISITES_INCOMPLETE' }
       );
@@ -395,22 +451,52 @@ export async function gradeAndRecordAssessmentSubmission(params: {
     ? cohortSessions.find((s) => s.id === assessment.sessionId)?.sessionOrder ?? 1
     : null;
 
+  // Kiểm tra ngưỡng xem Video tối thiểu (nếu Quản trị viên bật `minVideoWatchPct > 0` cho Quiz buổi học)
+  if (!isFinalExam && assessment.sessionId && userRole === 'STUDENT' && policy.minVideoWatchPct > 0) {
+    const targetSession = cohortSessions.find((s) => s.id === assessment.sessionId);
+    if (targetSession && targetSession.status === 'REPLAY_READY' && (targetSession.durationSeconds ?? 0) > 0) {
+      const [sessProg] = await db
+        .select()
+        .from(sessionProgress)
+        .where(
+          and(
+            eq(sessionProgress.accountId, accountId),
+            eq(sessionProgress.sessionId, assessment.sessionId)
+          )
+        )
+        .limit(1);
+      if (!sessProg?.isCompleted) {
+        const watchedPct = Math.round(
+          ((sessProg?.maxWatchedSec ?? 0) / Math.max(1, targetSession.durationSeconds ?? 1)) * 100
+        );
+        if (watchedPct < policy.minVideoWatchPct) {
+          throw Object.assign(
+            new Error(
+              `Theo quy chế đào tạo, bạn cần xem tối thiểu ${policy.minVideoWatchPct}% thời lượng video bài giảng (hiện đạt ${watchedPct}%) trước khi nộp bài kiểm tra cuối buổi.`
+            ),
+            { statusCode: 403, code: 'VIDEO_WATCH_THRESHOLD_INCOMPLETE' }
+          );
+        }
+      }
+    }
+  }
+
   // Enforce maxAttempts on submitted non-retake-cleared attempts
+  const effectiveMaxAttempts = assessment.maxAttempts ?? policy.finalExamMaxAttempts;
   const submittedCount = priorAttempts.filter(
     (a) => a.submittedAt !== null && a.integrityStatus !== 'CONFIRMED_CHEAT'
   ).length;
   if (
     userRole === 'STUDENT' &&
-    assessment.maxAttempts &&
-    assessment.maxAttempts > 0 &&
-    submittedCount >= assessment.maxAttempts &&
+    effectiveMaxAttempts > 0 &&
+    submittedCount >= effectiveMaxAttempts &&
     !priorAttempts.some((a) => a.isPassed)
   ) {
     // Allow session quizzes to be retaken until passed, enforce strict cap on FINAL_EXAM
     if (isFinalExam) {
       throw Object.assign(
         new Error(
-          `Bạn đã sử dụng hết tối đa ${assessment.maxAttempts} lượt thi cuối khóa cho phép.`
+          `Bạn đã sử dụng hết tối đa ${effectiveMaxAttempts} lượt thi cuối khóa cho phép.`
         ),
         { statusCode: 409, code: 'MAX_ATTEMPTS_EXCEEDED' }
       );
@@ -567,10 +653,13 @@ export async function gradeAndRecordAssessmentSubmission(params: {
 
   // Bước 4: Áp dụng quy tắc đạt (>= passScorePct, mặc định 70%) và khóa tạm `isPassed = false` nếu bài thi bị Proctoring gắn cờ
   // If proctoring flagged the exam (`FLAGGED` or `CONFIRMED_CHEAT`), hold `isPassed = false` pending instructor review!
+  const effectivePassScorePct =
+    assessment.passScorePct ??
+    (isFinalExam ? policy.finalExamPassPct : policy.sessionQuizPassPct);
   const isIntegrityBlocked =
     isFinalExam &&
     (effectiveIntegrityStatus === 'FLAGGED' || effectiveIntegrityStatus === 'CONFIRMED_CHEAT');
-  const isPassed = !isIntegrityBlocked && scorePercent >= assessment.passScorePct;
+  const isPassed = !isIntegrityBlocked && scorePercent >= effectivePassScorePct;
 
   let issuedCertificateCode: string | undefined;
   const bonusInterviewCreditsAdded = 0;
@@ -764,7 +853,7 @@ export async function gradeAndRecordAssessmentSubmission(params: {
 
       if (existingCert && !existingCert.revokedAt) {
         issuedCertificateCode = existingCert.certificateCode;
-      } else {
+      } else if (policy.autoIssueCertificate) {
         const certCode =
           existingCert?.certificateCode ||
           `3T-CERT-${now.getFullYear()}-${enrollment.id}-${accountId}`;
@@ -813,6 +902,35 @@ export async function gradeAndRecordAssessmentSubmission(params: {
 
     return savedAttempt;
   });
+
+  if (userRole === 'STUDENT') {
+    void recordLearnerInteraction({
+      accountId,
+      interactionType: 'QUIZ_ATTEMPT_SUBMIT',
+      cohortId: assessment.cohortId,
+      sessionId: assessment.sessionId ?? null,
+      weight: isPassed ? 2.0 : 1.5,
+      metadata: {
+        assessmentId: assessment.id,
+        attemptId: attempt.id,
+        scorePercent,
+        isPassed,
+        isFinalExam,
+      },
+    }).catch(() => undefined);
+
+    void attributeReminderActedForStudent({
+      accountId,
+      cohortId: assessment.cohortId,
+      sessionId: assessment.sessionId ?? undefined,
+      triggerSource: 'QUIZ_SUBMIT_48H',
+    }).catch(() => undefined);
+
+    void recomputeAndPersistCohortEnrollmentRisk({
+      accountId,
+      cohortId: assessment.cohortId,
+    }).catch(() => undefined);
+  }
 
   const submission = {
     attemptId: String(attempt.id),
@@ -1055,7 +1173,13 @@ assessmentRouter.post('/assessments/:assessmentId/start', requireAuth, async (re
     }
 
     // Bước 1: Kiểm tra phân quyền, chặn nộp đề Nháp và xác minh điều kiện tiên quyết của Kỳ thi cuối khóa (6/6 buổi)
-  const { enrollment, allCohortSessionsCompleted } = await verifyAssessmentAccess({
+    const {
+      enrollment,
+      allCohortSessionsCompleted,
+      completedSessionsCount,
+      requiredSessionsCount,
+      totalCohortSessionsCount,
+    } = await verifyAssessmentAccess({
       assessment,
       userId: req.user!.id,
       userRole: req.user!.role,
@@ -1076,7 +1200,7 @@ assessmentRouter.post('/assessments/:assessmentId/start', requireAuth, async (re
           success: false,
           status: 403,
           code: 'FINAL_EXAM_PREREQUISITES_INCOMPLETE',
-          message: 'Bạn cần hoàn thành đầy đủ 6/6 buổi học trước khi bắt đầu kỳ thi cuối khóa.',
+          message: `Bạn cần hoàn thành tối thiểu ${requiredSessionsCount}/${totalCohortSessionsCount} buổi học (hiện đạt ${completedSessionsCount} buổi) trước khi bắt đầu kỳ thi cuối khóa.`,
         });
         return;
       }
@@ -1402,7 +1526,12 @@ assessmentRouter.post(
       const { tier, eventType, videoOffsetSec, confidence, snapshotR2Key, snapshotNote, details } =
         req.body;
 
-      const classified = classifyIncomingProctoringEvent(eventType, details);
+      const policy = await getAcademicCompletionPolicy();
+      const classified = classifyIncomingProctoringEvent(
+        eventType,
+        details,
+        policy.proctoringRiskWeights
+      );
       if (classified.benign) {
         res.status(200).json({
           assessmentId: String(assessment.id),
@@ -1416,14 +1545,14 @@ assessmentRouter.post(
       }
 
       // Auto-resolve or create open attempt so live proctoring events are NEVER dropped!
-      // Bước 3: Nếu CV/VLM phát hiện vi phạm có `riskDelta > 0`, ghi biên bản vào `proctoring_events` & cộng dồn điểm rủi ro (`>= 60 -> FLAGGED`)
+      // Bước 3: Nếu CV/VLM phát hiện vi phạm có `riskDelta > 0`, ghi biên bản vào `proctoring_events` & cộng dồn điểm rủi ro (`>= ngưỡng -> FLAGGED`)
       const attempt = await getOrCreateOpenAttempt({ assessment, accountId });
 
       const newTotalRisk = Number(attempt.totalRiskScore) + classified.riskDelta;
       const newIntegrityStatus =
         attempt.integrityStatus === 'CONFIRMED_CHEAT'
           ? 'CONFIRMED_CHEAT'
-          : newTotalRisk >= 60
+          : newTotalRisk >= policy.proctoringFlagRiskThreshold
             ? 'FLAGGED'
             : attempt.integrityStatus;
 
@@ -1500,7 +1629,12 @@ assessmentRouter.post(
         return;
       }
 
-      const classified = classifyIncomingProctoringEvent(eventType, details);
+      const policy = await getAcademicCompletionPolicy();
+      const classified = classifyIncomingProctoringEvent(
+        eventType,
+        details,
+        policy.proctoringRiskWeights
+      );
       if (classified.benign) {
         res.status(200).json({
           recorded: false,
@@ -1516,7 +1650,7 @@ assessmentRouter.post(
       const newIntegrityStatus =
         attempt.integrityStatus === 'CONFIRMED_CHEAT'
           ? 'CONFIRMED_CHEAT'
-          : newTotalRisk >= 60
+          : newTotalRisk >= policy.proctoringFlagRiskThreshold
             ? 'FLAGGED'
             : attempt.integrityStatus;
 
@@ -1645,28 +1779,34 @@ assessmentRouter.post(
         // AI microservice offline in standalone dev: keep exam smooth without false strikes
       }
 
-      const classified = classifyIncomingProctoringEvent(cvResult.eventType, {
-        faceCount: cvResult.faceCount,
-      });
+      const policy = await getAcademicCompletionPolicy();
+      const classified = classifyIncomingProctoringEvent(
+        cvResult.eventType,
+        {
+          faceCount: cvResult.faceCount,
+        },
+        policy.proctoringRiskWeights
+      );
 
       if (classified.benign || cvResult.riskDelta <= 0) {
         res.status(200).json({
           assessmentId: String(assessment.id),
           recorded: false,
           ...cvResult,
+          riskDelta: 0,
           timestamp: new Date().toISOString(),
         });
         return;
       }
 
-      // Bước 3: Nếu CV/VLM phát hiện vi phạm có `riskDelta > 0`, ghi biên bản vào `proctoring_events` & cộng dồn điểm rủi ro (`>= 60 -> FLAGGED`)
+      // Bước 3: Nếu CV/VLM phát hiện vi phạm có trọng số cấu hình `> 0`, ghi biên bản vào `proctoring_events` & cộng dồn điểm rủi ro
       const attempt = await getOrCreateOpenAttempt({ assessment, accountId });
-      const appliedRisk = cvResult.riskDelta > 0 ? cvResult.riskDelta : classified.riskDelta;
+      const appliedRisk = classified.riskDelta;
       const newTotalRisk = Number(attempt.totalRiskScore) + appliedRisk;
       const newIntegrityStatus =
         attempt.integrityStatus === 'CONFIRMED_CHEAT'
           ? 'CONFIRMED_CHEAT'
-          : newTotalRisk >= 60
+          : newTotalRisk >= policy.proctoringFlagRiskThreshold
             ? 'FLAGGED'
             : attempt.integrityStatus;
 

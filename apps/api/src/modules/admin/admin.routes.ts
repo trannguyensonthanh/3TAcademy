@@ -66,6 +66,9 @@ import {
   notifications,
   assessments,
   assessmentAttempts,
+  studentSkillStates,
+  discussionThreads,
+  learnerInteractions,
 } from '../../db/schema/index.js';
 import { requireAuth, requireRole } from '../../middlewares/auth.js';
 import { validate } from '../../middlewares/validate.js';
@@ -80,6 +83,13 @@ import {
 import { buildCertificateRecords } from '../catalog/catalog.routes.js';
 import { broadcastLiveRoomEvent } from '../learning/liveRoom.helpers.js';
 import { computeWeightedCohortScorePct } from '../assessment/skillMasteryModel.js';
+import {
+  computeRequiredSessionsCount,
+  getAcademicCompletionPolicy,
+  updateAcademicCompletionPolicy,
+} from '../../config/academicPolicy.js';
+import { computeBatchEnrollmentRiskSnapshots } from '../../integrations/learningAnalytics.service.js';
+import { buildAcademyAnalyticsReport } from '../../integrations/academyAnalytics.service.js';
 
 export const adminRouter = Router();
 
@@ -128,13 +138,6 @@ adminRouter.get('/admin/overview', async (_req, res, next) => {
       allSessions,
       allProgress,
       allAssessments,
-      allAttempts,
-      allReviews,
-      allChatSessions,
-      allChatMsgs,
-      allNotifs,
-      getStaffForInstructor,
-      certRecordsList,
     ] = await Promise.all([
       db.select().from(orders).where(eq(orders.status, 'PAID')),
       db.select().from(cohorts).orderBy(desc(cohorts.startDate)),
@@ -147,11 +150,32 @@ adminRouter.get('/admin/overview', async (_req, res, next) => {
       db.select().from(classSessions),
       db.select().from(sessionProgress),
       db.select().from(assessments),
+    ]);
+
+    const [
+      allAttempts,
+      allReviews,
+      allChatSessions,
+      allChatMsgs,
+      allNotifs,
+      allCategories,
+      allCourseSkills,
+      allSkillStates,
+      allDiscussions,
+      allInteractions,
+      getStaffForInstructor,
+      certRecordsList,
+    ] = await Promise.all([
       db.select().from(assessmentAttempts),
       db.select().from(courseReviews).orderBy(desc(courseReviews.createdAt)),
       db.select().from(chatSessions),
       db.select().from(chatMessages).orderBy(desc(chatMessages.createdAt)),
       db.select().from(notifications).orderBy(desc(notifications.createdAt)),
+      db.select().from(categories),
+      db.select().from(courseSkills),
+      db.select().from(studentSkillStates),
+      db.select().from(discussionThreads),
+      db.select().from(learnerInteractions),
       buildInstructorStaffMap(),
       buildCertificateRecords(),
     ]);
@@ -200,7 +224,22 @@ adminRouter.get('/admin/overview', async (_req, res, next) => {
       };
     });
 
+    const academicPolicy = await getAcademicCompletionPolicy();
+    const adminRiskSnapshotMap = computeBatchEnrollmentRiskSnapshots({
+      enrollmentsList: allEnrollments,
+      sessionsList: allSessions,
+      progressList: allProgress,
+      assessmentsList: allAssessments,
+      attemptsList: allAttempts,
+      accountsList: allAccounts,
+      chatSessionsList: allChatSessions,
+      chatMessagesList: allChatMsgs,
+      passScorePct: academicPolicy.sessionQuizPassPct,
+      persistDiffs: true,
+    });
+
     const formattedEnrollments = allEnrollments.map((enr) => {
+      const riskSnap = adminRiskSnapshotMap.get(enr.id);
       const prof = profileMap.get(enr.accountId);
       const acc = accountMap.get(enr.accountId);
       const cohort = cohortMap.get(enr.cohortId);
@@ -258,9 +297,10 @@ adminRouter.get('/admin/overview', async (_req, res, next) => {
         finalExamScorePct: finalExamAttempt ? Math.round(Number(finalExamAttempt.scorePct)) : avgScorePct,
         finalExamIntegrity: finalExamAttempt?.integrityStatus || 'CLEAN',
         finalExamPassed: enr.finalExamPassed,
-        dropoutRiskScore: enr.dropoutRiskScore,
-        riskLevel: enr.riskLevel as 'LOW' | 'MEDIUM' | 'HIGH',
-        lastActivityAt: enr.enrolledAt.toLocaleDateString('vi-VN'),
+        dropoutRiskScore: riskSnap?.dropoutRiskScore ?? enr.dropoutRiskScore,
+        riskLevel: (riskSnap?.riskLevel ?? enr.riskLevel) as 'LOW' | 'MEDIUM' | 'HIGH',
+        riskReasons: riskSnap?.riskReasonsVi ?? [],
+        lastActivityAt: (riskSnap?.lastActivityAt ?? enr.enrolledAt).toLocaleDateString('vi-VN'),
         lastRemindedAt: enr.lastRemindedAt ? enr.lastRemindedAt.toLocaleString('vi-VN') : undefined,
         enrolledAt: enr.enrolledAt.toISOString(),
       };
@@ -331,13 +371,17 @@ adminRouter.get('/admin/overview', async (_req, res, next) => {
         (enr) =>
           enr.status !== 'REVOKED' &&
           enr.finalExamPassed &&
-          enr.completedSessionsCount >= enr.totalSessionsCount
+          enr.completedSessionsCount >=
+            computeRequiredSessionsCount(
+              enr.totalSessionsCount,
+              academicPolicy.requiredSessionCompletionPct
+            )
       )
       .map((enr) => {
         const existingCert = certByEnrollmentId.get(Number(enr.id));
         const cohort = cohortMap.get(Number(enr.cohortId));
         const course = cohort ? courseMap.get(cohort.courseId) : undefined;
-        const scoreOutOf10 = Number((enr.finalExamScorePct / 10).toFixed(1));
+        const scoreOutOf10 = Math.round(Number(enr.finalExamScorePct || 0));
         const proctoringStatus =
           enr.finalExamIntegrity === 'FLAGGED' || enr.finalExamIntegrity === 'CONFIRMED_CHEAT'
             ? ('FLAGGED' as const)
@@ -511,9 +555,30 @@ adminRouter.get('/admin/overview', async (_req, res, next) => {
           createdAt: n.createdAt.toISOString(),
         };
       }),
+      analyticsReport: buildAcademyAnalyticsReport({
+        coursesList: allCourses,
+        categoriesList: allCategories,
+        cohortsList: allCohorts,
+        enrollmentsList: allEnrollments,
+        riskSnapshotMap: adminRiskSnapshotMap,
+        sessionsList: allSessions,
+        progressList: allProgress,
+        assessmentsList: allAssessments,
+        attemptsList: allAttempts,
+        courseSkillsList: allCourseSkills,
+        skillStatesList: allSkillStates,
+        reviewsList: allReviews,
+        chatSessionsList: allChatSessions,
+        chatMessagesList: allChatMsgs,
+        discussionThreadsList: allDiscussions,
+        notificationsList: allNotifs,
+        interactionsList: allInteractions,
+        passScorePct: academicPolicy.sessionQuizPassPct,
+      }),
       certificates: certificatesRecord,
       accounts: formattedAccounts,
       eligibleGraduates,
+      academicPolicy,
     });
   } catch (err) {
     next(err);
@@ -527,12 +592,13 @@ adminRouter.get('/admin/overview', async (_req, res, next) => {
 // 8.1B GET /admin/sepay-transactions
 adminRouter.get('/admin/sepay-transactions', async (_req, res, next) => {
   try {
-    const [txs, allOrders, allCohorts, allCourses, allProfiles] = await Promise.all([
+    const [txs, allOrders, allCohorts, allCourses, allProfiles, policy] = await Promise.all([
       db.select().from(paymentTransactions).orderBy(desc(paymentTransactions.createdAt)),
       db.select().from(orders),
       db.select().from(cohorts),
       db.select().from(courses),
       db.select().from(userProfiles),
+      getAcademicCompletionPolicy(),
     ]);
 
     const orderMap = new Map(allOrders.map((o) => [o.id, o]));
@@ -550,7 +616,7 @@ adminRouter.get('/admin/sepay-transactions', async (_req, res, next) => {
         const bankName =
           typeof payload.gateway === 'string' && payload.gateway.trim()
             ? payload.gateway.trim()
-            : env.SEPAY_BANK_NAME;
+            : policy.sepayBankName || env.SEPAY_BANK_NAME;
         return {
           id: String(tx.id),
           orderId: tx.orderId ? String(tx.orderId) : null,
@@ -789,7 +855,7 @@ const createCohortSchema = z.object({
   curriculumVersion: z.string().default('v1.0'),
   techStackNotes: z.string().optional(),
   tuitionVnd: z.number().int().min(0),
-  maxSeats: z.number().int().min(1).default(35),
+  maxSeats: z.number().int().min(1).optional(),
   enrollmentOpenAt: z.string().optional(),
   startDate: z.string(),
   endDate: z.string().optional(),
@@ -972,6 +1038,7 @@ adminRouter.post('/admin/cohorts', validate(createCohortSchema), async (req, res
       return;
     }
 
+    const policy = await getAcademicCompletionPolicy();
     const [created] = await db
       .insert(cohorts)
       .values({
@@ -982,7 +1049,7 @@ adminRouter.post('/admin/cohorts', validate(createCohortSchema), async (req, res
         curriculumVersion: body.curriculumVersion,
         techStackNotes: body.techStackNotes,
         tuitionVnd: body.tuitionVnd,
-        maxSeats: body.maxSeats ?? 35,
+        maxSeats: body.maxSeats ?? policy.defaultCohortMaxSeats,
         enrollmentOpenAt: body.enrollmentOpenAt ? new Date(body.enrollmentOpenAt) : new Date(),
         startDate: normalizedStartDate,
         endDate: normalizedEndDate,
@@ -1059,9 +1126,9 @@ adminRouter.post('/admin/cohorts', validate(createCohortSchema), async (req, res
           purpose: 'SESSION_ASSIGNMENT' as const,
           gradingMode: 'AUTO' as const,
           title: `Bài kiểm tra Buổi ${sess.sessionOrder}: ${sess.title}`,
-          durationMinutes: 15,
-          passScorePct: 70,
-          maxAttempts: 5,
+          durationMinutes: policy.defaultSessionQuizDurationMinutes,
+          passScorePct: policy.sessionQuizPassPct,
+          maxAttempts: policy.defaultSessionQuizMaxAttempts,
           status: 'DRAFT' as const,
         })),
         {
@@ -1070,9 +1137,9 @@ adminRouter.post('/admin/cohorts', validate(createCohortSchema), async (req, res
           purpose: 'FINAL_EXAM' as const,
           gradingMode: 'AUTO' as const,
           title: `Kỳ thi Sát hạch Tốt nghiệp: ${course.title} (${created!.code})`,
-          durationMinutes: 45,
-          passScorePct: 70,
-          maxAttempts: 3,
+          durationMinutes: policy.defaultFinalExamDurationMinutes,
+          passScorePct: policy.finalExamPassPct,
+          maxAttempts: policy.finalExamMaxAttempts,
           status: 'DRAFT' as const,
         },
       ]);
@@ -1281,7 +1348,9 @@ adminRouter.post('/admin/accounts', validate(createAccountSchema), async (req, r
     }
 
     const passwordHash = await argon2.hash(password);
-    const defaultCredits = interviewCredits ?? 0;
+    const policy = await getAcademicCompletionPolicy();
+    const defaultCredits =
+      interviewCredits ?? (role === 'STUDENT' ? policy.signupFreeInterviewCredits : 99);
     const expYears = instructorYearsOfExperience ?? yearsOfExperience ?? 5;
     const expSummary = instructorExpertiseSummaryMd || expertiseSummaryMd || '';
 
@@ -1424,6 +1493,7 @@ adminRouter.post(
         return;
       }
 
+      const policy = await getAcademicCompletionPolicy();
       let [account] = await db
         .select()
         .from(accounts)
@@ -1456,7 +1526,7 @@ adminRouter.post(
             accountId: createdAcc!.id,
             fullName: studentName,
             bio: 'Học viên tại 3T AI Academy',
-            interviewCredits: 0,
+            interviewCredits: policy.signupFreeInterviewCredits,
             cvParsedData: {
               fullName: studentName,
               email: normalizedEmail,
@@ -1512,11 +1582,11 @@ adminRouter.post(
           })
           .where(eq(cohorts.id, cohort.id));
 
-        if (isNewlyEnrolled) {
+        if (isNewlyEnrolled && policy.enrollmentBonusInterviewCredits > 0) {
           await tx
             .update(userProfiles)
             .set({
-              interviewCredits: sql`${userProfiles.interviewCredits} + 4`,
+              interviewCredits: sql`${userProfiles.interviewCredits} + ${policy.enrollmentBonusInterviewCredits}`,
               updatedAt: new Date(),
             })
             .where(eq(userProfiles.accountId, account!.id));
@@ -1885,3 +1955,92 @@ adminRouter.post('/admin/sessions/:sessionId/reset-recording', async (req, res, 
     next(err);
   }
 });
+
+// 8.10 GET & PUT /admin/academic-policy — Quản trị Quy chế Hoàn thành Buổi học, Mở khóa Thi & Cấp Chứng chỉ
+const updateAcademicPolicySchema = z.object({
+  sessionQuizPassPct: z.number().min(40).max(100).optional(),
+  minVideoWatchPct: z.number().min(0).max(100).optional(),
+  requiredSessionCompletionPct: z.number().min(50).max(100).optional(),
+  finalExamPassPct: z.number().min(40).max(100).optional(),
+  finalExamMaxAttempts: z.number().int().min(1).max(10).optional(),
+  autoIssueCertificate: z.boolean().optional(),
+  defaultSessionQuizDurationMinutes: z.number().int().min(5).max(120).optional(),
+  defaultSessionQuizMaxAttempts: z.number().int().min(1).max(20).optional(),
+  defaultFinalExamDurationMinutes: z.number().int().min(15).max(180).optional(),
+  defaultCohortMaxSeats: z.number().int().min(5).max(500).optional(),
+  proctoringFlagRiskThreshold: z.number().min(20).max(200).optional(),
+  proctoringRiskWeights: z
+    .object({
+      FACE_MISMATCH: z.number().int().min(0).max(100).optional(),
+      PHONE_DETECTED: z.number().int().min(0).max(100).optional(),
+      MULTI_FACE: z.number().int().min(0).max(100).optional(),
+      EARPHONE_DETECTED: z.number().int().min(0).max(100).optional(),
+      BOOK_DETECTED: z.number().int().min(0).max(100).optional(),
+      AUDIO_SPEECH_DETECTED: z.number().int().min(0).max(100).optional(),
+      TAB_HIDDEN: z.number().int().min(0).max(100).optional(),
+      FULLSCREEN_EXIT: z.number().int().min(0).max(100).optional(),
+      NO_FACE: z.number().int().min(0).max(100).optional(),
+      WINDOW_FOCUS_LOST: z.number().int().min(0).max(100).optional(),
+    })
+    .optional(),
+  sepayBankName: z.string().min(1).max(60).optional(),
+  sepayAccountNumber: z.string().min(4).max(40).optional(),
+  sepayAccountHolder: z.string().min(2).max(120).optional(),
+  orderExpirationMinutes: z.number().int().min(5).max(1440).optional(),
+  signupFreeInterviewCredits: z.number().int().min(0).max(50).optional(),
+  enrollmentBonusInterviewCredits: z.number().int().min(0).max(50).optional(),
+  interviewSessionCreditCost: z.number().int().min(0).max(10).optional(),
+  reminderEnabled: z.boolean().optional(),
+  reminderCooldownHours: z.number().int().min(1).max(336).optional(),
+  quietHoursStart: z.string().regex(/^([01]?\d|2[0-3]):([0-5]\d)$/).optional(),
+  quietHoursEnd: z.string().regex(/^([01]?\d|2[0-3]):([0-5]\d)$/).optional(),
+  branding: z
+    .object({
+      academyName: z.string().min(2).max(120).optional(),
+      tagline: z.string().min(2).max(200).optional(),
+      hotline: z.string().min(4).max(50).optional(),
+      supportEmail: z.string().min(4).max(120).optional(),
+    })
+    .optional(),
+  faqs: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(64).optional(),
+        question: z.string().min(3).max(400),
+        answer: z.string().min(3).max(2000),
+      })
+    )
+    .max(30)
+    .optional(),
+  syncExistingAssessments: z.boolean().default(true),
+});
+
+adminRouter.get('/admin/academic-policy', async (_req, res, next) => {
+  try {
+    const policy = await getAcademicCompletionPolicy();
+    res.json({ policy });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRouter.put(
+  '/admin/academic-policy',
+  validate(updateAcademicPolicySchema),
+  async (req, res, next) => {
+    try {
+      const { syncExistingAssessments, ...patch } = req.body;
+      const result = await updateAcademicCompletionPolicy(patch, {
+        syncExistingAssessments,
+      });
+      res.json({
+        updated: true,
+        policy: result.policy,
+        syncedAssessments: result.syncedAssessments,
+        message: 'Đã lưu Quy chế Đào tạo & Ngưỡng hoàn thành khóa học thành công.',
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);

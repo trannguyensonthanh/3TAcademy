@@ -58,6 +58,11 @@ import {
 } from '../../db/schema/index.js';
 import { requireAuth } from '../../middlewares/auth.js';
 import { validate } from '../../middlewares/validate.js';
+import { getAcademicCompletionPolicy } from '../../config/academicPolicy.js';
+import {
+  recordLearnerInteraction,
+  syncUserProfileGoalEmbedding,
+} from '../../integrations/courseRecommendation.service.js';
 import { aiServiceClient } from '../../integrations/aiService.client.js';
 import { generateGeminiText } from '../../integrations/ragAi.service.js';
 import {
@@ -759,6 +764,15 @@ profileRouter.put(
         cvParsedData: updatedCv,
       };
 
+      await syncUserProfileGoalEmbedding(accountId);
+      if (userProfileDto.careerGoal && userProfileDto.careerGoal.trim().length > 0) {
+        void recordLearnerInteraction({
+          accountId,
+          interactionType: 'CAREER_GOAL_UPDATE',
+          queryText: userProfileDto.careerGoal,
+        });
+      }
+
       res.json({
         success: true,
         profile: updated,
@@ -967,6 +981,7 @@ async function handleUploadCv(req: Request, res: any, next: any) {
             updatedAt: new Date(),
           })
           .where(eq(userProfiles.accountId, accountId));
+        await syncUserProfileGoalEmbedding(accountId);
       }
 
       res.json({
@@ -1018,6 +1033,7 @@ async function handleUploadCv(req: Request, res: any, next: any) {
         updatedAt: new Date(),
       })
       .where(eq(userProfiles.accountId, accountId));
+    await syncUserProfileGoalEmbedding(accountId);
 
     res.json({
       fileName: mergedCv.fileName,
@@ -1776,9 +1792,17 @@ profileRouter.post('/interviews/:interviewId/start', requireAuth, async (req, re
       return;
     }
 
-    if (!profile || profile.interviewCredits <= 0) {
-      const message =
-        'Bạn hiện có 0 lượt phỏng vấn AI. Hãy đăng ký một đợt học chính thức tại 3T Academy để nhận ngay +4 lượt Luyện phỏng vấn 1-1!';
+    const policy = await getAcademicCompletionPolicy();
+    const requiredCreditCost = policy.interviewSessionCreditCost;
+    if (
+      !profile ||
+      (requiredCreditCost > 0 && profile.interviewCredits < requiredCreditCost)
+    ) {
+      const bonusHint =
+        policy.enrollmentBonusInterviewCredits > 0
+          ? ` Hãy đăng ký một đợt học chính thức tại ${policy.branding.academyName} để nhận ngay +${policy.enrollmentBonusInterviewCredits} lượt Luyện phỏng vấn 1-1!`
+          : '';
+      const message = `Bạn hiện có ${profile?.interviewCredits ?? 0} lượt phỏng vấn AI (cần tối thiểu ${requiredCreditCost} lượt).${bonusHint}`;
       res.status(402).json({
         success: false,
         status: 402,
@@ -2489,12 +2513,17 @@ profileRouter.post('/interviews/:interviewId/complete', requireAuth, async (req,
       improvements,
     };
 
+    const policy = await getAcademicCompletionPolicy();
+    const creditCost = policy.interviewSessionCreditCost;
     const now = new Date();
     const result = await db.transaction(async (tx) => {
       const [updatedProfile] = await tx
         .update(userProfiles)
         .set({
-          interviewCredits: sql`GREATEST(0, ${userProfiles.interviewCredits} - 1)`,
+          interviewCredits:
+            creditCost > 0
+              ? sql`GREATEST(0, ${userProfiles.interviewCredits} - ${creditCost})`
+              : userProfiles.interviewCredits,
           updatedAt: now,
         })
         .where(eq(userProfiles.accountId, accountId))
@@ -2519,7 +2548,7 @@ profileRouter.post('/interviews/:interviewId/complete', requireAuth, async (req,
     res.json({
       interviewId: String(interviewId),
       status: 'COMPLETED',
-      creditDeducted: 1,
+      creditDeducted: creditCost,
       remainingCredits: result.remainingCredits,
       completedAt: now.toISOString(),
       evaluationReport,

@@ -32,6 +32,7 @@ import { accounts, userProfiles, accountIdentities } from '../../db/schema/index
 import { requireAuth } from '../../middlewares/auth.js';
 import { validate } from '../../middlewares/validate.js';
 import { env } from '../../config/env.js';
+import { getAcademicCompletionPolicy } from '../../config/academicPolicy.js';
 
 export const authRouter = Router();
 
@@ -326,6 +327,7 @@ authRouter.post('/register', validate(registerSchema), async (req, res, next) =>
 
     // Bước 3: Mở Transaction ACID tạo 3 bảng liên kết (`accounts` -> `account_identities` -> `user_profiles`)
     // Ghi chú nghiệp vụ: Tài khoản mới có 0 lượt phỏng vấn AI; chỉ được cộng +4 lượt khi thanh toán mua khóa học
+    const policy = await getAcademicCompletionPolicy();
     const result = await db.transaction(async (tx) => {
       const [newAccount] = await tx
         .insert(accounts)
@@ -371,7 +373,7 @@ authRouter.post('/register', validate(registerSchema), async (req, res, next) =>
           avatarUrl: defaultAvatar,
           bio: resolvedBio || null,
           careerGoal: resolvedGoal || null,
-          interviewCredits: 0,
+          interviewCredits: policy.signupFreeInterviewCredits,
           cvParsedData: initialCvData,
         })
         .returning();
@@ -514,6 +516,7 @@ authRouter.post('/google', validate(googleLoginSchema), async (req, res, next) =
 
     if (!account) {
       isNewUser = true;
+      const policy = await getAcademicCompletionPolicy();
       account = await db.transaction(async (tx) => {
         const [createdAcc] = await tx
           .insert(accounts)
@@ -542,7 +545,7 @@ authRouter.post('/google', validate(googleLoginSchema), async (req, res, next) =
           avatarUrl,
           bio: null,
           careerGoal: null,
-          interviewCredits: 0,
+          interviewCredits: policy.signupFreeInterviewCredits,
           cvParsedData: {
             fullName: targetName,
             email: targetEmail,

@@ -39,6 +39,10 @@ import { z } from 'zod';
 import jwt from 'jsonwebtoken';
 import { db } from '../../db/index.js';
 import {
+  computeRequiredSessionsCount,
+  getAcademicCompletionPolicy,
+} from '../../config/academicPolicy.js';
+import {
   enrollments,
   cohorts,
   courses,
@@ -103,8 +107,20 @@ import {
 } from '../../integrations/r2.service.js';
 import { reconcileUnmatchedSepayTransactions } from '../order/order.routes.js';
 import { gradeAndRecordAssessmentSubmission } from '../assessment/assessment.routes.js';
+import {
+  getPersonalizedCourseRecommendations,
+  recordLearnerInteraction,
+} from '../../integrations/courseRecommendation.service.js';
+import {
+  attributeReminderActedForStudent,
+  getPersonalizedStudyPlan,
+  recomputeAndPersistCohortEnrollmentRisk,
+} from '../../integrations/learningAnalytics.service.js';
+import { inferTechnicalTopicVi } from '../../integrations/academyAnalytics.service.js';
 
 export const learningRouter = Router();
+
+const lastVideoProgressTrackMap = new Map<string, number>();
 
 function formatSecondsToMmSs(sec: number | null | undefined): string {
   const s = Math.max(0, Math.floor(sec || 0));
@@ -719,6 +735,7 @@ learningRouter.get('/me/dashboard', requireAuth, async (req, res, next) => {
       replayReadySessions[0] ||
       null;
 
+    const policy = await getAcademicCompletionPolicy();
     const sessionStatusById = new Map(
       mappedSessions.map((s) => [String(s.id), s.status])
     );
@@ -729,7 +746,12 @@ learningRouter.get('/me/dashboard', requireAuth, async (req, res, next) => {
       const cohortSess = mappedSessions.filter(
         (s) => String(s.cohortId) === String(a.cohortId)
       );
-      return cohortSess.length > 0 && cohortSess.every((s) => s.isCompleted);
+      const reqCount = computeRequiredSessionsCount(
+        cohortSess.length,
+        policy.requiredSessionCompletionPct
+      );
+      const doneCount = cohortSess.filter((s) => s.isCompleted).length;
+      return cohortSess.length > 0 && doneCount >= reqCount;
     });
 
     const upcomingTasks = activeAssessments.map((a) => {
@@ -1258,8 +1280,14 @@ learningRouter.get('/cohorts/:cohortId/workspace', requireAuth, async (req, res,
     const catMap = new Map(allCats.map((c) => [c.id, c]));
     const skillMap = new Map(allSkills.map((s) => [s.id, s]));
     const syllabus = Array.isArray(course?.syllabusTemplate) ? course.syllabusTemplate : [];
+    const policy = await getAcademicCompletionPolicy();
+    const requiredSessionsCount = computeRequiredSessionsCount(
+      mappedSessions.length,
+      policy.requiredSessionCompletionPct
+    );
+    const completedSessionsCount = mappedSessions.filter((s) => s.isCompleted).length;
     const eligibleForFinalExam =
-      mappedSessions.length > 0 && mappedSessions.every((s) => s.isCompleted);
+      mappedSessions.length > 0 && completedSessionsCount >= requiredSessionsCount;
 
     res.json({
       cohort: {
@@ -1330,6 +1358,8 @@ learningRouter.get('/cohorts/:cohortId/workspace', requireAuth, async (req, res,
       finalExamId: finalExam ? String(finalExam.id) : undefined,
       finalExamPassed: Boolean(studentEnrollment?.finalExamPassed || finalExamAttempt),
       eligibleForFinalExam,
+      requiredSessionsCount,
+      academicPolicy: policy,
     });
   } catch (err) {
     next(err);
@@ -1768,6 +1798,41 @@ learningRouter.put(
           },
         });
 
+      // Ghi nhận hành vi xem video (điều tiết 60s/lần/buổi), tự động quy đổi hiệu quả nhắc học 48h & cập nhật rủi ro bỏ học
+      const trackKey = `${accountId}:${sessionId}`;
+      const prevLoggedAt = lastVideoProgressTrackMap.get(trackKey) ?? 0;
+      if (now.getTime() - prevLoggedAt >= 60_000 || Boolean(completed)) {
+        lastVideoProgressTrackMap.set(trackKey, now.getTime());
+        void recordLearnerInteraction({
+          accountId,
+          interactionType: 'VIDEO_WATCH_PROGRESS',
+          cohortId: session.cohortId,
+          sessionId,
+          weight: isCompleted ? 1.8 : 1.0,
+          metadata: {
+            lastPositionSec,
+            maxWatchedSec,
+            durationSeconds: session.durationSeconds,
+            isCompleted,
+          },
+        }).catch(() => undefined);
+
+        if (lastPositionSec >= 15 || isCompleted) {
+          void attributeReminderActedForStudent({
+            accountId,
+            cohortId: session.cohortId,
+            sessionId,
+            triggerSource: 'VIDEO_RESUME_48H',
+          }).catch(() => undefined);
+        }
+
+        void recomputeAndPersistCohortEnrollmentRisk({
+          accountId,
+          cohortId: session.cohortId,
+          correlationId: req.correlationId,
+        }).catch(() => undefined);
+      }
+
       res.json({
         sessionId: String(sessionId),
         lastPositionSec,
@@ -1845,7 +1910,8 @@ learningRouter.post(
         rawAnswers: req.body.answers,
       });
 
-      const passThreshold = quiz.passScorePct ?? 70;
+      const policy = await getAcademicCompletionPolicy();
+      const passThreshold = quiz.passScorePct ?? policy.sessionQuizPassPct;
       const passed = graded.isPassed;
       const scorePercent = graded.scorePercent;
       const correctCount = graded.correctCount;
@@ -2068,18 +2134,26 @@ learningRouter.post(
           const isExpansionOrBlocked =
             aiTutor.epistemicMode === 'RELATED_TECH_EXPANSION' ||
             aiTutor.epistemicMode === 'GUARDRAIL_BLOCKED';
+          const seenCitKeys = new Set<string>();
           const normalizedCitations = isExpansionOrBlocked
             ? []
-            : (aiTutor.citations ?? []).map(c => {
-                const sec = c.jumpSec ?? c.startSec;
-                if (typeof sec === 'number' && Number.isFinite(sec) && sec >= 0 && c.sourceType === 'VIDEO_TRANSCRIPT') {
-                  const jumpSec = Math.floor(sec);
-                  const stamp = [Math.floor(jumpSec / 60), jumpSec % 60].map(n => String(n).padStart(2, '0')).join(':');
-                  return { jumpSec, label: '[' + stamp + ']', slideLabel: 'Đoạn giảng trên video' };
-                }
-                const label = c.pageNumber && c.pageNumber > 0 ? 'Tài liệu trang ' + c.pageNumber : 'Tài liệu buổi học';
-                return { label, slideLabel: label };
-              });
+            : (aiTutor.citations ?? [])
+                .map(c => {
+                  const sec = c.jumpSec ?? c.startSec;
+                  if (typeof sec === 'number' && Number.isFinite(sec) && sec >= 0 && c.sourceType === 'VIDEO_TRANSCRIPT') {
+                    const jumpSec = Math.floor(sec);
+                    const stamp = [Math.floor(jumpSec / 60), jumpSec % 60].map(n => String(n).padStart(2, '0')).join(':');
+                    return { jumpSec, label: '[' + stamp + ']', slideLabel: 'Đoạn giảng trên video' };
+                  }
+                  const label = c.pageNumber && c.pageNumber > 0 ? 'Tài liệu trang ' + c.pageNumber : 'Tài liệu buổi học';
+                  return { label, slideLabel: label };
+                })
+                .filter(item => {
+                  const key = item.jumpSec !== undefined ? `sec:${item.jumpSec}` : `lbl:${item.label}`;
+                  if (seenCitKeys.has(key)) return false;
+                  seenCitKeys.add(key);
+                  return true;
+                });
           tutorResult = {
             answerMd: aiTutor.answerMd,
             detectedTopic: aiTutor.detectedTopic || session.title,
@@ -2123,7 +2197,8 @@ learningRouter.post(
         }
       }
 
-      const { answerMd, detectedTopic, citations } = tutorResult;
+      const { answerMd, citations } = tutorResult;
+      const detectedTopic = inferTechnicalTopicVi(question, tutorResult.detectedTopic || session.title);
 
       if (!chatSess) {
         const [created] = await db
@@ -2164,6 +2239,20 @@ learningRouter.post(
           },
         ]);
       }
+
+      void recordLearnerInteraction({
+        accountId,
+        interactionType: 'TUTOR_QUESTION',
+        courseIdOrSlug: resolvedCourseId ?? undefined,
+        cohortId: resolvedCohortId,
+        sessionId: resolvedSessionId,
+        queryText: question.slice(0, 300),
+        weight: 1.6,
+        metadata: {
+          detectedTopic,
+          currentVideoSec: videoSec,
+        },
+      }).catch(() => undefined);
 
       res.json({
         answerMd,
@@ -3493,4 +3582,103 @@ learningRouter.post(
     }
   }
 );
+
+// 3.12 GET /me/recommendations/courses — Khuyến nghị khóa học cá nhân hóa đa tín hiệu (Hybrid V2)
+learningRouter.get('/me/recommendations/courses', requireAuth, async (req, res, next) => {
+  try {
+    const topK = Math.max(1, Math.min(8, Number(req.query.topK) || 4));
+    const includeEnrolled = String(req.query.includeEnrolled || '').toLowerCase() === 'true';
+    const result = await getPersonalizedCourseRecommendations({
+      accountId: req.user!.id,
+      topK,
+      excludeEnrolled: !includeEnrolled,
+      correlationId: req.correlationId,
+    });
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// 3.13 POST /interactions/track — Ghi nhận lịch sử tương tác khám phá & học tập của người học
+const trackInteractionSchema = z.object({
+  interactionType: z.enum([
+    'COURSE_VIEW',
+    'SEARCH_QUERY',
+    'CATEGORY_FILTER',
+    'SKILL_FILTER',
+    'ADVISOR_INQUIRY',
+    'RECOMMENDATION_CLICK',
+    'CAREER_GOAL_UPDATE',
+    'VIDEO_WATCH_PROGRESS',
+    'QUIZ_ATTEMPT_SUBMIT',
+    'TUTOR_QUESTION',
+    'REMINDER_ACTED',
+  ]),
+  courseIdOrSlug: z.union([z.string(), z.number()]).optional(),
+  cohortId: z.number().int().positive().optional(),
+  sessionId: z.number().int().positive().optional(),
+  queryText: z.string().max(300).optional(),
+  weight: z.number().min(0.1).max(5).optional(),
+  metadata: z.record(z.unknown()).optional(),
+});
+
+learningRouter.post(
+  '/interactions/track',
+  optionalAuth,
+  validate(trackInteractionSchema),
+  async (req, res, next) => {
+    try {
+      const out = await recordLearnerInteraction({
+        accountId: req.user?.id ?? null,
+        interactionType: req.body.interactionType,
+        courseIdOrSlug: req.body.courseIdOrSlug,
+        cohortId: req.body.cohortId,
+        sessionId: req.body.sessionId,
+        queryText: req.body.queryText,
+        weight: req.body.weight,
+        metadata: req.body.metadata,
+      });
+      res.json({ success: true, recorded: out.recorded });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// 3.14 POST /me/notifications/:notificationId/act — Ghi nhận học viên đã bấm vào thông báo nhắc học AI và quay lại học
+learningRouter.post('/me/notifications/:notificationId/act', requireAuth, async (req, res, next) => {
+  try {
+    const notifIdNum = Number(req.params.notificationId);
+    if (!Number.isFinite(notifIdNum) || notifIdNum <= 0) {
+      res.status(400).json({ code: 'INVALID_NOTIFICATION_ID', message: 'Mã thông báo không hợp lệ' });
+      return;
+    }
+    const result = await attributeReminderActedForStudent({
+      accountId: req.user!.id,
+      notificationId: notifIdNum,
+      triggerSource: 'NOTIFICATION_CLICK',
+    });
+    res.json({
+      id: String(notifIdNum),
+      isRead: true,
+      readAt: result.actedAtIso,
+      actedAt: result.actedAtIso,
+      attributedCount: result.attributedCount,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// 3.15 GET /me/study-recommendations — Lộ trình ôn tập lỗ hổng kiến thức & hoạt động học tập cá nhân hóa
+learningRouter.get('/me/study-recommendations', requireAuth, async (req, res, next) => {
+  try {
+    await ensureEnrollmentsForPaidOrders(req.user!.id);
+    const plan = await getPersonalizedStudyPlan(req.user!.id);
+    res.json(plan);
+  } catch (err) {
+    next(err);
+  }
+});
 

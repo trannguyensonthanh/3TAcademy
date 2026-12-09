@@ -15,6 +15,8 @@ import { formatVnd, formatScheduleSlots } from '../utils/academyLogic';
 import { EmptyStateBotanicalIllustration } from '../components/BotanicalStickers';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { catalogApi } from '../services/catalog.api';
+import { learningApi } from '../services/learning.api';
+import { PersonalizedCourseRecommendationsSection } from '../components/PersonalizedCourseRecommendationsSection';
 
 function getCategoryFallbackIcon(cat: CourseCategoryItem) {
   const key = (cat.iconName || cat.slug || cat.name || '').toLowerCase();
@@ -65,6 +67,7 @@ export const CoursesCatalogView: React.FC = () => {
     navigate,
     searchQueryGlobal,
     setSearchQueryGlobal,
+    role,
   } = useAcademy();
 
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
@@ -226,6 +229,32 @@ export const CoursesCatalogView: React.FC = () => {
     getCourseCohorts,
   ]);
 
+  // Ghi nhận tự động từ khóa tìm kiếm & lọc kỹ năng cho Hệ thống Khuyến nghị Cá nhân hóa
+  React.useEffect(() => {
+    if (role !== 'STUDENT') return;
+    const trimmed = searchQueryGlobal.trim();
+    if (trimmed.length < 2) return;
+    const timer = window.setTimeout(() => {
+      void learningApi
+        .trackLearnerInteraction({
+          interactionType: 'SEARCH_QUERY',
+          queryText: trimmed,
+        })
+        .catch(() => undefined);
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [searchQueryGlobal, role]);
+
+  React.useEffect(() => {
+    if (role !== 'STUDENT' || !selectedSkill) return;
+    void learningApi
+      .trackLearnerInteraction({
+        interactionType: 'SKILL_FILTER',
+        queryText: selectedSkill,
+      })
+      .catch(() => undefined);
+  }, [selectedSkill, role]);
+
   const handleResetFilters = () => {
     setSelectedCategory('ALL');
     setSelectedDifficulty(null);
@@ -244,6 +273,8 @@ export const CoursesCatalogView: React.FC = () => {
           Chọn lĩnh vực, trình độ và lịch học phù hợp với mục tiêu của bạn.
         </p>
       </div>
+
+      <PersonalizedCourseRecommendationsSection variant="CATALOG_HERO" maxItems={3} />
 
       <div className="flex flex-col lg:flex-row gap-6 items-start">
         {/* Left Sidebar Filter (280px on desktop) */}
