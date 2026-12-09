@@ -1,6 +1,6 @@
 # BÁO CÁO TỔNG HỢP ĐÁNH GIÁ THỰC NGHIỆM 4 TRỤ CỘT AI — 3T EDU-TECH PLATFORM
 
-- **Thời điểm tổng hợp (UTC):** `2026-11-30T03:11:30.898279+00:00`
+- **Thời điểm tổng hợp (UTC):** `2026-12-05T08:26:26.796030+00:00`
 - **Môi trường đo kiểm:** `Windows-11-10.0.26300-SP0` · Python `3.12.6`
 - **Thiết bị thực thi:** `AI_DEVICE=auto` (`active=cuda`) · ONNX `['CUDAExecutionProvider', 'CPUExecutionProvider']`
 - **Chịu lỗi Hạ tầng (`apps/api`):** Dual-Endpoint HTTP & WebSocket Failover (`AI_SERVICE_URL` GPU chính -> `AI_SERVICE_FALLBACK_URL` CPU dự phòng)
@@ -28,7 +28,7 @@
 | **Độ phủ bóc tách 6 khối PDF CV 2 cột** | `0.5714` | **`1.0`** |
 | **Tỷ lệ lọt kỹ năng AI tự bịa (`Hallucinated Leak` ↓)** | `1.0` | **`0.0`** |
 | **Tỷ lệ thắng cặp *(Ngập ngừng Đúng > Văn hoa Chém gió)*** | `0.6667` | **`1.0`** |
-| **Điểm TB nói dài lạc đề / sáo rỗng (`<= 25` cap)** | `64.67` | **`21.3`** |
+| **Điểm TB nói dài lạc đề / sáo rỗng (`<= 25` cap)** | `64.67` | **`22.5`** |
 | **Phân loại *Chưa biết trung thực* vs *Khai khống CV*** | `0.0` | **`1.0`** |
 | **Chuẩn hóa phát âm CNTT `edge-tts` (`0` LLM call)** | — | **`1.0`** |
 
@@ -64,7 +64,34 @@
 
 ---
 
-## 5. Chẩn Đoán Độ Phủ Dữ Liệu Thực Địa (`evals/datasets/local_v1`)
+## 5. Trụ cột 5: Khuyến Nghị Khóa Học Cá Nhân Hóa Lai 4 Thành Phần (`V0 -> V1 -> V2`)
+
+- **Bộ kiểm chuẩn:** `30` hồ sơ người học đa kịch bản (`recommendation_golden_vi.jsonl`) × `4` khóa học chuẩn.
+
+| Thước đo định lượng | `V0` (Lexical + Popularity) | `V1` (Pure Semantic Vector) | `V2` (Hybrid: Semantic + Skill-Gap + Prereq + Behavior) |
+| :--- | :---: | :---: | :---: |
+| **HitRate@1 (↑)** | `0.6667` | `0.6667` | **`1.0`** |
+| **Recall@2 / Precision@2 (↑)** | `0.9` / `0.5833` | `0.8833` / `0.6` | **`1.0` / `0.6667`** |
+| **MRR / NDCG@3 (↑)** | `0.8139` / `0.8525` | `0.8111` / `0.8374` | **`1.0` / `0.9955`** |
+| **Prerequisite Violation Rate (↓)** | `0.7` | `0.6` | **`0.0`** |
+
+---
+
+## 6. Trụ cột 6: Dự Báo Sớm Nguy Cơ Không Hoàn Thành Khóa Học Có Giải Thích (`V0 -> V1`)
+
+- **Bộ kiểm chuẩn:** `30` quỹ đạo học viên thực tế (`dropout_golden_vi.jsonl`, gồm Học viên kẹt học thuật đang đăng nhập, Học viên lớp mới mở chưa khai giảng & Học viên bỏ bẵng).
+
+| Thước đo định lượng | `V0` (Naive Inactivity Baseline) | `V1` (4-Feature Early-Warning + Explainable) |
+| :--- | :---: | :---: |
+| **Accuracy / F1-Score (↑)** | `0.5333` / `0.5333` | **`1.0` / `1.0`** |
+| **Precision / Recall (↑)** | `0.5333` / `0.5333` | **`1.0` / `1.0`** |
+| **ROC-AUC (↑)** | `0.6422` | **`1.0`** |
+| **High-Risk Recall (↑)** | `0.5556` | **`1.0`** |
+| **New Cohort False Alarm Rate (↓)** | `1.0` | **`0.0`** |
+
+---
+
+## 7. Chẩn Đoán Độ Phủ Dữ Liệu Thực Địa (`evals/datasets/local_v1`)
 
 - **Thống kê mẫu hiện có trên đĩa:** `{"totalFrames": 3, "violationFrames": 1, "prohibitedObjectBoxFrames": 1, "lookAwayOrNoFaceFrames": 0, "multiFaceFrames": 0, "totalSessions": 2, "honestSessions": 1, "cheatingSessions": 1, "asrClips": 2}`
 - **Đủ cỡ mẫu thống kê thực địa (`isStatisticallySufficient`):** `False`

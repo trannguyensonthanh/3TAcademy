@@ -1,15 +1,15 @@
-# 01. Kiến Trúc Tổng Thể & 14 Quyết Định Nghiệp Vụ Cốt Lõi (EduTech AI Platform — 3T Academy)
+# 01. Kiến trúc tổng thể & 14 quyết định nghiệp vụ cốt lõi (3T EduTech)
 
-Tài liệu này là nguồn sự thật duy nhất (Single Source of Truth) về mô hình kinh doanh, phân quyền, luồng nghiệp vụ và kiến trúc kỹ thuật của hệ thống sau khi đã tinh gọn và tối ưu hóa thực tế. Mọi kỹ sư và công cụ hỗ trợ lập trình khi triển khai Frontend, Backend hay AI Service đều bắt buộc phải tuân thủ nghiêm ngặt tài liệu này.
+Tài liệu này quy định mô hình vận hành học viện, phân quyền người dùng, luồng nghiệp vụ và kiến trúc kỹ thuật thống nhất của hệ thống **3T EduTech**.
 
 ---
 
-## 1. Mục Tiêu Dự Án & Kiến Trúc Hệ Thống
+## 1. Mục tiêu dự án & Kiến trúc hệ thống
 
-Dự án EduTech AI Platform (3T Academy) là nền tảng Học viện đào tạo trực tuyến kết hợp hệ sinh thái AI đa phương thức, được thiết kế tối ưu để vận hành mượt mà ngay cả trên môi trường phần cứng phổ thông (16GB RAM, GPU 4GB VRAM) lẫn môi trường Production thực tế.
+Hệ thống 3T EduTech là nền tảng đào tạo trực tuyến theo đợt học kết hợp trợ lý học tập thông minh, được thiết kế để vận hành ổn định từ môi trường máy chủ cấu hình vừa phải (16GB RAM, có hoặc không có GPU rời) đến môi trường triển khai thực tế.
 
 ### Nguyên tắc công nghệ cốt lõi:
-- Chuẩn hóa toàn bộ hệ thống bằng TypeScript (`strict`), Node.js 22 + Express 5, Drizzle ORM, PostgreSQL 16 + `pgvector` (32 bảng chuẩn hóa), Redis 7 + `ARQ` Worker, FastAPI Python 3.12 và React 18 + Vite.
+- Chuẩn hóa toàn bộ hệ thống bằng TypeScript (`strict`), Node.js 22 + Express 5, Drizzle ORM, PostgreSQL 16 + `pgvector` (33 bảng chuẩn hóa), Redis 7 + `ARQ` Worker, FastAPI Python 3.12 và React 18 + Vite.
 - Loại bỏ hoàn toàn các tính năng rườm rà, nặng nề nhưng ít giá trị thực tế (như giỏ hàng chợ khóa học, chấm bài tự luận thủ công kéo dài, biên dịch LaTeX nặng nề trên server, băm nhỏ HLS AES-128 phức tạp hay xếp lịch OR-Tools rườm rà) để tập trung 100% nguồn lực vào luồng học tập thực chất và các tính năng AI cốt lõi.
 
 ---

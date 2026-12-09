@@ -58,6 +58,11 @@ import {
 } from '../../db/schema/index.js';
 import { requireAuth } from '../../middlewares/auth.js';
 import { validate } from '../../middlewares/validate.js';
+import { getAcademicCompletionPolicy } from '../../config/academicPolicy.js';
+import {
+  recordLearnerInteraction,
+  syncUserProfileGoalEmbedding,
+} from '../../integrations/courseRecommendation.service.js';
 import { aiServiceClient } from '../../integrations/aiService.client.js';
 import { generateGeminiText } from '../../integrations/ragAi.service.js';
 import {
@@ -759,6 +764,15 @@ profileRouter.put(
         cvParsedData: updatedCv,
       };
 
+      await syncUserProfileGoalEmbedding(accountId);
+      if (userProfileDto.careerGoal && userProfileDto.careerGoal.trim().length > 0) {
+        void recordLearnerInteraction({
+          accountId,
+          interactionType: 'CAREER_GOAL_UPDATE',
+          queryText: userProfileDto.careerGoal,
+        });
+      }
+
       res.json({
         success: true,
         profile: updated,
@@ -967,6 +981,7 @@ async function handleUploadCv(req: Request, res: any, next: any) {
             updatedAt: new Date(),
           })
           .where(eq(userProfiles.accountId, accountId));
+        await syncUserProfileGoalEmbedding(accountId);
       }
 
       res.json({
@@ -1018,6 +1033,7 @@ async function handleUploadCv(req: Request, res: any, next: any) {
         updatedAt: new Date(),
       })
       .where(eq(userProfiles.accountId, accountId));
+    await syncUserProfileGoalEmbedding(accountId);
 
     res.json({
       fileName: mergedCv.fileName,
@@ -1776,9 +1792,11 @@ profileRouter.post('/interviews/:interviewId/start', requireAuth, async (req, re
       return;
     }
 
+    const policy = await getAcademicCompletionPolicy();
+    const requiredCreditCost = policy.interviewSessionCreditCost;
+
     if (!profile) {
-      const message =
-        'Bạn hiện có 0 lượt phỏng vấn AI. Hãy đăng ký một đợt học chính thức tại 3T Academy để nhận ngay +4 lượt Luyện phỏng vấn 1-1!';
+      const message = `Bạn hiện có 0 lượt phỏng vấn AI (cần tối thiểu ${requiredCreditCost} lượt). Hãy đăng ký một đợt học chính thức tại ${policy.branding.academyName} để nhận ngay +${policy.enrollmentBonusInterviewCredits} lượt Luyện phỏng vấn 1-1!`;
       res.status(402).json({
         success: false,
         status: 402,
@@ -1792,25 +1810,34 @@ profileRouter.post('/interviews/:interviewId/start', requireAuth, async (req, re
       return;
     }
 
-    // Chỉ trừ 1 lượt phỏng vấn khi đây là lần `/start` ĐẦU TIÊN của phiên này (status vẫn là
+    // Chỉ trừ lượt phỏng vấn khi đây là lần `/start` ĐẦU TIÊN của phiên này (status vẫn là
     // `CV_SCREENING`) — nếu học viên gọi lại `/start` để tiếp tục phiên đã `IN_PROGRESS`
     // (ví dụ reload trang) thì không trừ thêm lượt.
-    // Dùng 1 câu UPDATE nguyên tử `WHERE interview_credits > 0` để kiểm tra & trừ lượt cùng lúc,
-    // tránh Race Condition khi nhiều request `/start` chạy đồng thời đọc cùng một giá trị cũ.
+    // Dùng 1 câu UPDATE nguyên tử `WHERE interview_credits >= requiredCreditCost` để kiểm tra &
+    // trừ lượt cùng lúc, tránh Race Condition khi nhiều request `/start` chạy đồng thời đọc
+    // cùng một giá trị cũ.
     let effectiveRemainingCredits = profile.interviewCredits;
-    if (interview.status === 'CV_SCREENING') {
+    if (interview.status === 'CV_SCREENING' && requiredCreditCost > 0) {
       const [deducted] = await db
         .update(userProfiles)
         .set({
-          interviewCredits: sql`${userProfiles.interviewCredits} - 1`,
+          interviewCredits: sql`${userProfiles.interviewCredits} - ${requiredCreditCost}`,
           updatedAt: new Date(),
         })
-        .where(and(eq(userProfiles.accountId, accountId), sql`${userProfiles.interviewCredits} > 0`))
+        .where(
+          and(
+            eq(userProfiles.accountId, accountId),
+            sql`${userProfiles.interviewCredits} >= ${requiredCreditCost}`
+          )
+        )
         .returning();
 
       if (!deducted) {
-        const message =
-          'Bạn hiện có 0 lượt phỏng vấn AI. Hãy đăng ký một đợt học chính thức tại 3T Academy để nhận ngay +4 lượt Luyện phỏng vấn 1-1!';
+        const bonusHint =
+          policy.enrollmentBonusInterviewCredits > 0
+            ? ` Hãy đăng ký một đợt học chính thức tại ${policy.branding.academyName} để nhận ngay +${policy.enrollmentBonusInterviewCredits} lượt Luyện phỏng vấn 1-1!`
+            : '';
+        const message = `Bạn hiện có ${profile.interviewCredits} lượt phỏng vấn AI (cần tối thiểu ${requiredCreditCost} lượt).${bonusHint}`;
         res.status(402).json({
           success: false,
           status: 402,
@@ -1976,7 +2003,7 @@ profileRouter.post('/interviews/:interviewId/start', requireAuth, async (req, re
     res.json({
       interviewId: String(updated?.id ?? interviewId),
       status: 'IN_PROGRESS',
-      creditDeducted: interview.status === 'CV_SCREENING' ? 1 : 0,
+      creditDeducted: interview.status === 'CV_SCREENING' ? requiredCreditCost : 0,
       remainingCredits: effectiveRemainingCredits,
       startedAt: new Date().toISOString(),
       turnIndex: 0,
@@ -2594,17 +2621,19 @@ profileRouter.delete('/interviews/:interviewId', requireAuth, async (req, res, n
     }
 
     // Nếu phiên đã ở trạng thái `IN_PROGRESS`, lượt phỏng vấn đã được trừ nguyên tử tại bước
-    // `/start` — hủy giữa chừng (học viên bỏ ngang Vòng 2) phải HOÀN LẠI đúng 1 lượt đã trừ,
+    // `/start` — hủy giữa chừng (học viên bỏ ngang Vòng 2) phải HOÀN LẠI đúng số lượt đã trừ,
     // tránh mất lượt oan khi học viên chưa hoàn tất buổi phỏng vấn.
     const shouldRefundCredit = interview.status === 'IN_PROGRESS';
+    const policy = await getAcademicCompletionPolicy();
+    const refundAmount = shouldRefundCredit ? policy.interviewSessionCreditCost : 0;
 
     await db.transaction(async (tx) => {
       await tx.delete(mockInterviews).where(eq(mockInterviews.id, interviewId));
-      if (shouldRefundCredit) {
+      if (refundAmount > 0) {
         await tx
           .update(userProfiles)
           .set({
-            interviewCredits: sql`${userProfiles.interviewCredits} + 1`,
+            interviewCredits: sql`${userProfiles.interviewCredits} + ${refundAmount}`,
             updatedAt: new Date(),
           })
           .where(eq(userProfiles.accountId, accountId));
@@ -2615,10 +2644,11 @@ profileRouter.delete('/interviews/:interviewId', requireAuth, async (req, res, n
       interviewId: String(interviewId),
       deleted: true,
       creditDeducted: 0,
-      creditRefunded: shouldRefundCredit ? 1 : 0,
-      message: shouldRefundCredit
-        ? 'Đã hủy phiên phỏng vấn dở dang và hoàn lại lượt phỏng vấn đã trừ'
-        : 'Đã hủy phiên phỏng vấn chưa hoàn tất (không trừ lượt phỏng vấn)',
+      creditRefunded: refundAmount,
+      message:
+        refundAmount > 0
+          ? 'Đã hủy phiên phỏng vấn dở dang và hoàn lại lượt phỏng vấn đã trừ'
+          : 'Đã hủy phiên phỏng vấn chưa hoàn tất (không trừ lượt phỏng vấn)',
     });
   } catch (err) {
     next(err);

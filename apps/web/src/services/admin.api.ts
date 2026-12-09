@@ -104,12 +104,184 @@ export interface AdminSessionRecordingItem {
   isLockedReplay: boolean;
 }
 
+export type ProctoringViolationKeyDto =
+  | 'FACE_MISMATCH'
+  | 'PHONE_DETECTED'
+  | 'MULTI_FACE'
+  | 'EARPHONE_DETECTED'
+  | 'BOOK_DETECTED'
+  | 'AUDIO_SPEECH_DETECTED'
+  | 'TAB_HIDDEN'
+  | 'FULLSCREEN_EXIT'
+  | 'NO_FACE'
+  | 'WINDOW_FOCUS_LOST';
+
+export type ProctoringRiskWeightsDto = Record<ProctoringViolationKeyDto, number>;
+
+export interface AcademyBrandingDto {
+  academyName: string;
+  tagline: string;
+  hotline: string;
+  supportEmail: string;
+}
+
+export interface AcademyFaqItemDto {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+export interface AcademicCompletionPolicyDto {
+  sessionQuizPassPct: number;
+  minVideoWatchPct: number;
+  requiredSessionCompletionPct: number;
+  finalExamPassPct: number;
+  finalExamMaxAttempts: number;
+  autoIssueCertificate: boolean;
+  defaultSessionQuizDurationMinutes: number;
+  defaultSessionQuizMaxAttempts: number;
+  defaultFinalExamDurationMinutes: number;
+  defaultCohortMaxSeats: number;
+  proctoringFlagRiskThreshold: number;
+  proctoringRiskWeights: ProctoringRiskWeightsDto;
+  sepayBankName: string;
+  sepayAccountNumber: string;
+  sepayAccountHolder: string;
+  orderExpirationMinutes: number;
+  signupFreeInterviewCredits: number;
+  enrollmentBonusInterviewCredits: number;
+  interviewSessionCreditCost: number;
+  reminderEnabled: boolean;
+  reminderCooldownHours: number;
+  quietHoursStart: string;
+  quietHoursEnd: string;
+  branding: AcademyBrandingDto;
+  faqs: AcademyFaqItemDto[];
+  updatedAt?: string;
+}
+
+export interface ScoreHistogramBucketDto {
+  rangeLabel: string;
+  bandTitle: string;
+  studentCount: number;
+  percentage: number;
+  color: string;
+  sampleNote: string;
+}
+
+export interface CourseAnalyticsItemDto {
+  courseId: string;
+  slug: string;
+  title: string;
+  categoryName: string;
+  difficultyLevel: number;
+  cohortsCount: number;
+  totalEnrollments: number;
+  uniqueStudentsCount: number;
+  activeCount: number;
+  completedCount: number;
+  revokedCount: number;
+  avgScorePct: number;
+  avgScoreOutOf10: number;
+  avgFinalExamScorePct: number;
+  passRatePct: number;
+  scoreBuckets: ScoreHistogramBucketDto[];
+  completionRatePct: number;
+  avgSessionCompletionPct: number;
+  dropoutRevokedRatePct: number;
+  lowRiskCount: number;
+  mediumRiskCount: number;
+  highRiskCount: number;
+  highRiskRatePct: number;
+  atRiskRatePct: number;
+  avgSkillMasteryPct: number;
+  avgRating: number;
+  reviewCount: number;
+  effectivenessIndexPct: number;
+  effectivenessGradeVi: 'Xuất sắc' | 'Hiệu quả tốt' | 'Đạt yêu cầu' | 'Chưa đủ dữ liệu';
+}
+
+export interface LearningProgressWeekPointDto {
+  weekLabel: string;
+  dateRangeLabel: string;
+  completedSessionsCount: number;
+  quizSubmissionsCount: number;
+  quizPassedCount: number;
+  quizPassRatePct: number;
+  activeLearnersCount: number;
+}
+
+export interface AiWeeklyTrafficPointDto {
+  weekLabel: string;
+  dateRangeLabel: string;
+  advisorQuestionsCount: number;
+  tutorQuestionsCount: number;
+  totalQuestionsCount: number;
+  avgLatencyMs: number;
+}
+
+export interface TopAskedTopicItemDto {
+  topicCode: string;
+  topicName: string;
+  scopeBadgeVi: string;
+  aiQuestionsCount: number;
+  advisorCount: number;
+  tutorCount: number;
+  discussionCount: number;
+  totalCount: number;
+  sharePct: number;
+  wrongAnswerRatePct: number;
+  recommendationNoteVi: string;
+}
+
+export interface ReminderEffectivenessFunnelDto {
+  totalSent: number;
+  totalRead: number;
+  totalActed: number;
+  readOnlyNotActed: number;
+  unreadCount: number;
+  readRatePct: number;
+  actedRatePct: number;
+  readToActedConversionPct: number;
+}
+
+export interface AcademyAnalyticsReportDto {
+  generatedAt: string;
+  summary: {
+    totalCoursesCount: number;
+    totalEnrollmentsCount: number;
+    overallAvgScorePct: number;
+    overallCompletionRatePct: number;
+    overallAvgSessionCompletionPct: number;
+    overallDropoutRevokedRatePct: number;
+    overallAtRiskRatePct: number;
+    overallEffectivenessIndexPct: number;
+  };
+  overallScoreBuckets: ScoreHistogramBucketDto[];
+  courseAnalytics: CourseAnalyticsItemDto[];
+  learningProgressTimeline: LearningProgressWeekPointDto[];
+  aiAnalytics: {
+    totalQuestionsCount: number;
+    advisorQuestionsCount: number;
+    sessionTutorQuestionsCount: number;
+    discussionQuestionsCount: number;
+    avgLatencyMs: number;
+    fastUnder800msPct: number;
+    totalTokensUsed: number;
+    weeklyTraffic: AiWeeklyTrafficPointDto[];
+    topTopics: TopAskedTopicItemDto[];
+    reminderEffectiveness: ReminderEffectivenessFunnelDto;
+  };
+}
+
 /** Gói dữ liệu tổng quan toàn hệ thống cho trang Quản trị (`AdminPortalView`). */
 export interface AdminOverviewResponse {
   totalRevenueVnd: number;
   activeCohortsCount: number;
   totalStudentsCount: number;
   issuedCertificatesCount: number;
+  academicPolicy?: AcademicCompletionPolicyDto;
+  analyticsReport?: AcademyAnalyticsReportDto;
   todaySessionsCount?: number;
   todaySessions?: ClassSession[];
   cohortSessions?: AdminSessionRecordingItem[];
@@ -302,5 +474,23 @@ export const adminApi = {
     }>(`/admin/sessions/${encodeURIComponent(sessionId)}/reset-recording`, {
       method: 'POST',
       body: JSON.stringify({}),
+    }),
+
+  getAcademicPolicy: () =>
+    httpRequest<{ policy: AcademicCompletionPolicyDto }>('/admin/academic-policy', {
+      method: 'GET',
+    }),
+
+  updateAcademicPolicy: (
+    payload: Partial<AcademicCompletionPolicyDto> & { syncExistingAssessments?: boolean }
+  ) =>
+    httpRequest<{
+      updated: boolean;
+      policy: AcademicCompletionPolicyDto;
+      syncedAssessments: boolean;
+      message: string;
+    }>('/admin/academic-policy', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
     }),
 };

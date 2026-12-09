@@ -170,3 +170,46 @@ export const mockInterviews = pgTable(
     ),
   ]
 );
+
+export type LearnerInteractionType =
+  | 'COURSE_VIEW'
+  | 'SEARCH_QUERY'
+  | 'CATEGORY_FILTER'
+  | 'SKILL_FILTER'
+  | 'ADVISOR_INQUIRY'
+  | 'RECOMMENDATION_CLICK'
+  | 'CAREER_GOAL_UPDATE'
+  | 'VIDEO_WATCH_PROGRESS'
+  | 'QUIZ_ATTEMPT_SUBMIT'
+  | 'TUTOR_QUESTION'
+  | 'REMINDER_ACTED';
+
+export const learnerInteractions = pgTable(
+  'learner_interactions',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    accountId: bigint('account_id', { mode: 'number' }).references(() => accounts.id, {
+      onDelete: 'cascade',
+    }),
+    interactionType: varchar('interaction_type', { length: 40 })
+      .$type<LearnerInteractionType>()
+      .notNull(),
+    courseId: bigint('course_id', { mode: 'number' }).references(() => courses.id, {
+      onDelete: 'set null',
+    }),
+    cohortId: bigint('cohort_id', { mode: 'number' }).references(() => cohorts.id, {
+      onDelete: 'set null',
+    }),
+    sessionId: bigint('session_id', { mode: 'number' }).references(() => classSessions.id, {
+      onDelete: 'set null',
+    }),
+    queryText: text('query_text'),
+    weight: real('weight').notNull().default(1.0),
+    metadata: jsonb('metadata').notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('idx_learner_interactions_account_time').on(table.accountId, table.createdAt),
+    index('idx_learner_interactions_course_type').on(table.courseId, table.interactionType),
+  ]
+);

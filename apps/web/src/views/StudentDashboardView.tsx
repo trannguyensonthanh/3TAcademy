@@ -42,6 +42,8 @@ import { StudentProfileCvWorkspace } from '../components/StudentProfileCvWorkspa
 import { FaceEnrollmentModal } from '../components/FaceEnrollmentModal';
 import { StudentVoiceInterviewWorkspace } from '../components/StudentVoiceInterviewWorkspace';
 import { GraduationCertificateDiploma } from '../components/GraduationCertificateDiploma';
+import { PersonalizedCourseRecommendationsSection } from '../components/PersonalizedCourseRecommendationsSection';
+import { PersonalizedStudyPlanSection } from '../components/PersonalizedStudyPlanSection';
 import {
   RadarSkillChart,
   SmoothAreaLineChart,
@@ -72,6 +74,7 @@ export const StudentDashboardView: React.FC = () => {
     upcomingTasks,
     notifications,
     markNotificationRead,
+    markNotificationActed,
     markAllNotificationsRead,
     receipts,
     certificates,
@@ -480,9 +483,13 @@ export const StudentDashboardView: React.FC = () => {
                         key={n.id}
                         type="button"
                         onClick={() => {
-                          if (!n.isRead) void markNotificationRead(n.id);
-                          setShowNotifPopover(false);
                           const customActionUrl = (n as { actionUrl?: string }).actionUrl;
+                          if (customActionUrl || n.cohortId || n.type === 'AI_STUDY_REMINDER') {
+                            void markNotificationActed(n.id);
+                          } else if (!n.isRead) {
+                            void markNotificationRead(n.id);
+                          }
+                          setShowNotifPopover(false);
                           if (customActionUrl) {
                             navigate(customActionUrl);
                           } else if (n.cohortId) {
@@ -1003,6 +1010,15 @@ export const StudentDashboardView: React.FC = () => {
                 </section>
               )}
 
+              {/* BLOCK 2A: LỘ TRÌNH ÔN TẬP LỖ HỔNG & HOẠT ĐỘNG HỌC TẬP CÁ NHÂN HÓA */}
+              <PersonalizedStudyPlanSection
+                variant="TODAY_SECTION"
+                fallbackCohortId={primaryCohort?.id}
+              />
+
+              {/* BLOCK 2B: KHUYẾN NGHỊ KHÓA HỌC CÁ NHÂN HÓA TIẾP THEO TRÊN LỘ TRÌNH */}
+              <PersonalizedCourseRecommendationsSection variant="DASHBOARD_SECTION" maxItems={2} />
+
               {/* BLOCK 3: UPCOMING QUIZZES & ASSIGNMENTS */}
               <section
                 aria-label="Bài tập ngắn và dự án sắp tới hạn"
@@ -1455,96 +1471,11 @@ export const StudentDashboardView: React.FC = () => {
                     )}
                   </div>
 
-                  {/* Thẻ Khuyến nghị Ôn tập từ AI */}
-                  <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-6 flex flex-col justify-between space-y-4">
-                    <div className="space-y-3">
-                      <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-[#059669] dark:text-[#34D399]">
-                        <span>KHUYẾN NGHỊ ÔN TẬP TỪ HỆ THỐNG</span>
-                      </div>
-
-                      {!lowestSkill ? (
-                        <div className="py-8 px-4 rounded-xl bg-[#F8FAFC] dark:bg-[#090F0C] border border-dashed border-[#CBD5E1] dark:border-[#1E2D24] text-center space-y-2.5">
-                          <div className="text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                            Chưa có khuyến nghị ôn tập cá nhân hóa
-                          </div>
-                          <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-                            Hệ thống sẽ phân tích các câu trả lời trắc nghiệm của bạn sau từng buổi học để chỉ ra kỹ năng cần ưu tiên củng cố và đoạn video bài giảng nên xem lại.
-                          </p>
-                          <div className="pt-1">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                navigate(
-                                  primaryCohort ? `/app/cohorts/${primaryCohort.id}` : '/courses'
-                                )
-                              }
-                              className="px-4 py-2 rounded-xl bg-[#F7FBF9] dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5] cursor-pointer"
-                            >
-                              {primaryCohort ? 'Mở không gian lớp học →' : 'Tìm hiểu lộ trình học →'}
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <>
-                          <h3 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                            Cần ưu tiên củng cố: {lowestSkill.name} ({lowestScore}/100)
-                          </h3>
-
-                          <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-                            Hệ thống ghi nhận kỹ năng <strong>{lowestSkill.name}</strong> hiện có điểm thành thạo <strong>{lowestScore}/100</strong> (qua {lowestEvidence} bài kiểm tra minh chứng). Bạn nên ôn tập lại kiến thức trọng tâm của kỹ năng này để nâng điểm số lên mốc chuẩn tốt nghiệp 80/100.
-                          </p>
-
-                          <div className="p-3.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-1.5 text-xs">
-                            <div className="font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                              Gợi ý hành động tiếp theo:
-                            </div>
-                            <div className="text-[#475569] dark:text-[#94A3B8]">
-                              1. Xem lại video bài giảng và tài liệu đính kèm của buổi học liên quan đến kỹ năng <strong>{lowestSkill.name}</strong>.
-                            </div>
-                            <div className="text-[#475569] dark:text-[#94A3B8]">
-                              2. Thực hiện lại bài kiểm tra trắc nghiệm cuối buổi để cải thiện mức độ thành thạo.
-                            </div>
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-2.5 pt-2">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                navigate(
-                                  primaryCohort && resumeSession
-                                    ? `/app/cohorts/${resumeSession.cohortId || primaryCohort.id}/sessions/${resumeSession.id}`
-                                    : primaryCohort
-                                    ? `/app/cohorts/${primaryCohort.id}`
-                                    : '/courses'
-                                )
-                              }
-                              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer transition-colors"
-                            >
-                              <Play className="w-3.5 h-3.5 fill-current" />
-                              <span>
-                                {resumeSession
-                                  ? `Ôn lại bài giảng Buổi ${resumeSession.sessionOrder}`
-                                  : 'Vào lớp học ôn tập'}
-                              </span>
-                            </button>
-                            {resumeSession && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  navigate(
-                                    `/app/assessments/${resumeSession.assessmentId || resumeSession.id}`
-                                  )
-                                }
-                                className="px-3.5 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5] cursor-pointer"
-                              >
-                                Làm lại bài kiểm tra
-                              </button>
-                            )}
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  </div>
+                  {/* Thẻ Chẩn đoán & Đề xuất Ôn tập Cá nhân hóa gắn mốc giây Video & Slide */}
+                  <PersonalizedStudyPlanSection
+                    variant="SKILL_MAP_CARD"
+                    fallbackCohortId={primaryCohort?.id}
+                  />
                 </div>
 
                 {/* DANH SÁCH CHI TIẾT KỸ NĂNG ĐÀO TẠO & THẺ KỸ NĂNG TỪ CV */}

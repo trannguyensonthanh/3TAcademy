@@ -325,6 +325,16 @@ export const learningApi = {
       finalExamId?: string;
       finalExamPassed?: boolean;
       eligibleForFinalExam?: boolean;
+      requiredSessionsCount?: number;
+      academicPolicy?: {
+        sessionQuizPassPct: number;
+        minVideoWatchPct: number;
+        requiredSessionCompletionPct: number;
+        finalExamPassPct: number;
+        finalExamMaxAttempts: number;
+        proctoringFlagRiskThreshold: number;
+        autoIssueCertificate: boolean;
+      };
       accessDenied?: boolean;
       isPlaceholder?: boolean;
     }>(`/cohorts/${encodeURIComponent(cohortId)}/workspace`, {
@@ -652,7 +662,155 @@ export const learningApi = {
       method: 'POST',
       body: JSON.stringify({ token, sessionId, guestDisplayName, guestRoleHeadline }),
     }),
+
+  getPersonalizedCourseRecommendations: (topK = 4, includeEnrolled = false) =>
+    httpRequest<{
+      recommendations: PersonalizedCourseRecommendationItem[];
+      learnerContext: LearnerRecommendationContext;
+    }>(
+      `/me/recommendations/courses?topK=${encodeURIComponent(String(topK))}&includeEnrolled=${includeEnrolled ? 'true' : 'false'}`,
+      { method: 'GET' }
+    ),
+
+  trackLearnerInteraction: (payload: {
+    interactionType:
+      | 'COURSE_VIEW'
+      | 'SEARCH_QUERY'
+      | 'CATEGORY_FILTER'
+      | 'SKILL_FILTER'
+      | 'ADVISOR_INQUIRY'
+      | 'RECOMMENDATION_CLICK'
+      | 'CAREER_GOAL_UPDATE'
+      | 'VIDEO_WATCH_PROGRESS'
+      | 'QUIZ_ATTEMPT_SUBMIT'
+      | 'TUTOR_QUESTION'
+      | 'REMINDER_ACTED';
+    courseIdOrSlug?: string | number;
+    cohortId?: number;
+    sessionId?: number;
+    queryText?: string;
+    weight?: number;
+    metadata?: Record<string, unknown>;
+  }) =>
+    httpRequest<{ success: boolean; recorded: boolean }>('/interactions/track', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  markNotificationActed: (notificationId: string) =>
+    httpRequest<{
+      id: string;
+      isRead: boolean;
+      readAt: string;
+      actedAt: string;
+      attributedCount: number;
+    }>(`/me/notifications/${encodeURIComponent(notificationId)}/act`, {
+      method: 'POST',
+    }),
+
+  getPersonalizedStudyRecommendations: () =>
+    httpRequest<PersonalizedStudyPlanResponse>('/me/study-recommendations', {
+      method: 'GET',
+    }),
 };
+
+export interface PersonalizedStudyActivityItem {
+  id: string;
+  type: 'REMEDIAL_REVIEW' | 'RESUME_VIDEO' | 'NEXT_MILESTONE';
+  priorityOrder: number;
+  urgencyBadgeVi: string;
+  cohortId: string;
+  cohortCode: string;
+  courseTitle: string;
+  sessionId?: string;
+  sessionOrder?: number;
+  sessionTitle?: string;
+  assessmentId?: string;
+  headlineVi: string;
+  reasonVi: string;
+  skillCode?: string;
+  skillName?: string;
+  currentSkillScore?: number;
+  targetSkillScore?: number;
+  wrongQuestionsCount?: number;
+  bestQuizScorePct?: number | null;
+  missedPromptPreview?: string;
+  reviewJumpSec?: number;
+  reviewTimestampLabel?: string;
+  slideLabel?: string;
+  estimatedMinutes: number;
+  primaryActionLabelVi: string;
+  primaryActionUrl: string;
+  secondaryActionLabelVi?: string;
+  secondaryActionUrl?: string;
+}
+
+export interface PersonalizedStudyPlanResponse {
+  generatedAt: string;
+  summary: {
+    totalActivities: number;
+    remedialCount: number;
+    resumeVideoCount: number;
+    milestoneCount: number;
+    weakSkillsCount: number;
+    highestRiskLevel: 'LOW' | 'MEDIUM' | 'HIGH';
+    activeCohortsCount: number;
+  };
+  activities: PersonalizedStudyActivityItem[];
+}
+
+export interface PersonalizedCourseRecommendationItem {
+  courseId: string;
+  slug: string;
+  title: string;
+  category: string;
+  shortDescription: string;
+  thumbnailUrl?: string | null;
+  difficultyLevel: number;
+  ratingAvg: number;
+  reviewCount: number;
+  enrolledStudentsCount: number;
+  rawScore: number;
+  matchScorePct: number;
+  recommendationStage:
+    | 'FOUNDATION_START'
+    | 'SKILL_GAP_BRIDGE'
+    | 'CAREER_ADVANCEMENT'
+    | 'TRENDING_EXPLORATION';
+  stageBadgeVi: string;
+  scoreBreakdown: {
+    semanticFitPct: number;
+    skillGapPct: number;
+    prerequisiteFitPct: number;
+    behaviorAffinityPct: number;
+  };
+  targetSkillsToGain: string[];
+  prerequisiteStatus: {
+    satisfied: boolean;
+    summaryVi: string;
+  };
+  explanationVi: string;
+  recommendedCohort: {
+    id: string;
+    code: string;
+    name: string;
+    startDate: string;
+    tuitionVnd: number;
+    scheduleLabel: string;
+    remainingSeats: number;
+  } | null;
+}
+
+export interface LearnerRecommendationContext {
+  hasCareerGoal: boolean;
+  careerGoal: string;
+  bio: string;
+  completedCoursesCount: number;
+  enrolledCoursesCount: number;
+  trackedInteractionsCount: number;
+  cvSkillsCount: number;
+  engineSource: 'AI_SERVICE_NEURAL_V2' | 'LOCAL_HYBRID_V2';
+}
 
 /** Alias tương thích ngược cho `learningApi`. */
 export const studentLearningApi = learningApi;

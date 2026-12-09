@@ -1,0 +1,737 @@
+{
+  "generatedAtUtc": "2026-12-05T08:39:42.636134+00:00",
+  "caseCount": 30,
+  "variants": {
+    "v0": {
+      "variant": "V0",
+      "metrics": {
+        "totalCases": 30,
+        "confusionMatrix": {
+          "tp": 8,
+          "fp": 7,
+          "tn": 8,
+          "fn": 7
+        },
+        "accuracy": 0.5333,
+        "precision": 0.5333,
+        "recall": 0.5333,
+        "f1Score": 0.5333,
+        "rocAuc": 0.6422,
+        "highRiskRecall": 0.5556,
+        "newOpeningCohortFalseAlarmRate": 1.0
+      },
+      "cases": [
+        {
+          "caseId": "DRP-01",
+          "scenarioGroup": "ACTIVE_STRUGGLER",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "HIGH",
+          "predictedScore": 0.0714,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Hoạt động gần đây bình thường"
+          ]
+        },
+        {
+          "caseId": "DRP-02",
+          "scenarioGroup": "ACTIVE_STRUGGLER",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "HIGH",
+          "predictedScore": 0.1429,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Hoạt động gần đây bình thường"
+          ]
+        },
+        {
+          "caseId": "DRP-03",
+          "scenarioGroup": "ACTIVE_STRUGGLER",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "MEDIUM",
+          "predictedScore": 0.2143,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Hoạt động gần đây bình thường"
+          ]
+        },
+        {
+          "caseId": "DRP-04",
+          "scenarioGroup": "ACTIVE_STRUGGLER",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "HIGH",
+          "predictedScore": 0.0357,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Hoạt động gần đây bình thường"
+          ]
+        },
+        {
+          "caseId": "DRP-05",
+          "scenarioGroup": "ACTIVE_STRUGGLER",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "HIGH",
+          "predictedScore": 0.2857,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Hoạt động gần đây bình thường"
+          ]
+        },
+        {
+          "caseId": "DRP-06",
+          "scenarioGroup": "ACTIVE_STRUGGLER",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "MEDIUM",
+          "predictedScore": 0.1429,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Hoạt động gần đây bình thường"
+          ]
+        },
+        {
+          "caseId": "DRP-07",
+          "scenarioGroup": "ACTIVE_STRUGGLER",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "MEDIUM",
+          "predictedScore": 0.2143,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Hoạt động gần đây bình thường"
+          ]
+        },
+        {
+          "caseId": "DRP-08",
+          "scenarioGroup": "DISENGAGED_INACTIVE",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "HIGH",
+          "predictedScore": 1.0,
+          "predictedRiskLevel": "HIGH",
+          "riskReasonsVi": [
+            "14 ngày chưa hoạt động"
+          ]
+        },
+        {
+          "caseId": "DRP-09",
+          "scenarioGroup": "DISENGAGED_INACTIVE",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "HIGH",
+          "predictedScore": 1.0,
+          "predictedRiskLevel": "HIGH",
+          "riskReasonsVi": [
+            "16 ngày chưa hoạt động"
+          ]
+        },
+        {
+          "caseId": "DRP-10",
+          "scenarioGroup": "DISENGAGED_INACTIVE",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "HIGH",
+          "predictedScore": 0.7857,
+          "predictedRiskLevel": "HIGH",
+          "riskReasonsVi": [
+            "11 ngày chưa hoạt động"
+          ]
+        },
+        {
+          "caseId": "DRP-11",
+          "scenarioGroup": "DISENGAGED_INACTIVE",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "MEDIUM",
+          "predictedScore": 0.6429,
+          "predictedRiskLevel": "MEDIUM",
+          "riskReasonsVi": [
+            "9 ngày chưa hoạt động"
+          ]
+        },
+        {
+          "caseId": "DRP-12",
+          "scenarioGroup": "DISENGAGED_INACTIVE",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "HIGH",
+          "predictedScore": 0.8571,
+          "predictedRiskLevel": "HIGH",
+          "riskReasonsVi": [
+            "12 ngày chưa hoạt động"
+          ]
+        },
+        {
+          "caseId": "DRP-13",
+          "scenarioGroup": "DISENGAGED_INACTIVE",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "MEDIUM",
+          "predictedScore": 0.5714,
+          "predictedRiskLevel": "MEDIUM",
+          "riskReasonsVi": [
+            "8 ngày chưa hoạt động"
+          ]
+        },
+        {
+          "caseId": "DRP-14",
+          "scenarioGroup": "DISENGAGED_INACTIVE",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "HIGH",
+          "predictedScore": 1.0,
+          "predictedRiskLevel": "HIGH",
+          "riskReasonsVi": [
+            "15 ngày chưa hoạt động"
+          ]
+        },
+        {
+          "caseId": "DRP-15",
+          "scenarioGroup": "DISENGAGED_INACTIVE",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "MEDIUM",
+          "predictedScore": 0.5,
+          "predictedRiskLevel": "MEDIUM",
+          "riskReasonsVi": [
+            "7 ngày chưa hoạt động"
+          ]
+        },
+        {
+          "caseId": "DRP-16",
+          "scenarioGroup": "NEW_OPENING_COHORT",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.7143,
+          "predictedRiskLevel": "HIGH",
+          "riskReasonsVi": [
+            "10 ngày chưa hoạt động"
+          ]
+        },
+        {
+          "caseId": "DRP-17",
+          "scenarioGroup": "NEW_OPENING_COHORT",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.9286,
+          "predictedRiskLevel": "HIGH",
+          "riskReasonsVi": [
+            "13 ngày chưa hoạt động"
+          ]
+        },
+        {
+          "caseId": "DRP-18",
+          "scenarioGroup": "NEW_OPENING_COHORT",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.5714,
+          "predictedRiskLevel": "MEDIUM",
+          "riskReasonsVi": [
+            "8 ngày chưa hoạt động"
+          ]
+        },
+        {
+          "caseId": "DRP-19",
+          "scenarioGroup": "NEW_OPENING_COHORT",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 1.0,
+          "predictedRiskLevel": "HIGH",
+          "riskReasonsVi": [
+            "14 ngày chưa hoạt động"
+          ]
+        },
+        {
+          "caseId": "DRP-20",
+          "scenarioGroup": "NEW_ENROLLEE_GRACE",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.0357,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Hoạt động gần đây bình thường"
+          ]
+        },
+        {
+          "caseId": "DRP-21",
+          "scenarioGroup": "ON_TRACK_LEARNER",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.0714,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Hoạt động gần đây bình thường"
+          ]
+        },
+        {
+          "caseId": "DRP-22",
+          "scenarioGroup": "ON_TRACK_LEARNER",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.1429,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Hoạt động gần đây bình thường"
+          ]
+        },
+        {
+          "caseId": "DRP-23",
+          "scenarioGroup": "ON_TRACK_LEARNER",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.4643,
+          "predictedRiskLevel": "MEDIUM",
+          "riskReasonsVi": [
+            "6 ngày chưa hoạt động"
+          ]
+        },
+        {
+          "caseId": "DRP-24",
+          "scenarioGroup": "ON_TRACK_LEARNER",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.5714,
+          "predictedRiskLevel": "MEDIUM",
+          "riskReasonsVi": [
+            "8 ngày chưa hoạt động"
+          ]
+        },
+        {
+          "caseId": "DRP-25",
+          "scenarioGroup": "ON_TRACK_LEARNER",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.0714,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Hoạt động gần đây bình thường"
+          ]
+        },
+        {
+          "caseId": "DRP-26",
+          "scenarioGroup": "ON_TRACK_LEARNER",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.0143,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Hoạt động gần đây bình thường"
+          ]
+        },
+        {
+          "caseId": "DRP-27",
+          "scenarioGroup": "ON_TRACK_LEARNER",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.6429,
+          "predictedRiskLevel": "MEDIUM",
+          "riskReasonsVi": [
+            "9 ngày chưa hoạt động"
+          ]
+        },
+        {
+          "caseId": "DRP-28",
+          "scenarioGroup": "GRADUATED_COMPLETED",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.02,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Đã hoàn thành khóa học"
+          ]
+        },
+        {
+          "caseId": "DRP-29",
+          "scenarioGroup": "GRADUATED_COMPLETED",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.02,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Đã hoàn thành khóa học"
+          ]
+        },
+        {
+          "caseId": "DRP-30",
+          "scenarioGroup": "ON_TRACK_LEARNER",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.2143,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Hoạt động gần đây bình thường"
+          ]
+        }
+      ]
+    },
+    "v1": {
+      "variant": "V1",
+      "metrics": {
+        "totalCases": 30,
+        "confusionMatrix": {
+          "tp": 15,
+          "fp": 0,
+          "tn": 15,
+          "fn": 0
+        },
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1Score": 1.0,
+        "rocAuc": 1.0,
+        "highRiskRecall": 1.0,
+        "newOpeningCohortFalseAlarmRate": 0.0
+      },
+      "cases": [
+        {
+          "caseId": "DRP-01",
+          "scenarioGroup": "ACTIVE_STRUGGLER",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "HIGH",
+          "predictedScore": 0.6912,
+          "predictedRiskLevel": "HIGH",
+          "riskReasonsVi": [
+            "Trễ 3/4 buổi đã có bài giảng",
+            "Chưa đạt Quiz Buổi 2 (40%)",
+            "Xem dở video Buổi 3 [09:40]"
+          ]
+        },
+        {
+          "caseId": "DRP-02",
+          "scenarioGroup": "ACTIVE_STRUGGLER",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "HIGH",
+          "predictedScore": 0.7375,
+          "predictedRiskLevel": "HIGH",
+          "riskReasonsVi": [
+            "Trễ 4/5 buổi đã có bài giảng",
+            "Chưa đạt Quiz Buổi 2 (35%)",
+            "Bỏ dở sớm 2 video bài giảng"
+          ]
+        },
+        {
+          "caseId": "DRP-03",
+          "scenarioGroup": "ACTIVE_STRUGGLER",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "MEDIUM",
+          "predictedScore": 0.4381,
+          "predictedRiskLevel": "MEDIUM",
+          "riskReasonsVi": [
+            "Trễ 2/4 buổi đã có bài giảng",
+            "Chưa đạt Quiz Buổi 3 (50%)",
+            "Bỏ dở sớm 1 video bài giảng"
+          ]
+        },
+        {
+          "caseId": "DRP-04",
+          "scenarioGroup": "ACTIVE_STRUGGLER",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "HIGH",
+          "predictedScore": 0.837,
+          "predictedRiskLevel": "HIGH",
+          "riskReasonsVi": [
+            "Trễ 3/3 buổi đã có bài giảng",
+            "Chưa đạt Quiz Buổi 1 (45%)",
+            "Xem dở video Buổi 2 [06:15]"
+          ]
+        },
+        {
+          "caseId": "DRP-05",
+          "scenarioGroup": "ACTIVE_STRUGGLER",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "HIGH",
+          "predictedScore": 0.826,
+          "predictedRiskLevel": "HIGH",
+          "riskReasonsVi": [
+            "Trễ 4/4 buổi đã có bài giảng",
+            "Chưa đạt Quiz Buổi 1 (50%)",
+            "Bỏ dở sớm 1 video bài giảng"
+          ]
+        },
+        {
+          "caseId": "DRP-06",
+          "scenarioGroup": "ACTIVE_STRUGGLER",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "MEDIUM",
+          "predictedScore": 0.4739,
+          "predictedRiskLevel": "MEDIUM",
+          "riskReasonsVi": [
+            "Trễ 2/3 buổi đã có bài giảng",
+            "Chưa đạt Quiz Buổi 2 (55%)",
+            "Bỏ dở sớm 1 video bài giảng"
+          ]
+        },
+        {
+          "caseId": "DRP-07",
+          "scenarioGroup": "ACTIVE_STRUGGLER",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "MEDIUM",
+          "predictedScore": 0.6061,
+          "predictedRiskLevel": "MEDIUM",
+          "riskReasonsVi": [
+            "Trễ 4/4 buổi đã có bài giảng",
+            "Chưa mở xem video bài giảng nào"
+          ]
+        },
+        {
+          "caseId": "DRP-08",
+          "scenarioGroup": "DISENGAGED_INACTIVE",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "HIGH",
+          "predictedScore": 0.8569,
+          "predictedRiskLevel": "HIGH",
+          "riskReasonsVi": [
+            "Trễ 4/5 buổi đã có bài giảng",
+            "Trượt 2 lượt Quiz (50%)",
+            "14 ngày chưa vào học"
+          ]
+        },
+        {
+          "caseId": "DRP-09",
+          "scenarioGroup": "DISENGAGED_INACTIVE",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "HIGH",
+          "predictedScore": 0.8825,
+          "predictedRiskLevel": "HIGH",
+          "riskReasonsVi": [
+            "Trễ 6/6 buổi đã có bài giảng",
+            "16 ngày chưa vào học",
+            "Chưa mở xem video bài giảng nào"
+          ]
+        },
+        {
+          "caseId": "DRP-10",
+          "scenarioGroup": "DISENGAGED_INACTIVE",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "HIGH",
+          "predictedScore": 0.7459,
+          "predictedRiskLevel": "HIGH",
+          "riskReasonsVi": [
+            "Trễ 3/4 buổi đã có bài giảng",
+            "Trượt 1 lượt Quiz (60%)",
+            "11 ngày chưa vào học"
+          ]
+        },
+        {
+          "caseId": "DRP-11",
+          "scenarioGroup": "DISENGAGED_INACTIVE",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "MEDIUM",
+          "predictedScore": 0.4547,
+          "predictedRiskLevel": "MEDIUM",
+          "riskReasonsVi": [
+            "Trễ 3/5 buổi đã có bài giảng",
+            "9 ngày chưa vào học",
+            "Bỏ dở sớm 1 video bài giảng"
+          ]
+        },
+        {
+          "caseId": "DRP-12",
+          "scenarioGroup": "DISENGAGED_INACTIVE",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "HIGH",
+          "predictedScore": 0.8546,
+          "predictedRiskLevel": "HIGH",
+          "riskReasonsVi": [
+            "Trễ 3/4 buổi đã có bài giảng",
+            "Trượt 2 lượt Quiz (40%)",
+            "12 ngày chưa vào học"
+          ]
+        },
+        {
+          "caseId": "DRP-13",
+          "scenarioGroup": "DISENGAGED_INACTIVE",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "MEDIUM",
+          "predictedScore": 0.5374,
+          "predictedRiskLevel": "MEDIUM",
+          "riskReasonsVi": [
+            "Trễ 4/6 buổi đã có bài giảng",
+            "8 ngày chưa vào học",
+            "Bỏ dở sớm 1 video bài giảng"
+          ]
+        },
+        {
+          "caseId": "DRP-14",
+          "scenarioGroup": "DISENGAGED_INACTIVE",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "HIGH",
+          "predictedScore": 0.8825,
+          "predictedRiskLevel": "HIGH",
+          "riskReasonsVi": [
+            "Trễ 3/3 buổi đã có bài giảng",
+            "15 ngày chưa vào học",
+            "Chưa mở xem video bài giảng nào"
+          ]
+        },
+        {
+          "caseId": "DRP-15",
+          "scenarioGroup": "DISENGAGED_INACTIVE",
+          "expectedAtRisk": true,
+          "expectedRiskLevel": "MEDIUM",
+          "predictedScore": 0.4857,
+          "predictedRiskLevel": "MEDIUM",
+          "riskReasonsVi": [
+            "Trễ 3/4 buổi đã có bài giảng",
+            "Trượt 1 lượt Quiz (60%)",
+            "7 ngày chưa vào học"
+          ]
+        },
+        {
+          "caseId": "DRP-16",
+          "scenarioGroup": "NEW_OPENING_COHORT",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.02,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Lớp mới mở — chờ lịch học chính thức"
+          ]
+        },
+        {
+          "caseId": "DRP-17",
+          "scenarioGroup": "NEW_OPENING_COHORT",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.02,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Lớp mới mở — chờ lịch học chính thức"
+          ]
+        },
+        {
+          "caseId": "DRP-18",
+          "scenarioGroup": "NEW_OPENING_COHORT",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.02,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Lớp mới mở — chờ lịch học chính thức"
+          ]
+        },
+        {
+          "caseId": "DRP-19",
+          "scenarioGroup": "NEW_OPENING_COHORT",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.02,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Lớp mới mở — chờ lịch học chính thức"
+          ]
+        },
+        {
+          "caseId": "DRP-20",
+          "scenarioGroup": "NEW_ENROLLEE_GRACE",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.1256,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Học viên mới nhập học"
+          ]
+        },
+        {
+          "caseId": "DRP-21",
+          "scenarioGroup": "ON_TRACK_LEARNER",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.02,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Đang bám sát tiến độ lớp học"
+          ]
+        },
+        {
+          "caseId": "DRP-22",
+          "scenarioGroup": "ON_TRACK_LEARNER",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.1232,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Trễ 1/4 buổi đã có bài giảng"
+          ]
+        },
+        {
+          "caseId": "DRP-23",
+          "scenarioGroup": "ON_TRACK_LEARNER",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.1161,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "6 ngày chưa vào học"
+          ]
+        },
+        {
+          "caseId": "DRP-24",
+          "scenarioGroup": "ON_TRACK_LEARNER",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.1429,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "8 ngày chưa vào học"
+          ]
+        },
+        {
+          "caseId": "DRP-25",
+          "scenarioGroup": "ON_TRACK_LEARNER",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.0679,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Trượt 1 lượt bài kiểm tra"
+          ]
+        },
+        {
+          "caseId": "DRP-26",
+          "scenarioGroup": "ON_TRACK_LEARNER",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.0619,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Trễ 1/6 buổi đã có bài giảng"
+          ]
+        },
+        {
+          "caseId": "DRP-27",
+          "scenarioGroup": "ON_TRACK_LEARNER",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.1607,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "9 ngày chưa vào học"
+          ]
+        },
+        {
+          "caseId": "DRP-28",
+          "scenarioGroup": "GRADUATED_COMPLETED",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.02,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Đã hoàn thành khóa học"
+          ]
+        },
+        {
+          "caseId": "DRP-29",
+          "scenarioGroup": "GRADUATED_COMPLETED",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.02,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Đã hoàn thành khóa học"
+          ]
+        },
+        {
+          "caseId": "DRP-30",
+          "scenarioGroup": "ON_TRACK_LEARNER",
+          "expectedAtRisk": false,
+          "expectedRiskLevel": "LOW",
+          "predictedScore": 0.1236,
+          "predictedRiskLevel": "LOW",
+          "riskReasonsVi": [
+            "Trễ 1/5 buổi đã có bài giảng"
+          ]
+        }
+      ]
+    }
+  }
+}

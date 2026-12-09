@@ -295,4 +295,26 @@ export const catalogApi = {
       `/certificates/verify/${encodeURIComponent(code)}`,
       { method: 'GET' }
     ),
+
+  getPublicSystemConfig: () =>
+    httpRequest<{
+      branding: {
+        academyName: string;
+        tagline: string;
+        hotline: string;
+        supportEmail: string;
+      };
+      faqs: AcademyFaqItem[];
+      academicSummary: {
+        sessionQuizPassPct: number;
+        minVideoWatchPct: number;
+        requiredSessionCompletionPct: number;
+        finalExamPassPct: number;
+        finalExamMaxAttempts: number;
+        signupFreeInterviewCredits: number;
+        enrollmentBonusInterviewCredits: number;
+        interviewSessionCreditCost: number;
+        orderExpirationMinutes: number;
+      };
+    }>('/public/system-config', { method: 'GET' }),
 };

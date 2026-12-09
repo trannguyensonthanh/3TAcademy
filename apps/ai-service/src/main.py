@@ -17,11 +17,13 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from .api.routes.analytics_ai import analytics_router
 from .api.routes.career_ai import career_router
 from .api.routes.grading_ai import grading_router
 from .api.routes.media_ai import media_router
 from .api.routes.proctoring_ai import proctoring_router
 from .api.routes.rag_chat import rag_chat_router
+from .api.routes.recommendation_ai import recommendation_router
 from .core.config import get_gemini_domain_key_status, has_any_valid_gemini_key, settings
 from .core.db import close_db_pool, get_db_pool
 from .core.llm_gateway import LLMGateway, close_http_client
@@ -78,6 +80,8 @@ app.include_router(rag_chat_router)
 app.include_router(career_router)
 app.include_router(media_router)
 app.include_router(proctoring_router)
+app.include_router(recommendation_router)
+app.include_router(analytics_router)
 
 
 @app.get("/health")

@@ -587,6 +587,7 @@ export interface Enrollment {
   isNewEnrollment?: boolean;
   dropoutRiskScore: number;
   riskLevel: DropoutRiskLevel;
+  riskReasons?: string[];
   questionsCount?: number;
   sessionProgressList?: StudentSessionProgressSummary[];
   studentQuestions?: StudentQuestionSummary[];

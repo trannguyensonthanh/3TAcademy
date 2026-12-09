@@ -1,5 +1,5 @@
 {
-  "evaluatedAtUtc": "2026-11-30T06:03:44.767756+00:00",
+  "evaluatedAtUtc": "2026-12-05T08:26:14.830739+00:00",
   "cvPdfParsing": {
     "twoColumnDetected": true,
     "sixBlockExtractionRecall": 1.0,
@@ -24,9 +24,9 @@
     },
     "v1": {
       "pairwiseWinRate": 1.0,
-      "meanHesitantCorrectScore": 90.65,
-      "meanVerboseBullshitScore": 21.3,
-      "meanScoreMargin": 69.35,
+      "meanHesitantCorrectScore": 90.82,
+      "meanVerboseBullshitScore": 22.5,
+      "meanScoreMargin": 68.32,
       "bullshitCapComplianceRate": 1.0
     },
     "honestyClassificationAccuracy": 1.0,
@@ -36,23 +36,23 @@
         "domain": "Backend ACID",
         "hesitantScore": 94.7,
         "hesitantFluency": 92.5,
-        "bullshitScore": 21.3,
+        "bullshitScore": 22.5,
         "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
       },
       {
         "id": "pair_02_hybrid_rag_rbac",
         "domain": "AI / Hybrid RAG",
-        "hesitantScore": 89.9,
+        "hesitantScore": 90.3,
         "hesitantFluency": 92.5,
-        "bullshitScore": 21.3,
+        "bullshitScore": 22.5,
         "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
       },
       {
         "id": "pair_03_spark_watermark",
         "domain": "Data Streaming",
-        "hesitantScore": 87.2,
+        "hesitantScore": 87.0,
         "hesitantFluency": 92.5,
-        "bullshitScore": 21.3,
+        "bullshitScore": 22.5,
         "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
       },
       {
@@ -60,23 +60,23 @@
         "domain": "Caching & Scale",
         "hesitantScore": 93.5,
         "hesitantFluency": 86.5,
-        "bullshitScore": 21.3,
+        "bullshitScore": 22.5,
         "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
       },
       {
         "id": "pair_05_p95_incident",
         "domain": "Production Incident",
-        "hesitantScore": 89.9,
+        "hesitantScore": 90.3,
         "hesitantFluency": 92.5,
-        "bullshitScore": 21.3,
+        "bullshitScore": 22.5,
         "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
       },
       {
         "id": "pair_06_llm_guardrail",
         "domain": "LLMOps & Reliability",
-        "hesitantScore": 88.7,
+        "hesitantScore": 89.1,
         "hesitantFluency": 86.5,
-        "bullshitScore": 21.3,
+        "bullshitScore": 22.5,
         "bullshitCategory": "OFF_TOPIC_OR_EVASIVE"
       }
     ],

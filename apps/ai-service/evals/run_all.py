@@ -115,6 +115,8 @@ def render_master_markdown(master: Dict[str, Any]) -> str:
     rag = master["hybridRag"]
     career = master["careerAi"]
     asr = master["speechAsr"]
+    rec = master.get("courseRecommendation")
+    drp = master.get("dropoutEarlyWarning")
     cov = master["datasetCoverageDiagnostics"]
     reg = master["modelRegistry"]
 
@@ -196,12 +198,56 @@ def render_master_markdown(master: Dict[str, Any]) -> str:
             f"| **{r['concurrentUsers']} người** | {r['totalRequests']} | `{r['p50Ms']}` | `{r['p95Ms']}` | `{r['throughputFps']}` | {r['errorCount']} |"
         )
 
+    if rec and "variants" in rec:
+        rec_v0 = rec["variants"]["v0"]["metrics"]
+        rec_v1 = rec["variants"]["v1"]["metrics"]
+        rec_v2 = rec["variants"]["v2"]["metrics"]
+        lines.extend(
+            [
+                "",
+                "---",
+                "",
+                "## 5. Trụ cột 5: Khuyến Nghị Khóa Học Cá Nhân Hóa Lai 4 Thành Phần (`V0 -> V1 -> V2`)",
+                "",
+                f"- **Bộ kiểm chuẩn:** `{rec['caseCount']}` hồ sơ người học đa kịch bản (`recommendation_golden_vi.jsonl`) × `{rec['catalogSize']}` khóa học chuẩn.",
+                "",
+                "| Thước đo định lượng | `V0` (Lexical + Popularity) | `V1` (Pure Semantic Vector) | `V2` (Hybrid: Semantic + Skill-Gap + Prereq + Behavior) |",
+                "| :--- | :---: | :---: | :---: |",
+                f"| **HitRate@1 (↑)** | `{rec_v0['hitRateAt1']}` | `{rec_v1['hitRateAt1']}` | **`{rec_v2['hitRateAt1']}`** |",
+                f"| **Recall@2 / Precision@2 (↑)** | `{rec_v0['recallAt2']}` / `{rec_v0['precisionAt2']}` | `{rec_v1['recallAt2']}` / `{rec_v1['precisionAt2']}` | **`{rec_v2['recallAt2']}` / `{rec_v2['precisionAt2']}`** |",
+                f"| **MRR / NDCG@3 (↑)** | `{rec_v0['mrr']}` / `{rec_v0['ndcgAt3']}` | `{rec_v1['mrr']}` / `{rec_v1['ndcgAt3']}` | **`{rec_v2['mrr']}` / `{rec_v2['ndcgAt3']}`** |",
+                f"| **Prerequisite Violation Rate (↓)** | `{rec_v0['prerequisiteViolationRate']}` | `{rec_v1['prerequisiteViolationRate']}` | **`{rec_v2['prerequisiteViolationRate']}`** |",
+            ]
+        )
+
+    if drp and "variants" in drp:
+        drp_v0 = drp["variants"]["v0"]["metrics"]
+        drp_v1 = drp["variants"]["v1"]["metrics"]
+        lines.extend(
+            [
+                "",
+                "---",
+                "",
+                "## 6. Trụ cột 6: Dự Báo Sớm Nguy Cơ Không Hoàn Thành Khóa Học Có Giải Thích (`V0 -> V1`)",
+                "",
+                f"- **Bộ kiểm chuẩn:** `{drp['caseCount']}` quỹ đạo học viên thực tế (`dropout_golden_vi.jsonl`, gồm Học viên kẹt học thuật đang đăng nhập, Học viên lớp mới mở chưa khai giảng & Học viên bỏ bẵng).",
+                "",
+                "| Thước đo định lượng | `V0` (Naive Inactivity Baseline) | `V1` (4-Feature Early-Warning + Explainable) |",
+                "| :--- | :---: | :---: |",
+                f"| **Accuracy / F1-Score (↑)** | `{drp_v0['accuracy']}` / `{drp_v0['f1Score']}` | **`{drp_v1['accuracy']}` / `{drp_v1['f1Score']}`** |",
+                f"| **Precision / Recall (↑)** | `{drp_v0['precision']}` / `{drp_v0['recall']}` | **`{drp_v1['precision']}` / `{drp_v1['recall']}`** |",
+                f"| **ROC-AUC (↑)** | `{drp_v0['rocAuc']}` | **`{drp_v1['rocAuc']}`** |",
+                f"| **High-Risk Recall (↑)** | `{drp_v0['highRiskRecall']}` | **`{drp_v1['highRiskRecall']}`** |",
+                f"| **New Cohort False Alarm Rate (↓)** | `{drp_v0['newOpeningCohortFalseAlarmRate']}` | **`{drp_v1['newOpeningCohortFalseAlarmRate']}`** |",
+            ]
+        )
+
     lines.extend(
         [
             "",
             "---",
             "",
-            "## 5. Chẩn Đoán Độ Phủ Dữ Liệu Thực Địa (`evals/datasets/local_v1`)",
+            "## 7. Chẩn Đoán Độ Phủ Dữ Liệu Thực Địa (`evals/datasets/local_v1`)",
             "",
             f"- **Thống kê mẫu hiện có trên đĩa:** `{json.dumps(cov['counts'], ensure_ascii=False)}`",
             f"- **Đủ cỡ mẫu thống kê thực địa (`isStatisticallySufficient`):** `{cov['isStatisticallySufficient']}`",
@@ -220,6 +266,8 @@ def run_master_summary(recompute: bool = False) -> Dict[str, Any]:
     rag_json = REPORTS_DIR / "rag_ablation_v0_v1_v2_vi.json"
     career_json = REPORTS_DIR / "career_ablation_v0_v1_vi.json"
     asr_json = REPORTS_DIR / "asr_ablation_v0_v1_smoke.json"
+    rec_json = REPORTS_DIR / "recommendation_ablation_v0_v1_v2_vi.json"
+    drp_json = REPORTS_DIR / "dropout_ablation_v0_v1_vi.json"
 
     cv_data = _load_or_run_json(
         cv_json,
@@ -241,6 +289,16 @@ def run_master_summary(recompute: bool = False) -> Dict[str, Any]:
         ("evals.asr.runner", "--mode", "smoke", "--variant", "all"),
         recompute,
     )
+    rec_data = _load_or_run_json(
+        rec_json,
+        ("evals.recommendation.runner", "--variant", "all"),
+        recompute,
+    )
+    drp_data = _load_or_run_json(
+        drp_json,
+        ("evals.dropout.runner", "--variant", "all"),
+        recompute,
+    )
     coverage_diag = inspect_local_dataset_coverage()
 
     master = {
@@ -251,6 +309,8 @@ def run_master_summary(recompute: bool = False) -> Dict[str, Any]:
         "careerAi": career_data,
         "speechAsr": asr_data,
         "proctoringCv": cv_data,
+        "courseRecommendation": rec_data,
+        "dropoutEarlyWarning": drp_data,
     }
 
     out_json = REPORTS_DIR / "MASTER_AI_EVALUATION_SUMMARY.json"

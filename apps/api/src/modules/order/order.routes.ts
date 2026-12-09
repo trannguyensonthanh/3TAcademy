@@ -45,6 +45,10 @@ import { validate } from '../../middlewares/validate.js';
 import { resolveCohort } from '../../db/helpers.js';
 import { env } from '../../config/env.js';
 import {
+  getAcademicCompletionPolicy,
+  type AcademicCompletionPolicy,
+} from '../../config/academicPolicy.js';
+import {
   buildSepayWebhookUrls,
   extractOrderCodeFromSepayPayload,
   isIncomingSepayTransfer,
@@ -69,18 +73,18 @@ const createOrderSchema = z.object({
   forceNew: z.boolean().optional(),
 });
 
-/** Trích xuất tên ngân hàng thực tế từ payload Webhook SePay (`gateway`), mặc định trả `SEPAY_BANK_NAME`. */
-function extractBankNameFromTxn(rawPayload: unknown): string {
+/** Trích xuất tên ngân hàng thực tế từ payload Webhook SePay (`gateway`), mặc định trả cấu hình động `sepayBankName`. */
+function extractBankNameFromTxn(rawPayload: unknown, fallbackBankName?: string): string {
   if (rawPayload && typeof rawPayload === 'object') {
     const gw = (rawPayload as Record<string, unknown>).gateway;
     if (typeof gw === 'string' && gw.trim()) return gw.trim();
   }
-  return env.SEPAY_BANK_NAME;
+  return fallbackBankName || env.SEPAY_BANK_NAME;
 }
 
 /**
  * Dựng payload hiển thị mã **VietQR SePay** trả về Frontend để học viên quét thanh toán.
- * - **Mục tiêu:** Nhúng chính xác số tài khoản (`SEPAY_ACCOUNT_NUMBER`), ngân hàng (`SEPAY_BANK_NAME`),
+ * - **Mục tiêu:** Nhúng chính xác số tài khoản (`sepayAccountNumber`), ngân hàng (`sepayBankName`),
  *   số tiền học phí (`amountVnd`) và nội dung chuyển khoản chứa mã đơn (`order.orderCode`) vào URL `qr.sepay.vn/img`.
  */
 function buildOrderQrResponse(
@@ -91,11 +95,12 @@ function buildOrderQrResponse(
     expiresAt: Date;
   },
   cohort: { id: number; code: string; name: string },
-  courseTitle: string
+  courseTitle: string,
+  policy?: Pick<AcademicCompletionPolicy, 'sepayBankName' | 'sepayAccountNumber' | 'sepayAccountHolder'>
 ) {
-  const bankName = env.SEPAY_BANK_NAME;
-  const accountNumber = env.SEPAY_ACCOUNT_NUMBER;
-  const accountHolder = env.SEPAY_ACCOUNT_HOLDER;
+  const bankName = policy?.sepayBankName || env.SEPAY_BANK_NAME;
+  const accountNumber = policy?.sepayAccountNumber || env.SEPAY_ACCOUNT_NUMBER;
+  const accountHolder = policy?.sepayAccountHolder || env.SEPAY_ACCOUNT_HOLDER;
   const transferContent = order.orderCode;
   const qrImageUrl = `https://qr.sepay.vn/img?bank=${encodeURIComponent(bankName)}&acc=${encodeURIComponent(accountNumber)}&template=compact&amount=${order.amountVnd}&des=${encodeURIComponent(transferContent)}`;
 
@@ -333,6 +338,9 @@ export async function fulfillOrderPayment(
         },
       });
 
+    const policy = await getAcademicCompletionPolicy();
+    const bonusCredits = policy.enrollmentBonusInterviewCredits;
+
     if (isNewlyActivated) {
       await tx
         .update(cohorts)
@@ -342,21 +350,25 @@ export async function fulfillOrderPayment(
         })
         .where(eq(cohorts.id, activeOrder.cohortId));
 
-      await tx
-        .update(userProfiles)
-        .set({
-          interviewCredits: sql`${userProfiles.interviewCredits} + 4`,
-          updatedAt: new Date(),
-        })
-        .where(eq(userProfiles.accountId, activeOrder.accountId));
+      if (bonusCredits > 0) {
+        await tx
+          .update(userProfiles)
+          .set({
+            interviewCredits: sql`${userProfiles.interviewCredits} + ${bonusCredits}`,
+            updatedAt: new Date(),
+          })
+          .where(eq(userProfiles.accountId, activeOrder.accountId));
+      }
     }
 
     if (!wasAlreadyPaid) {
+      const bonusSuffix =
+        bonusCredits > 0 ? ` (+${bonusCredits} lượt Luyện phỏng vấn AI)` : '';
       await tx.insert(notifications).values({
         recipientId: activeOrder.accountId,
         type: 'PAYMENT_CONFIRMED',
         title: `Thanh toán thành công đơn ${activeOrder.orderCode}`,
-        body: `Hệ thống SePay đã xác nhận chuyển khoản ${activeOrder.amountVnd.toLocaleString('vi-VN')}đ. Chào mừng bạn vào đợt học ${cohort?.code || ''} (+4 lượt Luyện phỏng vấn AI)!`,
+        body: `Hệ thống SePay đã xác nhận chuyển khoản ${activeOrder.amountVnd.toLocaleString('vi-VN')}đ. Chào mừng bạn vào đợt học ${cohort?.code || ''}${bonusSuffix}!`,
         metadata: { orderCode: activeOrder.orderCode, cohortId: activeOrder.cohortId },
       });
     }
@@ -568,9 +580,10 @@ orderRouter.post('/orders', requireAuth, validate(createOrderSchema), async (req
     }
 
     // Bước 3: Áp dụng Idempotency — nếu đã có đơn PAID thì tự vá enrollment và trả lại; nếu đã có đơn PENDING còn hạn thì tái sử dụng/gia hạn
+    const policy = await getAcademicCompletionPolicy();
     const nowMs = Date.now();
-    const ORDER_TTL_MS = 15 * 60 * 1000;
-    const MIN_REMAINING_MS = 2 * 60 * 1000;
+    const ORDER_TTL_MS = policy.orderExpirationMinutes * 60 * 1000;
+    const MIN_REMAINING_MS = Math.min(2 * 60 * 1000, Math.floor(ORDER_TTL_MS / 3));
     const scopedIdemKey =
       idempotencyKey && idempotencyKey.trim()
         ? `${accountId}:${idempotencyKey.trim()}`.slice(0, 100)
@@ -620,12 +633,12 @@ orderRouter.post('/orders', requireAuth, validate(createOrderSchema), async (req
           };
         }
 
-        res.status(200).json(buildOrderQrResponse(reusableOrder, cohort, courseTitle));
+        res.status(200).json(buildOrderQrResponse(reusableOrder, cohort, courseTitle, policy));
         return;
       }
     }
 
-    // Bước 4: Sinh mã đơn chuẩn `3T<8-chữ-số-timestamp><accountId>` (TTL 15 phút) và upsert an toàn theo `idempotencyKey`
+    // Bước 4: Sinh mã đơn chuẩn `3T<8-chữ-số-timestamp><accountId>` (TTL cấu hình động) và upsert an toàn theo `idempotencyKey`
     const orderCode = `3T${Date.now().toString().slice(-8)}${accountId}`;
     const expiresAt = new Date(nowMs + ORDER_TTL_MS);
     const finalIdemKey = scopedIdemKey && !forceNew ? scopedIdemKey : `idem_${orderCode}`;
@@ -647,7 +660,7 @@ orderRouter.post('/orders', requireAuth, validate(createOrderSchema), async (req
       })
       .returning();
 
-    res.status(201).json(buildOrderQrResponse(order!, cohort, courseTitle));
+    res.status(201).json(buildOrderQrResponse(order!, cohort, courseTitle, policy));
   } catch (err) {
     next(err);
   }
@@ -685,6 +698,7 @@ orderRouter.get('/orders/my-history', requireAuth, async (req, res, next) => {
         .map((t) => [t.orderId!, t])
     );
 
+    const policy = await getAcademicCompletionPolicy();
     const receipts = userOrders.map((ord) => {
       const ch = cohortMap.get(ord.cohortId);
       const cr = ch ? courseMap.get(ch.courseId) : undefined;
@@ -696,7 +710,7 @@ orderRouter.get('/orders/my-history', requireAuth, async (req, res, next) => {
         courseTitle: cr?.title || ch?.name || '',
         amountVnd: ord.amountVnd,
         paidAt: paidDate.toLocaleDateString('vi-VN'),
-        bankName: extractBankNameFromTxn(tx?.rawPayload),
+        bankName: extractBankNameFromTxn(tx?.rawPayload, policy.sepayBankName),
         transactionRef: tx?.gatewayTxnId || `SEPAY-${ord.orderCode}`,
       };
     });
@@ -802,6 +816,7 @@ orderRouter.get('/orders/:orderCode', requireAuth, async (req, res, next) => {
       ? await db.select().from(courses).where(eq(courses.id, cohort.courseId)).limit(1)
       : [];
 
+    const policy = await getAcademicCompletionPolicy();
     const receipt =
       order.status === 'PAID'
         ? {
@@ -810,7 +825,7 @@ orderRouter.get('/orders/:orderCode', requireAuth, async (req, res, next) => {
             courseTitle: course?.title || cohort?.name || '',
             amountVnd: order.amountVnd,
             paidAt: (order.paidAt || order.createdAt).toLocaleDateString('vi-VN'),
-            bankName: extractBankNameFromTxn(txn?.rawPayload),
+            bankName: extractBankNameFromTxn(txn?.rawPayload, policy.sepayBankName),
             transactionRef: txn?.gatewayTxnId || `SEPAY-${order.orderCode}`,
           }
         : undefined;

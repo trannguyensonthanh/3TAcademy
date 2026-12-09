@@ -199,6 +199,7 @@ export class AiServiceClient {
         ? { question: questionOrPayload }
         : questionOrPayload;
     return this.request<{
+      catalogCourseSlug?: string;
       recommendedCourseSlug?: string;
       recommendedCohortId?: string;
       recommendedCohortCodes?: string[];
@@ -847,6 +848,80 @@ export class AiServiceClient {
       },
       correlationId,
       12000
+    );
+  }
+
+  async recommendCourses(
+    payload: {
+      learner: Record<string, unknown>;
+      courses: Array<Record<string, unknown>>;
+      topK?: number;
+      mode?: 'v0' | 'v1' | 'v2';
+      excludeEnrolled?: boolean;
+    },
+    correlationId?: string
+  ) {
+    return this.request<{
+      mode: string;
+      embeddingModel: string;
+      recommendations: Array<any>;
+    }>(
+      '/api/v1/ai/recommendations/courses',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      correlationId,
+      10000
+    );
+  }
+
+  async scoreEnrollmentsDropoutRisk(
+    enrollmentsPayload: Array<{
+      enrollmentId: string;
+      status?: string;
+      finalExamPassed?: boolean;
+      totalSessionsCount: number;
+      replayReadySessionsCount: number;
+      completedSessionsCount: number;
+      daysSinceLastActivity: number;
+      daysSinceEnrolled: number;
+      failedQuizAttemptsCount: number;
+      totalQuizAttemptsCount: number;
+      bestFailedQuizScorePct?: number | null;
+      passScorePct?: number;
+      uncompletedSessionsWithEarlyPauseCount: number;
+      startedUncompletedSessionsCount: number;
+      strugglingQuizLabel?: string | null;
+      pausedVideoLabel?: string | null;
+    }>,
+    correlationId?: string
+  ) {
+    return this.request<{
+      count: number;
+      model: string;
+      predictions: Array<{
+        enrollmentId: string;
+        dropoutRiskScore: number;
+        riskLevel: 'LOW' | 'MEDIUM' | 'HIGH';
+        featureBreakdown: {
+          paceLag: number;
+          inactivity: number;
+          quizStruggle: number;
+          videoDropoff: number;
+          synergyBoost: number;
+        };
+        riskReasonsVi: string[];
+        modelVariant: string;
+      }>;
+    }>(
+      '/api/v1/ai/analytics/dropout-risk',
+      {
+        method: 'POST',
+        body: JSON.stringify({ enrollments: enrollmentsPayload }),
+      },
+      correlationId,
+      6000
     );
   }
 

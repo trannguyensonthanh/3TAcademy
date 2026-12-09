@@ -54,6 +54,10 @@ import {
 import { authApi } from '../services/auth.api';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { SessionVideoPlayer } from '../components/SessionVideoPlayer';
+import {
+  InstructorCoursesManager,
+  InstructorProfileWorkspace,
+} from '../components/InstructorProfileAndCoursesPanel';
 
 interface BehindScheduleStudent {
   id: string;
@@ -125,10 +129,17 @@ export const InstructorPortalView: React.FC = () => {
     () => teachApi.getInstructorSchedule(),
     [currentUser?.id]
   );
-  const { data: instructorCohortsData } = useAsyncData(
+  const { data: instructorCohortsData, refetch: refetchInstructorCohorts } = useAsyncData(
     () => teachApi.getInstructorCohorts(),
     [currentUser?.id]
   );
+  const [manageModeTab, setManageModeTab] = useState<'COHORTS' | 'COURSES'>('COHORTS');
+  const [showNewLessonForm, setShowNewLessonForm] = useState<boolean>(false);
+  const [newLessonTitle, setNewLessonTitle] = useState<string>('');
+  const [newLessonSummary, setNewLessonSummary] = useState<string>('');
+  const [newLessonScheduledStart, setNewLessonScheduledStart] = useState<string>('');
+  const [newLessonSaving, setNewLessonSaving] = useState<boolean>(false);
+  const [newLessonNotice, setNewLessonNotice] = useState<string | null>(null);
 
   const [analyticsCohortId, setAnalyticsCohortId] = useState<string>('1');
   const [enrollmentsState, setEnrollmentsState] = useState<Enrollment[]>([]);
@@ -190,6 +201,12 @@ export const InstructorPortalView: React.FC = () => {
       label: 'Xem lại ca thi cuối khóa',
       path: '/teach/schedule',
       icon: Camera,
+    },
+    {
+      id: 'INSTRUCTOR_PROFILE',
+      label: 'Hồ sơ giảng viên',
+      path: '/teach/profile',
+      icon: Award,
     },
   ];
 
@@ -1627,18 +1644,54 @@ export const InstructorPortalView: React.FC = () => {
           instructorSidebarTab === 'QUIZ_BUILDER') && (
           <div className="space-y-6">
             {/* --------------------------------------------------------------
-                CẤP 1: DANH SÁCH CÁC LỚP ĐANG DẠY
+                CẤP 1: DANH SÁCH CÁC LỚP ĐANG DẠY HOẶC QUẢN LÝ KHÓA HỌC & ĐỀ CƯƠNG
                -------------------------------------------------------------- */}
             {cohortFlowLevel === 'LEVEL_1_COHORTS' && (
               <div className="space-y-6">
-                <div>
-                  <h1 className="text-xl sm:text-2xl font-bold">
-                    Lớp đang phụ trách (Quản lý Buổi học, Tài liệu &amp; Đề kiểm tra)
-                  </h1>
-                  <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] mt-1">
-                    Chọn một lớp học bên dưới để xem danh sách các buổi học, đề thi tốt nghiệp cuối khóa và tiến độ học viên của lớp đó.
-                  </p>
+                <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h1 className="text-xl sm:text-2xl font-bold">
+                      Quản lý Lớp học, Khóa học &amp; Chương trình Bài giảng
+                    </h1>
+                    <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] mt-1">
+                      Điều hành các đợt lớp đang giảng dạy hoặc khởi tạo &amp; biên tập khóa học chuyên môn, đề cương bài học.
+                    </p>
+                  </div>
+
+                  <div className="inline-flex items-center gap-1.5 p-1.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setManageModeTab('COHORTS')}
+                      className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        manageModeTab === 'COHORTS'
+                          ? 'bg-[#10B981] text-white shadow-xs'
+                          : 'text-[#475569] dark:text-[#94A3B8]'
+                      }`}
+                    >
+                      Đợt lớp đang dạy ({effectiveCohorts.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setManageModeTab('COURSES')}
+                      className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        manageModeTab === 'COURSES'
+                          ? 'bg-[#10B981] text-white shadow-xs'
+                          : 'text-[#475569] dark:text-[#94A3B8]'
+                      }`}
+                    >
+                      Khóa học &amp; Đề cương
+                    </button>
+                  </div>
                 </div>
+
+                {manageModeTab === 'COURSES' ? (
+                  <InstructorCoursesManager
+                    onCohortCreated={() => {
+                      void refetchInstructorCohorts();
+                      void refetchSchedule();
+                    }}
+                  />
+                ) : (
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   {effectiveCohorts.map((cohort) => {
@@ -1723,6 +1776,7 @@ export const InstructorPortalView: React.FC = () => {
                     );
                   })}
                 </div>
+                )}
               </div>
             )}
 
@@ -1795,11 +1849,126 @@ export const InstructorPortalView: React.FC = () => {
                         Bấm vào từng buổi học để mở không gian chi tiết (Livestream / Bản ghi, Tài liệu tóm tắt &amp; bài kiểm tra trắc nghiệm của buổi đó).
                       </p>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569] dark:text-[#94A3B8] px-3 py-1 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]">
-                      <Lock className="w-3.5 h-3.5 text-[#10B981]" />
-                      Tên buổi học &amp; lịch trình chuẩn do Học viện thiết lập
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowNewLessonForm((prev) => !prev);
+                        setNewLessonNotice(null);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>{showNewLessonForm ? 'Đóng biểu mẫu' : 'Thêm buổi học mới'}</span>
+                    </button>
                   </div>
+
+                  {newLessonNotice && (
+                    <div className="p-3.5 rounded-xl bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 text-xs font-bold">
+                      ✓ {newLessonNotice}
+                    </div>
+                  )}
+
+                  {showNewLessonForm && (
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        if (!newLessonTitle.trim()) return;
+                        setNewLessonSaving(true);
+                        setNewLessonNotice(null);
+                        try {
+                          const res = await teachApi.createCohortSession(
+                            String(selectedCohort.id),
+                            {
+                              title: newLessonTitle.trim(),
+                              aiSummaryMd: newLessonSummary.trim() || undefined,
+                              scheduledStart: newLessonScheduledStart
+                                ? new Date(newLessonScheduledStart).toISOString()
+                                : undefined,
+                            }
+                          );
+                          setCohortDetailSessions((prev) => [...prev, res.session]);
+                          setNewLessonTitle('');
+                          setNewLessonSummary('');
+                          setNewLessonScheduledStart('');
+                          setShowNewLessonForm(false);
+                          setNewLessonNotice(
+                            `Đã thêm Buổi ${res.session.sessionOrder}: "${res.session.title}" kèm đề Quiz nháp!`
+                          );
+                          void refetchSchedule();
+                        } catch (err) {
+                          setNewLessonNotice(
+                            err instanceof Error
+                              ? err.message
+                              : 'Không thể thêm buổi học mới (kiểm tra trùng giờ dạy).'
+                          );
+                        } finally {
+                          setNewLessonSaving(false);
+                        }
+                      }}
+                      className="p-5 rounded-2xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#10B981] space-y-3 text-xs"
+                    >
+                      <div className="font-bold text-sm">
+                        Thêm bài học / buổi giảng bổ trợ vào lớp {selectedCohort.code}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div className="sm:col-span-2">
+                          <label className="block font-semibold mb-1">Tiêu đề buổi học *</label>
+                          <input
+                            type="text"
+                            required
+                            value={newLessonTitle}
+                            onChange={(e) => setNewLessonTitle(e.target.value)}
+                            placeholder="VD: Chuyên đề mở rộng — Tối ưu hóa truy vấn Vector quy mô lớn"
+                            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-semibold mb-1">
+                            Thời gian dự kiến (tùy chọn)
+                          </label>
+                          <input
+                            type="datetime-local"
+                            value={newLessonScheduledStart}
+                            onChange={(e) => setNewLessonScheduledStart(e.target.value)}
+                            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block font-semibold mb-1">
+                          Tóm tắt nội dung &amp; mục tiêu buổi học
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={newLessonSummary}
+                          onChange={(e) => setNewLessonSummary(e.target.value)}
+                          placeholder="Tóm tắt kiến thức trọng tâm để Trợ giảng AI và học viên nắm bắt..."
+                          className="w-full p-3 rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                        />
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowNewLessonForm(false)}
+                          className="px-3.5 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] font-semibold cursor-pointer"
+                        >
+                          Hủy
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={newLessonSaving}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white font-bold cursor-pointer disabled:opacity-60"
+                        >
+                          {newLessonSaving ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Save className="w-3.5 h-3.5" />
+                          )}
+                          <span>Lưu buổi học mới</span>
+                        </button>
+                      </div>
+                    </form>
+                  )}
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {displayCohortSessions.map((sess) => {
@@ -3577,21 +3746,38 @@ export const InstructorPortalView: React.FC = () => {
                               </td>
 
                               <td className="py-3.5 px-3">
-                                <span
-                                  className={`inline-flex px-2.5 py-1 rounded-md font-bold text-[11px] ${
-                                    enr.riskLevel === 'LOW'
-                                      ? 'bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300'
-                                      : enr.riskLevel === 'MEDIUM'
-                                        ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                                        : 'bg-[#EF4444]/15 text-[#EF4444]'
-                                  }`}
-                                >
-                                  {enr.riskLevel === 'LOW'
-                                    ? 'Đúng tiến độ'
-                                    : enr.riskLevel === 'MEDIUM'
-                                      ? 'Cần lưu ý'
-                                      : 'Cần hỗ trợ sớm'}
-                                </span>
+                                <div className="space-y-1 max-w-[210px]">
+                                  <span
+                                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-bold text-[11px] ${
+                                      enr.riskLevel === 'LOW'
+                                        ? 'bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300'
+                                        : enr.riskLevel === 'MEDIUM'
+                                          ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                          : 'bg-[#EF4444]/15 text-[#EF4444]'
+                                    }`}
+                                  >
+                                    <span>
+                                      {enr.riskLevel === 'LOW'
+                                        ? 'Đúng tiến độ'
+                                        : enr.riskLevel === 'MEDIUM'
+                                          ? 'Cần lưu ý'
+                                          : 'Cần hỗ trợ sớm'}
+                                    </span>
+                                    {enr.riskLevel !== 'LOW' && (
+                                      <span className="font-mono text-[10px] opacity-85">
+                                        ({Math.round((enr.dropoutRiskScore || 0) * 100)}%)
+                                      </span>
+                                    )}
+                                  </span>
+                                  {enr.riskReasons && enr.riskReasons.length > 0 && (
+                                    <div
+                                      title={enr.riskReasons.join(' · ')}
+                                      className="text-[10px] text-[#475569] dark:text-[#94A3B8] truncate"
+                                    >
+                                      {enr.riskReasons[0]}
+                                    </div>
+                                  )}
+                                </div>
                               </td>
 
                               <td className="py-3.5 px-3 text-right">
@@ -4018,6 +4204,18 @@ export const InstructorPortalView: React.FC = () => {
                               <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                                 Còn thiếu {enr.missingQuizzesCount} bài kiểm tra · Điểm TB: {enr.avgScorePct}% · Hoạt động gần nhất: {enr.lastActivityAt.slice(0, 10)}
                               </p>
+                              {enr.riskReasons && enr.riskReasons.length > 0 && (
+                                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                  {enr.riskReasons.map((reason, rIdx) => (
+                                    <span
+                                      key={rIdx}
+                                      className="px-2 py-0.5 rounded bg-white dark:bg-[#111A15] border border-[#EF4444]/30 text-[10px] font-semibold text-[#EF4444]"
+                                    >
+                                      • {reason}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
                             </div>
 
                             <div className="flex items-center gap-2 shrink-0">
@@ -4545,6 +4743,53 @@ export const InstructorPortalView: React.FC = () => {
                 </div>
               </div>
 
+              {/* Chẩn đoán sớm nguy cơ bỏ học & tín hiệu học thuật từ AI */}
+              <div
+                className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
+                  selectedStudentDetail.riskLevel === 'HIGH'
+                    ? 'bg-rose-50/60 dark:bg-rose-950/20 border-rose-500/35'
+                    : selectedStudentDetail.riskLevel === 'MEDIUM'
+                      ? 'bg-amber-50/60 dark:bg-amber-950/20 border-amber-500/35'
+                      : 'bg-[#F7FBF9] dark:bg-[#090F0C] border-[#E2ECE7] dark:border-[#1E2D24]'
+                }`}
+              >
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                      Chẩn đoán tiến độ &amp; nguy cơ bỏ học (AI Early-Warning V1):
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded font-mono font-bold text-[11px] ${
+                        selectedStudentDetail.riskLevel === 'HIGH'
+                          ? 'bg-[#EF4444]/15 text-[#EF4444]'
+                          : selectedStudentDetail.riskLevel === 'MEDIUM'
+                            ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                            : 'bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300'
+                      }`}
+                    >
+                      {selectedStudentDetail.riskLevel} ·{' '}
+                      {Math.round((selectedStudentDetail.dropoutRiskScore || 0) * 100)}%
+                    </span>
+                    <span className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                      Hoạt động gần nhất: <strong>{selectedStudentDetail.lastActivityAt}</strong>
+                    </span>
+                  </div>
+                  {selectedStudentDetail.riskReasons &&
+                    selectedStudentDetail.riskReasons.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {selectedStudentDetail.riskReasons.map((rs, idx) => (
+                          <span
+                            key={idx}
+                            className="px-2.5 py-0.5 rounded-md bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] text-[11px] font-medium text-[#334155] dark:text-[#CBD5E1]"
+                          >
+                            {rs}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                </div>
+              </div>
+
               {/* A. Tiến độ từng buổi học của học viên */}
               <div className="space-y-3">
                 <h3 className="text-sm font-bold flex items-center gap-2">
@@ -4676,6 +4921,11 @@ export const InstructorPortalView: React.FC = () => {
             </div>
           </div>
         )}
+
+        {/* ==================================================================
+            7. HỒ SƠ CHUYÊN MÔN GIẢNG VIÊN (/teach/profile — MỤC 3.4 ĐỀ CƯƠNG)
+           ================================================================== */}
+        {instructorSidebarTab === 'INSTRUCTOR_PROFILE' && <InstructorProfileWorkspace />}
       </div>
     </div>
   );

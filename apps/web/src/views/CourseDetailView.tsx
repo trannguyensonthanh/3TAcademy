@@ -23,6 +23,7 @@ import {
 import { AvatarWithFallback } from '../components/BotanicalStickers';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { catalogApi } from '../services/catalog.api';
+import { learningApi } from '../services/learning.api';
 
 const DIFFICULTY_TEXT: Record<number, string> = {
   1: 'Nhập môn',
@@ -55,6 +56,16 @@ export const CourseDetailView: React.FC<{ slug: string }> = ({ slug }) => {
     () => catalogApi.getCourseBySlug(cleanSlug),
     [cleanSlug]
   );
+
+  React.useEffect(() => {
+    if (!cleanSlug) return;
+    void learningApi
+      .trackLearnerInteraction({
+        interactionType: 'COURSE_VIEW',
+        courseIdOrSlug: cleanSlug,
+      })
+      .catch(() => undefined);
+  }, [cleanSlug]);
 
   const matchedContextCourse = courses.find((c) => c.slug === cleanSlug);
   const course = detailData?.course

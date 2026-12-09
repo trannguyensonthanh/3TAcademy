@@ -1172,7 +1172,7 @@ async def node_generate_and_verify_citations(state: AgentGraphState) -> Dict[str
         )
         return {
             "answer_md": answer_md,
-            "detected_topic": f"Mở rộng kiến thức · {skill_names[0] if skill_names else course_title}",
+            "detected_topic": f"Mở rộng kiến thức · {meta.get('sessionTitle') or course_title}",
             "verified_citations": [],
             "trace": trace,
         }
@@ -1228,7 +1228,7 @@ async def node_generate_and_verify_citations(state: AgentGraphState) -> Dict[str
         "Hãy giải đáp dễ hiểu, chính xác và gắn liền với học liệu."
     )
     prompt = "\n\n".join(tutor_parts)
-    detected_topic = skill_names[0] if skill_names else course_title
+    detected_topic = str(meta.get("sessionTitle") or (skill_names[0] if skill_names else course_title))
 
     try:
         raw_ans = await LLMGateway.generate_text(

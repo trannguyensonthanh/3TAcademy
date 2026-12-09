@@ -57,6 +57,9 @@ import {
   discussionPosts,
   notifications,
   userProfiles,
+  instructorProfiles,
+  categories,
+  systemSettings,
   accounts,
   skills,
   courseSkills,
@@ -74,6 +77,8 @@ import {
 } from '../../integrations/studyReminder.service.js';
 import { computeSemanticEmbedding1024 } from '../../db/seedHelpers.js';
 import { env } from '../../config/env.js';
+import { getAcademicCompletionPolicy } from '../../config/academicPolicy.js';
+import { computeBatchEnrollmentRiskSnapshots } from '../../integrations/learningAnalytics.service.js';
 import {
   resolveCohort,
   resolveSession,
@@ -235,10 +240,25 @@ export async function buildFormattedEnrollments(cohortFilterIds?: number[]) {
   const assessmentMap = new Map(allAssessments.map((a) => [a.id, a]));
   const chatSessionMap = new Map(allChatSessions.map((cs) => [cs.id, cs]));
 
+  const academicPolicy = await getAcademicCompletionPolicy();
+  const riskSnapshotMap = computeBatchEnrollmentRiskSnapshots({
+    enrollmentsList: allEnr,
+    sessionsList: allSessions,
+    progressList: allProgress,
+    assessmentsList: allAssessments,
+    attemptsList: allAttempts,
+    accountsList: allAccounts,
+    chatSessionsList: allChatSessions,
+    chatMessagesList: allChatMsgs,
+    passScorePct: academicPolicy.sessionQuizPassPct,
+    persistDiffs: true,
+  });
+
   const nowMs = Date.now();
   const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
   return allEnr.map((enr) => {
+    const riskSnap = riskSnapshotMap.get(enr.id);
     const prof = profileMap.get(enr.accountId);
     const acc = accountMap.get(enr.accountId);
     const cohort = cohortMap.get(enr.cohortId);
@@ -422,10 +442,12 @@ export async function buildFormattedEnrollments(cohortFilterIds?: number[]) {
       missingQuizzesCount,
       avgScorePct,
       finalExamPassed: enr.finalExamPassed,
-      dropoutRiskScore: enr.dropoutRiskScore,
-      riskLevel: enr.riskLevel as 'LOW' | 'MEDIUM' | 'HIGH',
+      dropoutRiskScore: riskSnap?.dropoutRiskScore ?? enr.dropoutRiskScore,
+      riskLevel: (riskSnap?.riskLevel ?? enr.riskLevel) as 'LOW' | 'MEDIUM' | 'HIGH',
+      riskReasons: riskSnap?.riskReasonsVi ?? [],
       isNewEnrollment,
-      lastActivityAt: latestActivityDate.toLocaleDateString('vi-VN'),
+      lastActivityAt: (riskSnap?.lastActivityAt ?? latestActivityDate).toLocaleDateString('vi-VN'),
+      lastActivityAtIso: (riskSnap?.lastActivityAt ?? latestActivityDate).toISOString(),
       lastRemindedAt: enr.lastRemindedAt ? enr.lastRemindedAt.toLocaleString('vi-VN') : undefined,
       enrolledAt: enrolledDate.toISOString(),
       enrolledAtFormatted: enrolledDate.toLocaleString('vi-VN'),
@@ -1038,7 +1060,9 @@ teachRouter.get('/teach/cohorts/:cohortId', async (req, res, next) => {
           db.update(classSessions)
             .set({ status: 'SCHEDULED', updatedAt: new Date() })
             .where(eq(classSessions.id, s.id))
-            .catch(() => {});
+            .catch((err) =>
+              logger.error({ err, sessionId: s.id }, 'Auto-heal REPLAY_READY status failed')
+            );
         }
 
         return {
@@ -2643,6 +2667,7 @@ teachRouter.post('/teach/sessions/:sessionId/generate-quiz', async (req, res, ne
       .limit(1);
 
     if (!quiz) {
+      const policy = await getAcademicCompletionPolicy();
       const [created] = await db
         .insert(assessments)
         .values({
@@ -2651,8 +2676,9 @@ teachRouter.post('/teach/sessions/:sessionId/generate-quiz', async (req, res, ne
           purpose: 'SESSION_ASSIGNMENT',
           gradingMode: 'AUTO',
           title: `Bài kiểm tra Buổi ${session.sessionOrder}: ${session.title}`,
-          durationMinutes: 15,
-          passScorePct: 70,
+          durationMinutes: policy.defaultSessionQuizDurationMinutes,
+          passScorePct: policy.sessionQuizPassPct,
+          maxAttempts: policy.defaultSessionQuizMaxAttempts,
           status: 'DRAFT',
         })
         .returning();
@@ -2920,7 +2946,7 @@ teachRouter.post('/teach/sessions/:sessionId/generate-quiz', async (req, res, ne
 // 7.7 PUT /teach/assessments/:assessmentId/publish — Full INSERT + UPDATE + DELETE Sync!
 const publishAssessmentSchema = z.object({
   status: z.enum(['DRAFT', 'PUBLISHED']).default('PUBLISHED'),
-  passScorePct: z.number().int().min(50).max(100).optional(),
+  passScorePct: z.number().int().min(40).max(100).optional(),
   durationMinutes: z.number().int().positive().optional(),
   items: z
     .array(
@@ -3464,8 +3490,11 @@ async function applyInstructorProctoringVerdict(params: {
   }
 
   const now = new Date();
+  const policy = await getAcademicCompletionPolicy();
   const isFinalExam = assessment?.purpose === 'FINAL_EXAM';
-  const passThreshold = assessment?.passScorePct ?? 70;
+  const passThreshold =
+    assessment?.passScorePct ??
+    (isFinalExam ? policy.finalExamPassPct : policy.sessionQuizPassPct);
   const rawScorePct = Number(attempt.scorePct ?? 0);
   const nextIsPassed =
     verdict === 'CONFIRMED_CHEAT' ? false : rawScorePct >= passThreshold;
@@ -3642,6 +3671,857 @@ teachRouter.post(
         isPassed: updated.isPassed,
         verdictNote: updated.verdictNote || note,
         verdictAt: (updated.verdictAt || new Date()).toISOString(),
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// ============================================================================
+// GÓI 3 (MỤC 3.4 & 3.5 ĐỀ CƯƠNG): QUẢN LÝ HỒ SƠ GIẢNG VIÊN & KHÓA HỌC / BÀI HỌC
+// ============================================================================
+
+const INSTRUCTOR_COURSE_OWNERS_KEY = 'INSTRUCTOR_COURSE_OWNERS';
+
+async function readInstructorCourseOwnersMap(): Promise<Record<string, number>> {
+  try {
+    const [row] = await db
+      .select()
+      .from(systemSettings)
+      .where(eq(systemSettings.key, INSTRUCTOR_COURSE_OWNERS_KEY))
+      .limit(1);
+    if (row?.value) {
+      const parsed = JSON.parse(row.value) as Record<string, number>;
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch {
+    // ignore in mocked environments
+  }
+  return {};
+}
+
+async function registerInstructorCourseOwner(courseId: number, instructorId: number): Promise<void> {
+  const current = await readInstructorCourseOwnersMap();
+  current[String(courseId)] = instructorId;
+  await db
+    .insert(systemSettings)
+    .values({
+      key: INSTRUCTOR_COURSE_OWNERS_KEY,
+      value: JSON.stringify(current),
+      description: 'Ánh xạ quyền sở hữu khóa học do Giảng viên khởi tạo trên cổng /teach',
+      isPublic: false,
+    })
+    .onConflictDoUpdate({
+      target: systemSettings.key,
+      set: {
+        value: JSON.stringify(current),
+        updatedAt: new Date(),
+      },
+    });
+}
+
+async function syncPublicCourseKnowledgeChunk(courseRow: {
+  id: number;
+  title: string;
+  slug: string;
+  shortDescription: string;
+  descriptionMd: string;
+  difficultyLevel: number;
+  syllabusTemplate: unknown;
+}): Promise<void> {
+  try {
+    const syllabusArr = Array.isArray(courseRow.syllabusTemplate)
+      ? (courseRow.syllabusTemplate as Array<{ order?: number; sessionOrder?: number; title?: string; summary?: string }>)
+      : [];
+    const syllabusLines = syllabusArr
+      .map(
+        (s, idx) =>
+          `Buổi ${s.order ?? s.sessionOrder ?? idx + 1}: ${s.title || ''}${s.summary ? ` — ${s.summary}` : ''}`
+      )
+      .join('\n');
+    const chunkText = [
+      `Khóa học: ${courseRow.title} (Slug: ${courseRow.slug}, Cấp độ: ${courseRow.difficultyLevel}/5).`,
+      `Tóm tắt: ${courseRow.shortDescription}`,
+      courseRow.descriptionMd ? `Mô tả chi tiết: ${courseRow.descriptionMd}` : '',
+      syllabusLines ? `Đề cương các buổi học:\n${syllabusLines}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+    const contentHash = crypto.createHash('sha256').update(chunkText).digest('hex');
+
+    await db
+      .delete(knowledgeChunks)
+      .where(
+        and(
+          eq(knowledgeChunks.courseId, courseRow.id),
+          eq(knowledgeChunks.visibility, 'PUBLIC'),
+          eq(knowledgeChunks.sourceType, 'COURSE_SYLLABUS')
+        )
+      );
+
+    await db.insert(knowledgeChunks).values({
+      visibility: 'PUBLIC',
+      courseId: courseRow.id,
+      sourceType: 'COURSE_SYLLABUS',
+      chunkIndex: 0,
+      content: chunkText,
+      contentHash,
+      embedding: computeSemanticEmbedding1024(chunkText),
+    });
+  } catch {
+    // Non-blocking RAG index update
+  }
+}
+
+// 1. GET /teach/profile — Hồ sơ chuyên môn & thống kê giảng dạy của Giảng viên
+teachRouter.get('/teach/profile', async (req, res, next) => {
+  try {
+    const instructorId = req.user!.id;
+    const [[acc], [uProf], [instProf], myCohorts, ownersMap] = await Promise.all([
+      db.select().from(accounts).where(eq(accounts.id, instructorId)).limit(1),
+      db.select().from(userProfiles).where(eq(userProfiles.accountId, instructorId)).limit(1),
+      db
+        .select()
+        .from(instructorProfiles)
+        .where(eq(instructorProfiles.accountId, instructorId))
+        .limit(1),
+      db.select().from(cohorts).where(eq(cohorts.instructorId, instructorId)),
+      readInstructorCourseOwnersMap(),
+    ]);
+
+    const myCohortIds = myCohorts.map((c) => c.id);
+    const [mySessions, myEnrollments] = await Promise.all([
+      myCohortIds.length > 0
+        ? db.select().from(classSessions).where(inArray(classSessions.cohortId, myCohortIds))
+        : Promise.resolve([]),
+      myCohortIds.length > 0
+        ? db.select().from(enrollments).where(inArray(enrollments.cohortId, myCohortIds))
+        : Promise.resolve([]),
+    ]);
+
+    const courseIdsSet = new Set<number>(myCohorts.map((c) => c.courseId));
+    for (const [cIdStr, ownerId] of Object.entries(ownersMap)) {
+      if (ownerId === instructorId) courseIdsSet.add(Number(cIdStr));
+    }
+
+    const social = (instProf?.socialLinks || {}) as {
+      linkedin?: string;
+      github?: string;
+      website?: string;
+    };
+
+    res.json({
+      id: String(instructorId),
+      email: acc?.email || req.user!.email,
+      fullName: uProf?.fullName || acc?.email?.split('@')[0] || 'Giảng viên',
+      phone: uProf?.phone || '',
+      avatarUrl: uProf?.avatarUrl || '',
+      bio: uProf?.bio || '',
+      githubUrl: uProf?.githubUrl || social.github || '',
+      linkedinUrl: uProf?.linkedinUrl || social.linkedin || '',
+      websiteUrl: social.website || '',
+      headline: instProf?.headline || 'Giảng viên Chuyên gia tại 3T Academy',
+      organization: instProf?.organization || '3T EduTech AI Academy',
+      yearsOfExperience: instProf?.yearsOfExperience ?? 5,
+      expertiseSummaryMd: instProf?.expertiseSummaryMd || '',
+      stats: {
+        assignedCoursesCount: courseIdsSet.size,
+        assignedCohortsCount: myCohorts.length,
+        totalStudentsCount: new Set(
+          myEnrollments.filter((e) => e.status !== 'REVOKED').map((e) => e.accountId)
+        ).size,
+        totalSessionsCount: mySessions.length,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// 2. PUT /teach/profile — Cập nhật Hồ sơ Giảng viên (đồng bộ user_profiles + instructor_profiles)
+const updateInstructorProfileSchema = z.object({
+  fullName: z.string().min(2).max(150),
+  headline: z.string().min(3).max(200),
+  organization: z.string().max(150).optional(),
+  yearsOfExperience: z.number().int().min(0).max(60).optional(),
+  phone: z.string().max(30).optional(),
+  avatarUrl: z.string().max(1000).optional(),
+  bio: z.string().max(2000).optional(),
+  expertiseSummaryMd: z.string().max(4000).optional(),
+  githubUrl: z.string().max(300).optional(),
+  linkedinUrl: z.string().max(300).optional(),
+  websiteUrl: z.string().max(300).optional(),
+});
+
+teachRouter.put(
+  '/teach/profile',
+  validate(updateInstructorProfileSchema),
+  async (req, res, next) => {
+    try {
+      const instructorId = req.user!.id;
+      const body = req.body;
+      const now = new Date();
+
+      await db
+        .insert(userProfiles)
+        .values({
+          accountId: instructorId,
+          fullName: body.fullName.trim(),
+          phone: body.phone?.trim() || null,
+          avatarUrl: body.avatarUrl?.trim() || null,
+          bio: body.bio?.trim() || null,
+          githubUrl: body.githubUrl?.trim() || null,
+          linkedinUrl: body.linkedinUrl?.trim() || null,
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: userProfiles.accountId,
+          set: {
+            fullName: body.fullName.trim(),
+            phone: body.phone?.trim() || null,
+            avatarUrl: body.avatarUrl?.trim() || null,
+            bio: body.bio?.trim() || null,
+            githubUrl: body.githubUrl?.trim() || null,
+            linkedinUrl: body.linkedinUrl?.trim() || null,
+            updatedAt: now,
+          },
+        });
+
+      const socialLinks = {
+        ...(body.linkedinUrl?.trim() ? { linkedin: body.linkedinUrl.trim() } : {}),
+        ...(body.githubUrl?.trim() ? { github: body.githubUrl.trim() } : {}),
+        ...(body.websiteUrl?.trim() ? { website: body.websiteUrl.trim() } : {}),
+      };
+
+      await db
+        .insert(instructorProfiles)
+        .values({
+          accountId: instructorId,
+          headline: body.headline.trim(),
+          organization: body.organization?.trim() || null,
+          yearsOfExperience:
+            typeof body.yearsOfExperience === 'number' ? body.yearsOfExperience : null,
+          expertiseSummaryMd: body.expertiseSummaryMd?.trim() || null,
+          socialLinks,
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: instructorProfiles.accountId,
+          set: {
+            headline: body.headline.trim(),
+            organization: body.organization?.trim() || null,
+            yearsOfExperience:
+              typeof body.yearsOfExperience === 'number' ? body.yearsOfExperience : null,
+            expertiseSummaryMd: body.expertiseSummaryMd?.trim() || null,
+            socialLinks,
+            updatedAt: now,
+          },
+        });
+
+      res.json({
+        updated: true,
+        updatedAt: now.toISOString(),
+        profile: {
+          id: String(instructorId),
+          email: req.user!.email,
+          fullName: body.fullName.trim(),
+          headline: body.headline.trim(),
+          organization: body.organization?.trim() || '',
+          yearsOfExperience: body.yearsOfExperience ?? 0,
+          phone: body.phone?.trim() || '',
+          avatarUrl: body.avatarUrl?.trim() || '',
+          bio: body.bio?.trim() || '',
+          expertiseSummaryMd: body.expertiseSummaryMd?.trim() || '',
+          githubUrl: body.githubUrl?.trim() || '',
+          linkedinUrl: body.linkedinUrl?.trim() || '',
+          websiteUrl: body.websiteUrl?.trim() || '',
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// 3. GET /teach/courses — Danh sách Khóa học & Chương trình bài học của Giảng viên
+teachRouter.get('/teach/courses', async (req, res, next) => {
+  try {
+    const user = req.user!;
+    const [allCourses, allCats, allSkillsRows, allCourseSkillsRows, allCohortsRows, ownersMap] =
+      await Promise.all([
+        db.select().from(courses).orderBy(desc(courses.updatedAt)),
+        db.select().from(categories),
+        db.select().from(skills),
+        db.select().from(courseSkills),
+        db.select().from(cohorts),
+        readInstructorCourseOwnersMap(),
+      ]);
+
+    const catMap = new Map(allCats.map((c) => [c.id, c]));
+    const skillMap = new Map(allSkillsRows.map((s) => [s.id, s]));
+
+    const visibleCourses =
+      user.role === 'ADMIN'
+        ? allCourses
+        : allCourses.filter((cr) => {
+            const teachesCohort = allCohortsRows.some(
+              (ch) => ch.courseId === cr.id && ch.instructorId === user.id
+            );
+            const isCreator = ownersMap[String(cr.id)] === user.id;
+            return teachesCohort || isCreator;
+          });
+
+    const formattedCourses = visibleCourses.map((cr) => {
+      const cat = catMap.get(cr.categoryId);
+      const crCohorts = allCohortsRows.filter((ch) => ch.courseId === cr.id);
+      const myCohorts = crCohorts.filter(
+        (ch) => user.role === 'ADMIN' || ch.instructorId === user.id
+      );
+      const syllabus = Array.isArray(cr.syllabusTemplate)
+        ? (cr.syllabusTemplate as Array<{
+            order?: number;
+            sessionOrder?: number;
+            title?: string;
+            summary?: string;
+          }>).map((item, idx) => ({
+            order: item.order ?? item.sessionOrder ?? idx + 1,
+            title: item.title || `Bài ${idx + 1}`,
+            summary: item.summary || '',
+          }))
+        : [];
+      const mappedSkills = allCourseSkillsRows
+        .filter((cs) => cs.courseId === cr.id)
+        .map((cs) => {
+          const sk = skillMap.get(cs.skillId);
+          return sk
+            ? {
+                id: String(sk.id),
+                code: sk.code,
+                name: sk.name,
+                role: cs.skillRole,
+              }
+            : null;
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+
+      return {
+        id: String(cr.id),
+        slug: cr.slug,
+        title: cr.title,
+        categoryId: cr.categoryId,
+        categoryName: cat?.name || 'Công nghệ thông tin',
+        shortDescription: cr.shortDescription,
+        descriptionMd: cr.descriptionMd,
+        thumbnailUrl: cr.thumbnailUrl || '',
+        difficultyLevel: cr.difficultyLevel,
+        status: cr.status,
+        syllabusTemplate: syllabus,
+        skills: mappedSkills,
+        cohortsCount: myCohorts.length,
+        totalStudentsCount: myCohorts.reduce((acc, c) => acc + (c.enrolledCount || 0), 0),
+        updatedAt: cr.updatedAt.toISOString(),
+      };
+    });
+
+    res.json({
+      courses: formattedCourses,
+      categories: allCats.map((c) => ({ id: c.id, name: c.name, slug: c.slug })),
+      availableSkills: allSkillsRows.map((s) => ({ id: String(s.id), code: s.code, name: s.name })),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// 4. POST /teach/courses — Giảng viên tạo Khóa học mới (kèm tùy chọn mở luôn lớp K01 đầu tiên)
+const instructorCourseInputSchema = z.object({
+  title: z.string().min(4).max(255),
+  categoryId: z.number().int().positive().optional(),
+  categoryName: z.string().optional(),
+  shortDescription: z.string().min(10).max(500),
+  descriptionMd: z.string().max(10000).optional(),
+  thumbnailUrl: z.string().max(1000).optional(),
+  difficultyLevel: z.number().int().min(1).max(5).default(2),
+  status: z.enum(['DRAFT', 'PUBLISHED']).default('PUBLISHED'),
+  syllabusTemplate: z
+    .array(
+      z.object({
+        order: z.number().int().min(1).optional(),
+        title: z.string().min(2),
+        summary: z.string().optional(),
+      })
+    )
+    .min(1),
+  outcomeSkillCodes: z.array(z.string()).default([]),
+  prerequisiteSkillCodes: z.array(z.string()).default([]),
+  openInitialCohort: z.boolean().default(false),
+  initialCohortCode: z.string().optional(),
+  initialCohortStartDate: z.string().optional(),
+  initialCohortTuitionVnd: z.number().int().min(0).optional(),
+});
+
+teachRouter.post(
+  '/teach/courses',
+  validate(instructorCourseInputSchema),
+  async (req, res, next) => {
+    try {
+      const user = req.user!;
+      const body = req.body;
+      const allCats = await db.select().from(categories);
+      let resolvedCategoryId = body.categoryId ?? allCats[0]?.id ?? 1;
+      if (!body.categoryId && body.categoryName) {
+        const lower = body.categoryName.toLowerCase();
+        const found = allCats.find((c) => c.name.toLowerCase().includes(lower));
+        if (found) resolvedCategoryId = found.id;
+      }
+
+      const baseSlug = body.title
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+      const uniqueSlug = `${baseSlug}-${Date.now().toString().slice(-4)}`;
+
+      const normalizedSyllabus = body.syllabusTemplate.map(
+        (item: { order?: number; title: string; summary?: string }, idx: number) => ({
+          order: item.order ?? idx + 1,
+          sessionOrder: item.order ?? idx + 1,
+          title: item.title.trim(),
+          summary: (item.summary || '').trim(),
+        })
+      );
+
+      const fullDesc = body.descriptionMd?.trim() || body.shortDescription.trim();
+      const embeddingText = `${body.title} ${body.shortDescription} ${fullDesc} ${normalizedSyllabus
+        .map((s: { title: string }) => s.title)
+        .join(' ')}`;
+
+      const [createdCourse] = await db
+        .insert(courses)
+        .values({
+          categoryId: resolvedCategoryId,
+          title: body.title.trim(),
+          slug: uniqueSlug,
+          shortDescription: body.shortDescription.trim(),
+          descriptionMd: fullDesc,
+          thumbnailUrl: body.thumbnailUrl?.trim() || '',
+          difficultyLevel: body.difficultyLevel,
+          syllabusTemplate: normalizedSyllabus,
+          status: body.status,
+          embedding: computeSemanticEmbedding1024(embeddingText),
+        })
+        .returning();
+
+      await registerInstructorCourseOwner(createdCourse!.id, user.id);
+
+      // Đồng bộ kỹ năng chuẩn đầu ra & tiên quyết
+      const allSkillRows = await db.select().from(skills);
+      const skillByCode = new Map(allSkillRows.map((s) => [s.code.toUpperCase(), s]));
+      const attachSkills = async (
+        codes: string[],
+        role: 'LEARNING_OUTCOME' | 'PREREQUISITE'
+      ) => {
+        for (const rawCode of codes) {
+          const cleanCode = rawCode.trim().toUpperCase().replace(/[^A-Z0-9_]+/g, '_');
+          if (!cleanCode) continue;
+          let sk = skillByCode.get(cleanCode);
+          if (!sk) {
+            const [inserted] = await db
+              .insert(skills)
+              .values({
+                categoryId: resolvedCategoryId,
+                code: cleanCode,
+                name: rawCode.trim(),
+              })
+              .returning();
+            if (inserted) {
+              sk = inserted;
+              skillByCode.set(cleanCode, inserted);
+            }
+          }
+          if (sk) {
+            await db
+              .insert(courseSkills)
+              .values({
+                courseId: createdCourse!.id,
+                skillId: sk.id,
+                skillRole: role,
+                targetWeight: 1.0,
+              })
+              .onConflictDoNothing();
+          }
+        }
+      };
+      await attachSkills(body.outcomeSkillCodes, 'LEARNING_OUTCOME');
+      await attachSkills(body.prerequisiteSkillCodes, 'PREREQUISITE');
+      await syncPublicCourseKnowledgeChunk(createdCourse!);
+
+      let createdCohortId: string | undefined;
+      if (body.openInitialCohort) {
+        const policy = await getAcademicCompletionPolicy();
+        const startStr =
+          body.initialCohortStartDate && /^\d{4}-\d{2}-\d{2}$/.test(body.initialCohortStartDate)
+            ? body.initialCohortStartDate
+            : new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+        const endStr = new Date(Date.parse(`${startStr}T00:00:00Z`) + 28 * 86400000)
+          .toISOString()
+          .slice(0, 10);
+        const cohortCode =
+          body.initialCohortCode?.trim().toUpperCase() ||
+          `INST-${createdCourse!.id}-K01-${Date.now().toString().slice(-3)}`;
+
+        const [newCohort] = await db
+          .insert(cohorts)
+          .values({
+            courseId: createdCourse!.id,
+            code: cohortCode,
+            name: `${createdCourse!.title} — Khóa K01`,
+            instructorId: user.id,
+            curriculumVersion: 'v2026',
+            tuitionVnd: body.initialCohortTuitionVnd ?? 10000,
+            maxSeats: policy.defaultCohortMaxSeats,
+            enrolledCount: 0,
+            enrollmentOpenAt: new Date(),
+            startDate: startStr,
+            endDate: endStr,
+            scheduleSlots: [
+              { dayOfWeek: 2, startTime: '19:30', endTime: '21:30' },
+              { dayOfWeek: 5, startTime: '19:30', endTime: '21:30' },
+            ],
+            status: 'OPENING',
+          })
+          .returning();
+
+        if (newCohort) {
+          createdCohortId = String(newCohort.id);
+          for (const item of normalizedSyllabus) {
+            const [sess] = await db
+              .insert(classSessions)
+              .values({
+                cohortId: newCohort.id,
+                instructorId: user.id,
+                sessionOrder: item.order,
+                title: item.title,
+                aiSummaryMd: item.summary || `Nội dung trọng tâm Buổi ${item.order}: ${item.title}`,
+                status: 'SCHEDULED',
+                durationSeconds: 5400,
+              })
+              .returning();
+            if (sess) {
+              await db.insert(assessments).values({
+                cohortId: newCohort.id,
+                sessionId: sess.id,
+                purpose: 'SESSION_ASSIGNMENT',
+                title: `Quiz Buổi ${item.order}: ${item.title}`.slice(0, 250),
+                durationMinutes: policy.defaultSessionQuizDurationMinutes,
+                passScorePct: policy.sessionQuizPassPct,
+                maxAttempts: policy.defaultSessionQuizMaxAttempts,
+                status: 'DRAFT',
+              });
+            }
+          }
+          await db.insert(assessments).values({
+            cohortId: newCohort.id,
+            sessionId: null,
+            purpose: 'FINAL_EXAM',
+            title: `Kỳ thi Sát hạch Cuối khóa — ${newCohort.code}`.slice(0, 250),
+            durationMinutes: policy.defaultFinalExamDurationMinutes,
+            passScorePct: policy.finalExamPassPct,
+            maxAttempts: policy.finalExamMaxAttempts,
+            status: 'DRAFT',
+          });
+        }
+      }
+
+      res.status(201).json({
+        created: true,
+        courseId: String(createdCourse!.id),
+        slug: createdCourse!.slug,
+        initialCohortId: createdCohortId,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// 5. PUT /teach/courses/:courseId — Giảng viên cập nhật Khóa học & Chương trình bài học mình phụ trách
+const updateInstructorCourseSchema = z.object({
+  title: z.string().min(4).max(255).optional(),
+  categoryId: z.number().int().positive().optional(),
+  shortDescription: z.string().min(10).max(500).optional(),
+  descriptionMd: z.string().max(10000).optional(),
+  difficultyLevel: z.number().int().min(1).max(5).optional(),
+  status: z.enum(['DRAFT', 'PUBLISHED']).optional(),
+  syllabusTemplate: z
+    .array(
+      z.object({
+        order: z.number().int().min(1).optional(),
+        title: z.string().min(2),
+        summary: z.string().optional(),
+      })
+    )
+    .min(1)
+    .optional(),
+  outcomeSkillCodes: z.array(z.string()).optional(),
+});
+
+teachRouter.put(
+  '/teach/courses/:courseId',
+  validate(updateInstructorCourseSchema),
+  async (req, res, next) => {
+    try {
+      const user = req.user!;
+      const courseIdNum = Number(req.params.courseId);
+      const [existing] = await db
+        .select()
+        .from(courses)
+        .where(eq(courses.id, courseIdNum))
+        .limit(1);
+      if (!existing) {
+        res.status(404).json({ code: 'COURSE_NOT_FOUND', message: 'Không tìm thấy khóa học.' });
+        return;
+      }
+
+      if (user.role !== 'ADMIN') {
+        const [myCohortsForCourse, ownersMap] = await Promise.all([
+          db
+            .select({ id: cohorts.id })
+            .from(cohorts)
+            .where(and(eq(cohorts.courseId, courseIdNum), eq(cohorts.instructorId, user.id)))
+            .limit(1),
+          readInstructorCourseOwnersMap(),
+        ]);
+        const isAllowed =
+          myCohortsForCourse.length > 0 || ownersMap[String(courseIdNum)] === user.id;
+        if (!isAllowed) {
+          res.status(403).json({
+            code: 'FORBIDDEN_NOT_COURSE_INSTRUCTOR',
+            message: 'Bạn chỉ được chỉnh sửa khóa học do mình khởi tạo hoặc đang giảng dạy.',
+          });
+          return;
+        }
+      }
+
+      const body = req.body;
+      const nextTitle = body.title?.trim() || existing.title;
+      const nextShort = body.shortDescription?.trim() || existing.shortDescription;
+      const nextDesc = body.descriptionMd?.trim() || existing.descriptionMd;
+      const nextSyllabus = body.syllabusTemplate
+        ? body.syllabusTemplate.map(
+            (item: { order?: number; title: string; summary?: string }, idx: number) => ({
+              order: item.order ?? idx + 1,
+              sessionOrder: item.order ?? idx + 1,
+              title: item.title.trim(),
+              summary: (item.summary || '').trim(),
+            })
+          )
+        : existing.syllabusTemplate;
+
+      const [updatedCourse] = await db
+        .update(courses)
+        .set({
+          title: nextTitle,
+          categoryId: body.categoryId ?? existing.categoryId,
+          shortDescription: nextShort,
+          descriptionMd: nextDesc,
+          difficultyLevel: body.difficultyLevel ?? existing.difficultyLevel,
+          status: body.status ?? existing.status,
+          syllabusTemplate: nextSyllabus,
+          embedding: computeSemanticEmbedding1024(`${nextTitle} ${nextShort} ${nextDesc}`),
+          updatedAt: new Date(),
+        })
+        .where(eq(courses.id, courseIdNum))
+        .returning();
+
+      if (Array.isArray(body.outcomeSkillCodes)) {
+        await db
+          .delete(courseSkills)
+          .where(
+            and(
+              eq(courseSkills.courseId, courseIdNum),
+              eq(courseSkills.skillRole, 'LEARNING_OUTCOME')
+            )
+          );
+        const allSkillRows = await db.select().from(skills);
+        const skillByCode = new Map(allSkillRows.map((s) => [s.code.toUpperCase(), s]));
+        for (const rawCode of body.outcomeSkillCodes) {
+          const cleanCode = rawCode.trim().toUpperCase().replace(/[^A-Z0-9_]+/g, '_');
+          if (!cleanCode) continue;
+          let sk = skillByCode.get(cleanCode);
+          if (!sk) {
+            const [inserted] = await db
+              .insert(skills)
+              .values({
+                categoryId: updatedCourse!.categoryId,
+                code: cleanCode,
+                name: rawCode.trim(),
+              })
+              .returning();
+            if (inserted) {
+              sk = inserted;
+              skillByCode.set(cleanCode, inserted);
+            }
+          }
+          if (sk) {
+            await db
+              .insert(courseSkills)
+              .values({
+                courseId: courseIdNum,
+                skillId: sk.id,
+                skillRole: 'LEARNING_OUTCOME',
+                targetWeight: 1.0,
+              })
+              .onConflictDoNothing();
+          }
+        }
+      }
+
+      await syncPublicCourseKnowledgeChunk(updatedCourse!);
+
+      res.json({
+        updated: true,
+        courseId: String(updatedCourse!.id),
+        updatedAt: updatedCourse!.updatedAt.toISOString(),
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// 6. POST /teach/cohorts/:cohortId/sessions — Giảng viên thêm Buổi học / Bài giảng mới vào Lớp phụ trách
+const createCohortSessionSchema = z.object({
+  title: z.string().min(3).max(255),
+  aiSummaryMd: z.string().max(5000).optional(),
+  scheduledStart: z.string().optional(),
+  durationMinutes: z.number().int().min(15).max(360).default(120),
+});
+
+teachRouter.post(
+  '/teach/cohorts/:cohortId/sessions',
+  validate(createCohortSessionSchema),
+  async (req, res, next) => {
+    try {
+      const cohort = await resolveCohort(req.params.cohortId);
+      if (!cohort) {
+        res.status(404).json({ code: 'COHORT_NOT_FOUND', message: 'Không tìm thấy lớp học.' });
+        return;
+      }
+      const allowed = await assertInstructorOwnsCohort(cohort.id, req.user!);
+      if (!allowed) {
+        res.status(403).json({
+          code: 'FORBIDDEN_NOT_COHORT_INSTRUCTOR',
+          message: 'Bạn không phụ trách đợt học này.',
+        });
+        return;
+      }
+
+      const existingSessions = await db
+        .select()
+        .from(classSessions)
+        .where(eq(classSessions.cohortId, cohort.id))
+        .orderBy(asc(classSessions.sessionOrder));
+      const nextOrder =
+        existingSessions.reduce((mx, s) => Math.max(mx, s.sessionOrder), 0) + 1;
+
+      let startDt: Date | null = null;
+      let endDt: Date | null = null;
+      if (req.body.scheduledStart && req.body.scheduledStart.trim()) {
+        const parsed = new Date(req.body.scheduledStart);
+        if (Number.isNaN(parsed.getTime())) {
+          res.status(400).json({
+            code: 'INVALID_SCHEDULE_TIME',
+            message: 'Thời gian bắt đầu buổi học không hợp lệ.',
+          });
+          return;
+        }
+        startDt = parsed;
+        endDt = new Date(parsed.getTime() + req.body.durationMinutes * 60 * 1000);
+
+        // Kiểm tra chống trùng lịch cứng của giảng viên
+        const instSessions = await db
+          .select()
+          .from(classSessions)
+          .where(eq(classSessions.instructorId, cohort.instructorId));
+        const conflict = instSessions.find((s) => {
+          if (!s.scheduledStart || !s.scheduledEnd || s.status === 'CANCELED') return false;
+          return startDt! < s.scheduledEnd && endDt! > s.scheduledStart;
+        });
+        if (conflict) {
+          res.status(409).json({
+            code: 'SCHEDULE_CONFLICT_DETECTED',
+            message: `Khung giờ đã chọn bị trùng với Buổi ${conflict.sessionOrder} ("${conflict.title}").`,
+          });
+          return;
+        }
+      }
+
+      const policy = await getAcademicCompletionPolicy();
+      const [createdSess] = await db
+        .insert(classSessions)
+        .values({
+          cohortId: cohort.id,
+          instructorId: cohort.instructorId,
+          sessionOrder: nextOrder,
+          title: req.body.title.trim(),
+          aiSummaryMd:
+            req.body.aiSummaryMd?.trim() ||
+            `Tóm tắt trọng tâm Buổi ${nextOrder}: ${req.body.title.trim()}`,
+          scheduledStart: startDt,
+          scheduledEnd: endDt,
+          durationSeconds: req.body.durationMinutes * 60,
+          status: 'SCHEDULED',
+          lastUpdatedBy: req.user!.id,
+        })
+        .returning();
+
+      const [draftQuiz] = await db
+        .insert(assessments)
+        .values({
+          cohortId: cohort.id,
+          sessionId: createdSess!.id,
+          purpose: 'SESSION_ASSIGNMENT',
+          title: `Quiz Buổi ${nextOrder}: ${req.body.title.trim()}`.slice(0, 250),
+          durationMinutes: policy.defaultSessionQuizDurationMinutes,
+          passScorePct: policy.sessionQuizPassPct,
+          maxAttempts: policy.defaultSessionQuizMaxAttempts,
+          status: 'DRAFT',
+        })
+        .returning();
+
+      res.status(201).json({
+        created: true,
+        session: {
+          id: String(createdSess!.id),
+          cohortId: String(cohort.id),
+          sessionOrder: createdSess!.sessionOrder,
+          title: createdSess!.title,
+          activityTags: [],
+          hostInstructorName: '',
+          scheduledStart: createdSess!.scheduledStart
+            ? createdSess!.scheduledStart.toISOString()
+            : '',
+          scheduledEnd: createdSess!.scheduledEnd
+            ? createdSess!.scheduledEnd.toISOString()
+            : '',
+          status: 'SCHEDULED',
+          videoR2Key: '',
+          videoProvider: 'R2_HLS_AES128',
+          durationSeconds: createdSess!.durationSeconds || 7200,
+          isCompleted: false,
+          lastPositionSec: 0,
+          aiSummaryMd: createdSess!.aiSummaryMd || '',
+          attachmentsCount: 0,
+          assessmentId: draftQuiz ? String(draftQuiz.id) : undefined,
+          quizStatus: 'NOT_STARTED',
+          quizScore: null,
+          quizQuestions: [],
+          aiCitations: [],
+        },
       });
     } catch (err) {
       next(err);

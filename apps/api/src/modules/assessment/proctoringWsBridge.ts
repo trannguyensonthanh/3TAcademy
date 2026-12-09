@@ -27,6 +27,7 @@ import { assessmentAttempts, proctoringEvents, userProfiles } from '../../db/sch
 import { resolveAssessment } from '../../db/helpers.js';
 import { aiServiceClient } from '../../integrations/aiService.client.js';
 import { saveProctoringJpegBuffer } from '../../integrations/proctoringStorage.service.js';
+import { getAcademicCompletionPolicy } from '../../config/academicPolicy.js';
 import type { AuthUser } from '../../middlewares/auth.js';
 import {
   classifyIncomingProctoringEvent,
@@ -157,9 +158,14 @@ async function defaultPersistStrike(
     };
   }
 
-  const classified = classifyIncomingProctoringEvent(String(cvMsg.eventType || ''), {
-    faceCount: cvMsg.faceCount,
-  });
+  const policy = await getAcademicCompletionPolicy();
+  const classified = classifyIncomingProctoringEvent(
+    String(cvMsg.eventType || ''),
+    {
+      faceCount: cvMsg.faceCount,
+    },
+    policy.proctoringRiskWeights
+  );
   if (classified.benign) {
     return {
       recorded: false,
@@ -168,12 +174,12 @@ async function defaultPersistStrike(
     };
   }
 
-  const appliedDelta = rawRisk > 0 ? rawRisk : classified.riskDelta;
+  const appliedDelta = classified.riskDelta;
   const nextTotal = Math.round((ctx.currentRiskScore + appliedDelta) * 100) / 100;
   const nextStatus: AttemptIntegrityStatus =
     ctx.currentIntegrityStatus === 'CONFIRMED_CHEAT'
       ? 'CONFIRMED_CHEAT'
-      : nextTotal >= 60
+      : nextTotal >= policy.proctoringFlagRiskThreshold
         ? 'FLAGGED'
         : ctx.currentIntegrityStatus;
 

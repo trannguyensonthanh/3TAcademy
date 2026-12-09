@@ -29,7 +29,7 @@
  */
 import crypto from 'node:crypto';
 import { Router } from 'express';
-import { eq, or, desc } from 'drizzle-orm';
+import { and, eq, or, desc } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/index.js';
 import {
@@ -49,12 +49,17 @@ import {
   studentSkillStates,
   assessmentAttempts,
   assessments,
+  chatSessions,
+  chatMessages,
 } from '../../db/schema/index.js';
 import { validate } from '../../middlewares/validate.js';
 import { optionalAuth } from '../../middlewares/auth.js';
 import { askCareerAdvisorRag } from '../../integrations/ragAi.service.js';
+import { recordLearnerInteraction } from '../../integrations/courseRecommendation.service.js';
+import { inferTechnicalTopicVi } from '../../integrations/academyAnalytics.service.js';
 import { aiServiceClient } from '../../integrations/aiService.client.js';
 import { env } from '../../config/env.js';
+import { getAcademicCompletionPolicy } from '../../config/academicPolicy.js';
 import {
   formatScheduleLabels,
   buildInstructorStaffMap,
@@ -796,7 +801,7 @@ const DEFAULT_ACADEMY_FAQS = [
  *   + Đọc DB: `system_settings` (key `ACADEMY_FAQS`).
  */
 // 2.6 GET /faqs
-catalogRouter.get('/faqs', async (_req, res, next) => {
+async function readPublicFaqs(): Promise<typeof DEFAULT_ACADEMY_FAQS> {
   try {
     const [faqSetting] = await db
       .select()
@@ -805,28 +810,62 @@ catalogRouter.get('/faqs', async (_req, res, next) => {
       .limit(1);
 
     if (faqSetting?.value) {
-      try {
-        const parsed = JSON.parse(faqSetting.value);
-        if (
-          Array.isArray(parsed) &&
-          parsed.length > 0 &&
-          parsed.every(
-            (item) =>
-              item &&
-              typeof item.question === 'string' &&
-              item.question.trim().endsWith('?') &&
-              typeof item.answer === 'string'
-          )
-        ) {
-          res.json(parsed);
-          return;
-        }
-      } catch {
-        // Fallback to default FAQs
+      const parsed = JSON.parse(faqSetting.value);
+      if (
+        Array.isArray(parsed) &&
+        parsed.length > 0 &&
+        parsed.every(
+          (item) =>
+            item &&
+            typeof item.question === 'string' &&
+            item.question.trim().length > 0 &&
+            typeof item.answer === 'string' &&
+            item.answer.trim().length > 0
+        )
+      ) {
+        return parsed.map((item, idx) => ({
+          id:
+            typeof item.id === 'string' && item.id.trim().length > 0
+              ? item.id.trim()
+              : `faq-${idx + 1}`,
+          question: item.question.trim(),
+          answer: item.answer.trim(),
+        }));
       }
     }
+  } catch {
+    // Fallback to default FAQs
+  }
 
-    res.json(DEFAULT_ACADEMY_FAQS);
+  return DEFAULT_ACADEMY_FAQS;
+}
+
+catalogRouter.get('/faqs', async (_req, res, next) => {
+  try {
+    res.json(await readPublicFaqs());
+  } catch (err) {
+    next(err);
+  }
+});
+
+catalogRouter.get('/public/system-config', async (_req, res, next) => {
+  try {
+    const policy = await getAcademicCompletionPolicy();
+    res.json({
+      branding: policy.branding,
+      faqs: policy.faqs,
+      academicSummary: {
+        sessionQuizPassPct: policy.sessionQuizPassPct,
+        minVideoWatchPct: policy.minVideoWatchPct,
+        requiredSessionCompletionPct: policy.requiredSessionCompletionPct,
+        finalExamPassPct: policy.finalExamPassPct,
+        finalExamMaxAttempts: policy.finalExamMaxAttempts,
+        signupFreeInterviewCredits: policy.signupFreeInterviewCredits,
+        enrollmentBonusInterviewCredits: policy.enrollmentBonusInterviewCredits,
+        interviewSessionCreditCost: policy.interviewSessionCreditCost,
+        orderExpirationMinutes: policy.orderExpirationMinutes,
+      },
+    });
   } catch (err) {
     next(err);
   }
@@ -1088,6 +1127,44 @@ catalogRouter.get('/certificates/verify/:code', optionalAuth, async (req, res, n
  *   + Gọi nội bộ: `askCareerAdvisorRag()` (`apps/api/src/integrations/ragAi.service.ts`).
  *   + Đọc DB: `courses`, `cohorts`, `knowledge_chunks` (`visibility = 'PUBLIC'`).
  */
+async function completeCatalogReply(question: string, slug: string | undefined, answer: string, mode?: string) {
+  const base = { replyText: answer, answerMd: answer, epistemicMode: mode };
+  if (!slug || mode === 'GUARDRAIL_BLOCKED' || mode === 'INSUFFICIENT_EVIDENCE') return base;
+
+  const wantsRoadmap = /lộ trình|học theo thứ tự|bắt đầu từ đâu|chuẩn bị gì/i.test(question);
+  const wantsCertificate = /chứng (chỉ|nhận)|bằng tốt nghiệp/i.test(question);
+  if (!wantsRoadmap && !wantsCertificate) return base;
+
+  const beginner = wantsRoadmap && /mới|cơ bản|trái ngành|chưa biết/i.test(question);
+  const [faqs, courseRows] = await Promise.all([
+    beginner || wantsCertificate ? readPublicFaqs() : [],
+    wantsRoadmap ? db.select({ syllabus: courses.syllabusTemplate }).from(courses)
+      .where(and(eq(courses.slug, slug), eq(courses.status, 'PUBLISHED'))).limit(1) : [],
+  ]);
+  const sections = [answer];
+  let partial = false;
+  if (wantsRoadmap) {
+    const syllabus = courseRows[0]?.syllabus;
+    const titles = Array.isArray(syllabus) ? syllabus.filter(item => typeof item?.title === 'string' && item.title.trim())
+      .sort((a, b) => Number(a.order) - Number(b.order)).slice(0, 3).map(item => item.title.trim()) : [];
+    const prep = beginner ? faqs.find(f => /mới bắt đầu|trái ngành/i.test(f.question))?.answer.trim() : '';
+    sections.push('**Lộ trình gợi ý**\n' + (prep ? prep + '\n\n' : '') + (titles.length
+      ? 'Trong khóa này, các nội dung đầu tiên theo đề cương là:\n' + titles.map((title, i) => (i + 1) + '. ' + title).join('\n')
+      : 'Mình chưa có đề cương công khai để xác nhận thứ tự các buổi.'));
+    partial ||= !titles.length;
+  }
+  if (wantsCertificate) {
+    const policy = faqs.find(f => /chứng (chỉ|nhận)|bằng tốt nghiệp/i.test(f.question)
+      && /điều kiện|hoàn thành|tiêu chí/i.test(f.question))?.answer.trim();
+    sections.push('**Điều kiện cấp chứng chỉ**\n' + (policy
+      ? 'Theo FAQ công khai của học viện: ' + policy
+      : 'Mình chưa tìm thấy điều kiện cấp chứng chỉ trong FAQ công khai của học viện.'));
+    partial ||= !policy;
+  }
+  const answerMd = sections.join('\n\n');
+  return { replyText: answerMd, answerMd, epistemicMode: partial ? 'PARTIAL_EVIDENCE' : mode };
+}
+
 // 2.9 POST /advisor/ask
 const advisorAskSchema = z
   .object({
@@ -1134,6 +1211,12 @@ catalogRouter.post(
       let enrolledCourseTitles: string[] = [];
       let careerGoal = '';
       if (req.user?.id) {
+        void recordLearnerInteraction({
+          accountId: req.user.id,
+          interactionType: 'ADVISOR_INQUIRY',
+          queryText: rawQuestion,
+          weight: 1.5,
+        });
         const [myEnrs, [myProf]] = await Promise.all([
           db
             .select({
@@ -1159,6 +1242,56 @@ catalogRouter.post(
         careerGoal = myProf?.careerGoal || '';
       }
 
+      const advisorStartMs = Date.now();
+      const persistAdvisorChatTurn = (answerText: string, providerLabel: string) => {
+        const uid = req.user?.id;
+        if (!uid || !answerText.trim()) return;
+        const topic = inferTechnicalTopicVi(rawQuestion, 'Tư vấn Lộ trình, Học phí & Chứng chỉ');
+        const latencyMs = Math.max(1, Date.now() - advisorStartMs);
+        const estPromptTokens = Math.max(20, Math.ceil(rawQuestion.length / 3.5) + 120);
+        const estCompletionTokens = Math.max(20, Math.ceil(answerText.length / 3.5));
+        void (async () => {
+          let [sess] = await db
+            .select()
+            .from(chatSessions)
+            .where(and(eq(chatSessions.accountId, uid), eq(chatSessions.scope, 'ADVISOR_GLOBAL')))
+            .orderBy(desc(chatSessions.updatedAt))
+            .limit(1);
+          if (!sess) {
+            const [created] = await db
+              .insert(chatSessions)
+              .values({
+                accountId: uid,
+                scope: 'ADVISOR_GLOBAL',
+                title: 'Tư vấn Lộ trình & Khóa học AI',
+              })
+              .returning();
+            sess = created;
+          }
+          if (sess) {
+            await db.insert(chatMessages).values([
+              {
+                chatSessionId: sess.id,
+                role: 'user',
+                content: rawQuestion,
+                detectedTopic: topic,
+              },
+              {
+                chatSessionId: sess.id,
+                role: 'assistant',
+                content: answerText,
+                detectedTopic: topic,
+                llmProvider: providerLabel,
+                llmModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+                promptTokens: estPromptTokens,
+                completionTokens: estCompletionTokens,
+                latencyMs,
+              },
+            ]);
+          }
+        })().catch(() => undefined);
+      };
+
       // Bước 1: Ưu tiên gọi Python AI Microservice (`POST /api/v1/ai/advisor/ask` — 5-node LangGraph CRAG + Prompt Injection Shield)
       try {
         const aiRes = await aiServiceClient.askAdvisor(
@@ -1175,14 +1308,19 @@ catalogRouter.post(
           req.correlationId
         );
         if (aiRes && typeof aiRes.answerMd === 'string' && aiRes.answerMd.trim().length > 0) {
+          const completedPayload = await completeCatalogReply(
+            rawQuestion,
+            aiRes.catalogCourseSlug || aiRes.recommendedCourseSlug,
+            aiRes.answerMd,
+            aiRes.epistemicMode
+          );
+          persistAdvisorChatTurn(completedPayload.answerMd || aiRes.answerMd, 'gemini-crag');
           res.json({
-            replyText: aiRes.answerMd,
-            answerMd: aiRes.answerMd,
+            ...completedPayload,
             recommendedCourseSlug: aiRes.recommendedCourseSlug ?? '',
             recommendedCohortId: aiRes.recommendedCohortId ?? '',
             recommendedCohortCodes: aiRes.recommendedCohortCodes ?? [],
             citations: aiRes.citations ?? [],
-            epistemicMode: aiRes.epistemicMode,
             rerankBackend: aiRes.rerankBackend,
             maxRelevanceScore: aiRes.maxRelevanceScore,
             agentTrace: aiRes.agentTrace,
@@ -1201,7 +1339,17 @@ catalogRouter.post(
         careerGoal,
         chatHistory,
       });
-      res.json(result);
+      const fallbackCompleted = await completeCatalogReply(
+        rawQuestion,
+        'catalogCourseSlug' in result ? result.catalogCourseSlug : result.recommendedCourseSlug,
+        result.answerMd,
+        'epistemicMode' in result ? result.epistemicMode : undefined
+      );
+      persistAdvisorChatTurn(fallbackCompleted.answerMd || result.answerMd, 'local-hybrid-rag');
+      res.json({
+        ...result,
+        ...fallbackCompleted,
+      });
     } catch (err) {
       next(err);
     }

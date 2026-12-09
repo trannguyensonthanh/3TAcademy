@@ -650,4 +650,147 @@ export const teachApi = {
       method: 'POST',
       body: JSON.stringify(payload || {}),
     }),
+
+  getInstructorProfile: () =>
+    httpRequest<InstructorProfileDto>('/teach/profile', {
+      method: 'GET',
+    }),
+
+  updateInstructorProfile: (payload: UpdateInstructorProfilePayload) =>
+    httpRequest<{
+      updated: boolean;
+      updatedAt: string;
+      profile: Omit<InstructorProfileDto, 'stats'>;
+    }>('/teach/profile', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  getInstructorCourses: () =>
+    httpRequest<{
+      courses: InstructorManagedCourseDto[];
+      categories: Array<{ id: number; name: string; slug: string }>;
+      availableSkills: Array<{ id: string; code: string; name: string }>;
+    }>('/teach/courses', {
+      method: 'GET',
+    }),
+
+  createInstructorCourse: (payload: CreateOrUpdateInstructorCoursePayload) =>
+    httpRequest<{
+      created: boolean;
+      courseId: string;
+      slug: string;
+      initialCohortId?: string;
+    }>('/teach/courses', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateInstructorCourse: (
+    courseId: string,
+    payload: Partial<CreateOrUpdateInstructorCoursePayload>
+  ) =>
+    httpRequest<{
+      updated: boolean;
+      courseId: string;
+      updatedAt: string;
+    }>(`/teach/courses/${encodeURIComponent(courseId)}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  createCohortSession: (
+    cohortId: string,
+    payload: {
+      title: string;
+      aiSummaryMd?: string;
+      scheduledStart?: string;
+      durationMinutes?: number;
+    }
+  ) =>
+    httpRequest<{
+      created: boolean;
+      session: ClassSession;
+    }>(`/teach/cohorts/${encodeURIComponent(cohortId)}/sessions`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };
+
+export interface InstructorProfileDto {
+  id: string;
+  email: string;
+  fullName: string;
+  phone: string;
+  avatarUrl: string;
+  bio: string;
+  githubUrl: string;
+  linkedinUrl: string;
+  websiteUrl: string;
+  headline: string;
+  organization: string;
+  yearsOfExperience: number;
+  expertiseSummaryMd: string;
+  stats: {
+    assignedCoursesCount: number;
+    assignedCohortsCount: number;
+    totalStudentsCount: number;
+    totalSessionsCount: number;
+  };
+}
+
+export interface UpdateInstructorProfilePayload {
+  fullName: string;
+  headline: string;
+  organization?: string;
+  yearsOfExperience?: number;
+  phone?: string;
+  avatarUrl?: string;
+  bio?: string;
+  expertiseSummaryMd?: string;
+  githubUrl?: string;
+  linkedinUrl?: string;
+  websiteUrl?: string;
+}
+
+export interface InstructorSyllabusLessonDto {
+  order: number;
+  title: string;
+  summary: string;
+}
+
+export interface InstructorManagedCourseDto {
+  id: string;
+  slug: string;
+  title: string;
+  categoryId: number;
+  categoryName: string;
+  shortDescription: string;
+  descriptionMd: string;
+  thumbnailUrl: string;
+  difficultyLevel: number;
+  status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+  syllabusTemplate: InstructorSyllabusLessonDto[];
+  skills: Array<{ id: string; code: string; name: string; role: string }>;
+  cohortsCount: number;
+  totalStudentsCount: number;
+  updatedAt: string;
+}
+
+export interface CreateOrUpdateInstructorCoursePayload {
+  title: string;
+  categoryId?: number;
+  categoryName?: string;
+  shortDescription: string;
+  descriptionMd?: string;
+  thumbnailUrl?: string;
+  difficultyLevel: number;
+  status?: 'DRAFT' | 'PUBLISHED';
+  syllabusTemplate: Array<{ order?: number; title: string; summary?: string }>;
+  outcomeSkillCodes?: string[];
+  prerequisiteSkillCodes?: string[];
+  openInitialCohort?: boolean;
+  initialCohortCode?: string;
+  initialCohortStartDate?: string;
+  initialCohortTuitionVnd?: number;
+}

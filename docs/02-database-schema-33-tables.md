@@ -1,14 +1,14 @@
 
-# 02. Thiết Kế Cơ Sở Dữ Liệu PostgreSQL 16 + pgvector (32 Bảng Chuẩn Hóa)
+# 02. Thiết Kế Cơ Sở Dữ Liệu PostgreSQL 16 + pgvector (33 Bảng Chuẩn Hóa)
 
-File SQL DDL gốc: `apps/api/src/db/migrations/0000_baseline.sql`
+File SQL DDL gốc: `apps/api/src/db/migrations/0000_baseline.sql` (cùng các bản cập nhật tới `0003_learner_interactions.sql`)
 Định nghĩa Drizzle ORM: `apps/api/src/db/schema/`
 
 ---
 
-## 1. Tổng Quan 6 Miền Nghiệp Vụ (32 Bảng Liên Kết Nhất Quán)
+## 1. Tổng Quan 6 Miền Nghiệp Vụ (33 Bảng Liên Kết Nhất Quán)
 
-Sau khi tinh gọn bảng lịch rảnh giảng viên (`instructor_availabilities`), lược bỏ bảng trợ giảng trung gian (`cohort_instructors` — mặc định 1 Giảng viên phụ trách 1 Cohort) và bổ sung bảng phục vụ Phòng Luyện Phỏng Vấn Giọng Nói 2 Vòng (`mock_interviews`), hệ thống gồm đúng **32 bảng** chia làm 6 miền nghiệp vụ:
+Sau khi tinh gọn bảng lịch rảnh giảng viên (`instructor_availabilities`), lược bỏ bảng trợ giảng trung gian (`cohort_instructors` — mặc định 1 Giảng viên phụ trách 1 Cohort) và bổ sung bảng phục vụ Phòng Luyện Phỏng Vấn Giọng Nói 2 Vòng (`mock_interviews`) cùng bảng Nhật ký Tương tác Người học (`learner_interactions`), hệ thống gồm đúng **33 bảng** chia làm 6 miền nghiệp vụ:
 
 - **Miền 1 — Định danh, Google OAuth, Hồ sơ CV & Giảng viên (4 bảng):**
   `accounts`, `account_identities`, `user_profiles`, `instructor_profiles`
@@ -30,8 +30,8 @@ Sau khi tinh gọn bảng lịch rảnh giảng viên (`instructor_availabilitie
   `assessments`, `assessment_items`, `assessment_attempts`, `submission_answers`, `proctoring_events`
   *(File Drizzle: `src/db/schema/assessment.ts`)*
 
-- **Miền 6 — Kho Vector Hybrid RAG, Điểm Kỹ năng Học viện, Chat AI, Phỏng vấn AI & Cấu hình (6 bảng):**
-  `knowledge_chunks`, `student_skill_states`, `chat_sessions`, `chat_messages`, `mock_interviews`, `system_settings`
+- **Miền 6 — Kho Vector Hybrid RAG, Lịch sử Tương tác, Điểm Kỹ năng Học viện, Chat AI, Phỏng vấn AI & Cấu hình (7 bảng):**
+  `knowledge_chunks`, `learner_interactions`, `student_skill_states`, `chat_sessions`, `chat_messages`, `mock_interviews`, `system_settings`
   *(File Drizzle: `src/db/schema/ai_rag.ts`, `src/db/schema/system.ts`)*
 
 ---
@@ -410,6 +410,19 @@ Sau khi tinh gọn bảng lịch rảnh giảng viên (`instructor_availabilitie
 - `description` (TEXT).
 - `is_public` (BOOLEAN NOT NULL DEFAULT FALSE).
 - `updated_at` (TIMESTAMPTZ NOT NULL DEFAULT NOW()).
+
+#### Bảng 33: `learner_interactions` (Nhật ký hành vi và tương tác học tập của người học)
+- `id` (BIGSERIAL PRIMARY KEY).
+- `account_id` (BIGINT REFERENCES accounts(id) ON DELETE CASCADE).
+- `interaction_type` (VARCHAR(40) NOT NULL): Loại hoạt động tương tác (`COURSE_VIEW`, `CATALOG_SEARCH`, `CATEGORY_FILTER`, `ADVISOR_QUESTION`, `RECOMMENDATION_CLICK`, `ENROLLMENT_CHECKOUT`, `GOAL_UPDATED`, `VIDEO_WATCH_PROGRESS`, `QUIZ_ATTEMPT_SUBMIT`, `TUTOR_QUESTION`, `REMINDER_ACTED`).
+- `course_id` (BIGINT REFERENCES courses(id) ON DELETE SET NULL).
+- `cohort_id` (BIGINT REFERENCES cohorts(id) ON DELETE SET NULL).
+- `session_id` (BIGINT REFERENCES class_sessions(id) ON DELETE SET NULL).
+- `category_slug` (VARCHAR(100)).
+- `query_text` (TEXT): Từ khóa tìm kiếm hoặc nội dung câu hỏi liên quan.
+- `weight` (REAL NOT NULL DEFAULT 1.0): Trọng số tín hiệu hành vi phục vụ gợi ý khóa học và phân tích mức độ gắn kết.
+- `metadata` (JSONB NOT NULL DEFAULT '{}'): Thông tin ngữ cảnh bổ sung của sự kiện.
+- `created_at` (TIMESTAMPTZ NOT NULL DEFAULT NOW()).
 
 ---
 
