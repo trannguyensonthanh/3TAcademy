@@ -310,6 +310,8 @@ export const profileInterviewApi = {
     httpRequest<{
       interviewId: string;
       status: 'IN_PROGRESS';
+      creditDeducted?: 0 | 1;
+      remainingCredits?: number;
       startedAt: string;
       turnIndex?: number;
       totalTurns?: number;
@@ -359,17 +361,19 @@ export const profileInterviewApi = {
     }),
 
   /**
-   * **Mục tiêu:** Kết thúc buổi phỏng vấn giọng nói, thực hiện khấu trừ nguyên tử đúng `1` lượt `interviewCredits` và sinh Báo cáo Đánh giá Năng lực Phỏng vấn tổng thể.
+   * **Mục tiêu:** Kết thúc buổi phỏng vấn giọng nói và sinh Báo cáo Đánh giá Năng lực Phỏng vấn tổng thể.
+   * Lượt `interviewCredits` đã được khấu trừ nguyên tử (atomic) từ bước `startVoiceInterview()`
+   * (tránh Race Condition khi gọi `/start` đồng thời cho nhiều phiên); bước này KHÔNG trừ thêm lượt nữa.
    * **Liên kết luồng (Cross-layer):**
    *   - Gọi từ: `StudentVoiceInterviewWorkspace.tsx`.
-   *   - Gọi tới: `POST /api/v1/interviews/:interviewId/complete` (`apps/api/src/modules/profile/profile.routes.ts` — cập nhật `mock_interviews` và trừ `user_profiles.interview_credits`).
+   *   - Gọi tới: `POST /api/v1/interviews/:interviewId/complete` (`apps/api/src/modules/profile/profile.routes.ts` — cập nhật `mock_interviews`, đọc lại `user_profiles.interview_credits` hiện tại).
    * **Đầu vào / Đầu ra (Input / Output):** Input: `interviewId`; Output: Số credit còn lại `remainingCredits` và báo cáo `evaluationReport`.
    */
   completeInterview: (interviewId: string) =>
     httpRequest<{
       interviewId: string;
       status: 'COMPLETED';
-      creditDeducted: 1;
+      creditDeducted: 0;
       remainingCredits: number;
       evaluationReport: InterviewEvaluationReport;
     }>(`/interviews/${encodeURIComponent(interviewId)}/complete`, {
@@ -377,17 +381,19 @@ export const profileInterviewApi = {
     }),
 
   /**
-   * **Mục tiêu:** Hủy bỏ phiên nháp Vòng 1 (khi học viên chưa muốn bước vào phỏng vấn Vòng 2), đảm bảo không bị trừ lượt phỏng vấn (`creditDeducted: 0`).
+   * **Mục tiêu:** Hủy bỏ phiên nháp/dở dang (Vòng 1 chưa trừ lượt, hoặc Vòng 2 đã trừ lượt tại `/start`
+   * thì được hoàn lại 1 lượt qua `creditRefunded: 1`).
    * **Liên kết luồng (Cross-layer):**
    *   - Gọi từ: `StudentVoiceInterviewWorkspace.tsx`.
    *   - Gọi tới: `DELETE /api/v1/interviews/:interviewId` (`apps/api/src/modules/profile/profile.routes.ts`).
-   * **Đầu vào / Đầu ra (Input / Output):** Input: `interviewId`; Output: `{ interviewId, deleted: true, creditDeducted: 0 }`.
+   * **Đầu vào / Đầu ra (Input / Output):** Input: `interviewId`; Output: `{ interviewId, deleted: true, creditDeducted: 0, creditRefunded: 0 | 1 }`.
    */
   cancelDraftInterview: (interviewId: string) =>
     httpRequest<{
       interviewId: string;
       deleted: true;
       creditDeducted: 0;
+      creditRefunded?: 0 | 1;
     }>(`/interviews/${encodeURIComponent(interviewId)}`, {
       method: 'DELETE',
     }),

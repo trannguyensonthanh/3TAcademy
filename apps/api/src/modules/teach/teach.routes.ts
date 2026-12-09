@@ -39,6 +39,7 @@ import { z } from 'zod';
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { db } from '../../db/index.js';
+import { logger } from '../../config/logger.js';
 import {
   cohorts,
   courses,
@@ -640,7 +641,9 @@ teachRouter.get('/teach/schedule', async (req, res, next) => {
         db.update(classSessions)
           .set({ status: 'SCHEDULED', updatedAt: new Date() })
           .where(eq(classSessions.id, s.id))
-          .catch(() => {});
+          .catch((err) =>
+            logger.error({ err, sessionId: s.id }, 'Auto-heal REPLAY_READY status failed')
+          );
       }
 
       return {
@@ -1212,7 +1215,9 @@ teachRouter.get(
         db.update(classSessions)
           .set({ status: 'SCHEDULED', updatedAt: new Date() })
           .where(eq(classSessions.id, session.id))
-          .catch(() => {});
+          .catch((err) =>
+            logger.error({ err, sessionId: session.id }, 'Auto-heal REPLAY_READY status failed')
+          );
       }
 
       res.json({

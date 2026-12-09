@@ -152,9 +152,13 @@ export async function fulfillOrderPayment(
     .limit(1);
 
   if (!candidateOrder) {
+    // Chỉ xét các đơn CHƯA thanh toán (`PENDING`) — không bao giờ fuzzy-match vào một đơn đã `PAID`
+    // (nếu không, một giao dịch thật của khách hàng khác có thể bị gắn nhầm vào đơn đã xong,
+    // làm "mất tích" khoản tiền trong đối soát mà không kích hoạt đúng đơn cần kích hoạt).
     const recentOrders = await db
       .select()
       .from(orders)
+      .where(eq(orders.status, 'PENDING'))
       .orderBy(desc(orders.createdAt))
       .limit(100);
 
@@ -162,10 +166,19 @@ export async function fulfillOrderPayment(
       rawPayload.content || rawPayload.description || rawPayload.code || orderCode || ''
     ).toUpperCase();
 
+    // Yêu cầu mã đơn xuất hiện NGUYÊN VẸN (ranh giới ký tự rõ ràng) trong nội dung chuyển khoản,
+    // thay vì chỉ là một chuỗi con bất kỳ — tránh khớp nhầm khi 1 mã đơn tình cờ là substring
+    // của nội dung chứa mã đơn khác.
+    const isWholeCodeMatch = (haystack: string, code: string): boolean => {
+      const escaped = code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp(`(?:^|[^A-Z0-9])${escaped}(?:[^A-Z0-9]|$)`);
+      return re.test(haystack);
+    };
+
     candidateOrder = recentOrders.find((candidate) => {
       const candidateCode = candidate.orderCode.toUpperCase();
       return (
-        orderCode.toUpperCase().startsWith(candidateCode) || rawText.includes(candidateCode)
+        orderCode.toUpperCase() === candidateCode || isWholeCodeMatch(rawText, candidateCode)
       );
     });
   }

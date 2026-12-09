@@ -47,20 +47,16 @@ export interface SessionVideoPlayerProps {
   onJumpChapter?: (sec: number, label: string) => void;
 }
 
-const FALLBACK_MP4_STREAMS = [
-  'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
-  'https://www.w3schools.com/html/mov_bbb.mp4',
-  'https://media.w3.org/2010/05/sintel/trailer.mp4',
-  'https://media.w3.org/2010/05/bunny/trailer.mp4',
-];
-
 function normalizeInitialSource(rawSrc: string): string {
   const trimmed = (rawSrc || '').trim();
   if (!trimmed) {
     return '';
   }
+  // Link video còn trỏ về domain placeholder (chưa được xử lý/upload lên R2 thật) —
+  // coi như CHƯA CÓ VIDEO thay vì phát video ngoài không liên quan, tránh học viên
+  // xem nhầm nội dung không thuộc bài giảng.
   if (trimmed.includes('media.yourdomain.com')) {
-    return FALLBACK_MP4_STREAMS[0]!;
+    return '';
   }
   return trimmed;
 }
@@ -86,7 +82,6 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hlsRef = useRef<Hls | null>(null);
   const hasRestoredPositionRef = useRef<boolean>(false);
-  const fallbackIndexRef = useRef<number>(0);
 
   const [activeSrc, setActiveSrc] = useState<string>(() => normalizeInitialSource(src));
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
@@ -101,7 +96,6 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
 
   useEffect(() => {
     hasRestoredPositionRef.current = false;
-    fallbackIndexRef.current = 0;
     setMediaError(null);
     const nextSrc = normalizeInitialSource(src);
     setIsBuffering(Boolean(nextSrc));
@@ -119,19 +113,6 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
     }
 
     const isHlsStream = /\.m3u8(\?.*)?$/i.test(activeSrc);
-
-    const switchToNextFallback = () => {
-      if (fallbackIndexRef.current < FALLBACK_MP4_STREAMS.length) {
-        const nextUrl = FALLBACK_MP4_STREAMS[fallbackIndexRef.current]!;
-        fallbackIndexRef.current += 1;
-        if (nextUrl !== activeSrc) {
-          setMediaError(null);
-          setActiveSrc(nextUrl);
-          return true;
-        }
-      }
-      return false;
-    };
 
     if (isHlsStream && Hls.isSupported()) {
       const hls = new Hls({
@@ -155,10 +136,8 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
           } else {
             hls.destroy();
             hlsRef.current = null;
-            if (!switchToNextFallback()) {
-              setIsBuffering(false);
-              setMediaError('Không thể tải luồng video này. Vui lòng thử lại.');
-            }
+            setIsBuffering(false);
+            setMediaError('Không thể tải luồng video này. Vui lòng thử lại.');
           }
         }
       });
@@ -327,15 +306,6 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
   };
 
   const handleVideoElementError = () => {
-    if (fallbackIndexRef.current < FALLBACK_MP4_STREAMS.length) {
-      const nextUrl = FALLBACK_MP4_STREAMS[fallbackIndexRef.current]!;
-      fallbackIndexRef.current += 1;
-      if (nextUrl !== activeSrc) {
-        setMediaError(null);
-        setActiveSrc(nextUrl);
-        return;
-      }
-    }
     setIsPlaying(false);
     setIsBuffering(false);
     setMediaError('Không thể tải luồng video này. Vui lòng bấm Thử tải lại.');
@@ -467,8 +437,11 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
               type="button"
               onClick={() => {
                 setMediaError(null);
-                fallbackIndexRef.current = 0;
-                setActiveSrc(FALLBACK_MP4_STREAMS[0]!);
+                setIsBuffering(true);
+                const vid = videoRef.current;
+                if (vid) {
+                  vid.load();
+                }
               }}
               className="px-4 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer"
             >

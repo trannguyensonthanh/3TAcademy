@@ -806,7 +806,12 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
       setMicNotice(null);
       resetSilenceWatcher();
       setActiveQuestionText(openingQuestion);
-      setCreditDeductedForCurrentSession(false);
+      // Backend trừ lượt phỏng vấn nguyên tử (atomic) ngay tại bước `/start` (để tránh Race Condition
+      // nếu nhiều phiên được mở đồng thời) — cập nhật UI credit ngay lúc này, không chờ đến `/complete`.
+      if (typeof startRes?.remainingCredits === 'number') {
+        setInterviewCredits(startRes.remainingCredits);
+      }
+      setCreditDeductedForCurrentSession(true);
       turnAnswerStartedMsRef.current = Date.now();
       setTranscriptHistory([
         {
@@ -846,7 +851,14 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
     setTranscriptHistory([]);
     setCurrentTurnIdx(0);
     setCallSeconds(0);
-    await profileAndInterviewApi.cancelDraftInterview(activeInterviewId).catch(() => undefined);
+    const cancelRes = await profileAndInterviewApi
+      .cancelDraftInterview(activeInterviewId)
+      .catch(() => undefined);
+    // Nếu backend đã hoàn lại lượt phỏng vấn (phiên Vòng 2 bỏ ngang từng bị trừ lượt lúc `/start`),
+    // cập nhật ngay số lượt hiển thị trên UI để khớp với giá trị thật trong DB.
+    if (cancelRes?.creditRefunded === 1) {
+      setInterviewCredits((prev) => prev + 1);
+    }
     setStage('ROUND_1_CV_SCREENING');
   };
 

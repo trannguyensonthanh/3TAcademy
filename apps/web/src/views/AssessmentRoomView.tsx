@@ -76,16 +76,22 @@ export const AssessmentRoomView: React.FC<{ assessmentId: string }> = ({ assessm
   }, [assessmentPayload.timeLimitMinutes]);
 
   useEffect(() => {
-    if (!assessmentId || assessmentPayload.isRetakeLocked) return;
+    // Chờ dữ liệu đề thi tải xong rồi mới quyết định có mở attempt mới hay không —
+    // tránh tạo attempt dựa trên giá trị fallback `isRetakeLocked = false` trong khi
+    // giá trị thực từ server (đề đã khoá do hết lượt làm bài) chưa kịp phản hồi.
+    if (!assessmentId || isAssessmentLoading || assessmentPayload.isRetakeLocked) return;
     void assessmentApi.startAssessmentAttempt(assessmentId).catch(() => undefined);
-  }, [assessmentId, assessmentPayload.isRetakeLocked]);
+  }, [assessmentId, isAssessmentLoading, assessmentPayload.isRetakeLocked]);
 
   useEffect(() => {
+    // Không đếm ngược khi đề đang tải hoặc đã bị khoá (hết lượt làm bài) — học viên
+    // không còn khả năng nộp bài nên đồng hồ chạy chỉ gây hiểu nhầm.
+    if (isAssessmentLoading || assessmentPayload.isRetakeLocked) return;
     const timer = window.setInterval(() => {
       setRemainingSeconds((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [isAssessmentLoading, assessmentPayload.isRetakeLocked]);
 
   const formatTimer = (sec: number) => {
     const m = Math.floor(sec / 60)

@@ -66,9 +66,32 @@ function isHttpsRequest(req: Request): boolean {
 }
 
 /**
+ * Chuyển chuỗi thời hạn kiểu JWT (`'15m'`, `'7d'`, `'3600'`...) sang mili-giây.
+ * Hỗ trợ hậu tố `s`/`m`/`h`/`d`; không có hậu tố thì coi là giây (quy ước của `jsonwebtoken`).
+ * Trả về `fallbackMs` nếu chuỗi không hợp lệ.
+ */
+function parseDurationToMs(duration: string, fallbackMs: number): number {
+  const trimmed = duration.trim();
+  const match = trimmed.match(/^(\d+)\s*(ms|s|m|h|d)?$/i);
+  if (!match) return fallbackMs;
+  const value = Number(match[1]);
+  const unit = (match[2] || 's').toLowerCase();
+  const unitMs: Record<string, number> = {
+    ms: 1,
+    s: 1000,
+    m: 60 * 1000,
+    h: 60 * 60 * 1000,
+    d: 24 * 60 * 60 * 1000,
+  };
+  return value * (unitMs[unit] ?? 1000);
+}
+
+/**
  * Gắn cặp Cookie xác thực (`access_token`, `refresh_token`) với cờ bảo mật `httpOnly` (chống XSS đọc token).
  * - Nếu chạy HTTPS (Production cross-site): bật `secure: true` và `sameSite: 'none'`.
  * - Nếu chạy HTTP cục bộ (Dev): dùng `sameSite: 'lax'` để trình duyệt vẫn lưu cookie.
+ * - `maxAge` của mỗi cookie khớp đúng thời hạn sống thực của JWT tương ứng (không giữ cookie truy cập
+ *   lâu hơn token đã hết hạn, tránh hiểu nhầm là còn phiên đăng nhập hợp lệ).
  */
 function setAuthCookies(
   req: Request,
@@ -85,12 +108,12 @@ function setAuthCookies(
   };
   res.cookie('access_token', accessToken, {
     ...baseOptions,
-    maxAge: 7 * 24 * 60 * 60 * 1000,
+    maxAge: parseDurationToMs(env.JWT_ACCESS_EXPIRES_IN, 15 * 60 * 1000),
   });
   if (refreshToken) {
     res.cookie('refresh_token', refreshToken, {
       ...baseOptions,
-      maxAge: 7 * 24 * 60 * 60 * 1000,
+      maxAge: parseDurationToMs(env.JWT_REFRESH_EXPIRES_IN, 7 * 24 * 60 * 60 * 1000),
     });
   }
 }
@@ -447,7 +470,9 @@ async function verifyGoogleIdTokenPayload(idToken: string): Promise<{
       info.iss === 'https://accounts.google.com' || info.iss === 'accounts.google.com';
     const isVerified = info.email_verified === true || info.email_verified === 'true';
     const configuredClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
-    const validAud = !configuredClientId || info.aud === configuredClientId;
+    // GOOGLE_CLIENT_ID phải được cấu hình; nếu thiếu thì từ chối thay vì bỏ qua kiểm tra `aud`
+    // (nếu không, một ID Token Google hợp lệ cấp cho BẤT KỲ ứng dụng nào cũng sẽ được chấp nhận).
+    const validAud = Boolean(configuredClientId) && info.aud === configuredClientId;
     const notExpired = !info.exp || Number(info.exp) * 1000 > Date.now();
 
     if (!validIss || !isVerified || !validAud || !notExpired || !info.email || !info.sub) {

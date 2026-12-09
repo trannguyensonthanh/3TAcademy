@@ -203,6 +203,9 @@ const envSchema = z.object({
       .default('http://localhost:3000')
       .transform((val) => val.replace(/\/+$/, '')),
   ),
+  // Danh sách origin (phân tách bởi dấu phẩy) được phép gọi API kèm Cookie (`credentials: true`).
+  // Để trống -> mặc định CHỈ cho phép `PUBLIC_WEB_URL` (KHÔNG BAO GIỜ tự động cho phép mọi origin `*`).
+  CORS_ORIGIN: z.preprocess(emptyToUndefined, z.string().trim().optional()),
   SMTP_HOST: z.preprocess(
     emptyToUndefined,
     z.string().trim().default('smtp.gmail.com'),
