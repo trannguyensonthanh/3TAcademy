@@ -1,0 +1,102 @@
+# Full stack prod cho 3TAcademy trên máy GPU dùng chung.
+# - ai-service dùng image GPU (ghim gpu:1); vLLM (gpu:0) được nối vào mạng này thủ công.
+# - Chỉ nginx publish ra host, bind 127.0.0.1:8080 (cổng 80 đã bận; chỉ truy cập qua SSH tunnel).
+# - postgres/redis không publish ra host (tránh đụng cổng), chỉ nội bộ mạng compose.
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: 3t-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: edutech_db
+      POSTGRES_USER: edutech_user
+      POSTGRES_PASSWORD: edutech_secret_2026
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U edutech_user -d edutech_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: 3t-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "redis_secret_2026"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "--no-auth-warning", "-a", "redis_secret_2026", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile.dev
+    container_name: 3t-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgres://edutech_user:edutech_secret_2026@postgres:5432/edutech_db
+      REDIS_URL: redis://:redis_secret_2026@redis:6379
+      AI_SERVICE_URL: http://ai-service:8000
+      INTERNAL_API_KEY: internal_shared_secret_2026
+      JWT_ACCESS_SECRET: jwt_access_super_secret_key_2026_dev
+      JWT_REFRESH_SECRET: jwt_refresh_super_secret_key_2026_dev
+      HMAC_CERTIFICATE_SECRET: 3t-academy-hmac-certificate-secret-key-2026
+      GEMINI_API_KEY: ""
+      GEMINI_MODEL: gemini-3.5-flash-lite
+      PUBLIC_API_URL: http://127.0.0.1:8080
+
+  ai-service:
+    image: 3t-ai-service:gpu
+    container_name: 3t-ai-service
+    restart: unless-stopped
+    environment:
+      ENV: production
+      AI_DEVICE: cuda
+      VLLM_API_BASE: http://wizardly_germain:8000/v1
+      VLLM_MODEL: cyankiwi/Qwen3.6-35B-A3B-AWQ-4bit
+      INTERNAL_API_KEY: internal_shared_secret_2026
+      DATABASE_URL: postgresql://edutech_user:edutech_secret_2026@postgres:5432/edutech_db
+      REDIS_URL: redis://:redis_secret_2026@redis:6379
+    command: ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["1"]
+              capabilities: ["gpu"]
+
+  web:
+    build:
+      context: ./apps/web
+    container_name: 3t-web
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    container_name: 3t-nginx
+    restart: unless-stopped
+    depends_on:
+      - api
+      - web
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/nginx/conf.d:/etc/nginx/conf.d:ro
+
+volumes:
+  pgdata:
+  redisdata:
