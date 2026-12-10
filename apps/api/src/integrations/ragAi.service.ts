@@ -1,5 +1,9 @@
 import { formatScheduleLabels } from '../db/helpers.js';
-import { catalogRecommendation, tutorSourceLabel } from './ragPresentation.js';
+import {
+  buildGroundedTutorCitations,
+  catalogRecommendation,
+  tutorSourceLabel,
+} from './ragPresentation.js';
 /**
  * ============================================================================
  * TỆP: apps/api/src/integrations/ragAi.service.ts
@@ -38,6 +42,7 @@ import {
   courseSkills,
   enrollments,
   knowledgeChunks,
+  sessionAttachments,
   skills,
 } from '../db/schema/index.js';
 import { computeSemanticEmbedding1024 } from '../db/seedHelpers.js';
@@ -987,16 +992,28 @@ export async function askCourseTutorRag(params: {
     };
   }
 
-  const courseChunks = await db
-    .select()
-    .from(knowledgeChunks)
-    .where(
-      and(
-        eq(knowledgeChunks.visibility, 'ENROLLED_ONLY'),
-        inArray(knowledgeChunks.courseId, ownedCourseIds)
+  const [courseChunks, sessionAttachmentRows] = await Promise.all([
+    db
+      .select()
+      .from(knowledgeChunks)
+      .where(
+        and(
+          eq(knowledgeChunks.visibility, 'ENROLLED_ONLY'),
+          inArray(knowledgeChunks.courseId, ownedCourseIds)
+        )
       )
-    )
-    .orderBy(asc(knowledgeChunks.chunkIndex));
+      .orderBy(asc(knowledgeChunks.chunkIndex)),
+    db
+      .select({
+        id: sessionAttachments.id,
+        fileName: sessionAttachments.fileName,
+      })
+      .from(sessionAttachments)
+      .where(eq(sessionAttachments.sessionId, session.id)),
+  ]);
+  const attachmentNameById = new Map<number, string>(
+    sessionAttachmentRows.map((a) => [a.id, a.fileName])
+  );
 
   // Ưu tiên khóa hiện tại, chỉ lấy sang khóa đã sở hữu khác nếu câu hỏi có từ khóa liên môn
   const primaryCourseChunks = courseChunks.filter((c) => c.courseId === course.id);
@@ -1012,20 +1029,35 @@ export async function askCourseTutorRag(params: {
       : primaryCourseChunks;
 
   const queryVec = await computeUnifiedEmbedding1024(cleanQuestion, true);
-  const topChunks = rankChunksHybridRrf(cleanQuestion, effectivePool, session.id, queryVec).slice(0, 3);
-  const bestRelevance = topChunks.reduce((mx, ch) => {
+  const rankedChunks = rankChunksHybridRrf(cleanQuestion, effectivePool, session.id, queryVec);
+  const topChunks = rankedChunks.slice(0, 4);
+  const chunkScores = topChunks.map((ch) => {
     const sem = cosineSimilarity1024(queryVec, ch.embedding);
     const lex = lexicalOverlapScore(cleanQuestion, ch.content);
-    return Math.max(mx, sem * 0.65 + lex * 0.35);
-  }, 0);
+    return sem * 0.65 + lex * 0.35;
+  });
+  const bestRelevance = chunkScores.reduce((mx, sc) => Math.max(mx, sc), 0);
 
   const isExpansionZone = topChunks.length === 0 || bestRelevance < 0.14;
 
-  // Bảo vệ trình phát video: chỉ gắn nút tua `jumpSec` khi chunk thực sự có `startSec` của Video
-  const sourceLabel = (ch: typeof topChunks[number]) => tutorSourceLabel(ch, course.id, session.id);
-  const citations = isExpansionZone ? [] : topChunks
-    .filter(ch => ch.courseId === course.id && (!ch.sessionId || ch.sessionId === session.id))
-    .map(sourceLabel);
+  // Chỉ giữ các chunk thực sự vượt ngưỡng điểm liên quan trước khi gộp khoảng thời gian hoặc gom trang PDF theo từng file
+  const groundedChunks = topChunks.filter(
+    (_, idx) => idx === 0 || (chunkScores[idx] ?? 0) >= Math.max(0.16, bestRelevance * 0.72)
+  );
+  const enrichChunkMeta = (ch: (typeof topChunks)[number]) => ({
+    ...ch,
+    attachmentFileName:
+      ch.attachmentId != null ? (attachmentNameById.get(ch.attachmentId) ?? null) : null,
+  });
+  const sourceLabel = (ch: (typeof topChunks)[number]) =>
+    tutorSourceLabel(enrichChunkMeta(ch), course.id, session.id);
+  const citations = isExpansionZone
+    ? []
+    : buildGroundedTutorCitations(
+        groundedChunks.map(enrichChunkMeta),
+        course.id,
+        session.id
+      );
 
   const detectedTopic = isExpansionZone
     ? `Mở rộng kiến thức · ${allowedSkillNames[0] || course.title}`

@@ -42,7 +42,7 @@ export const knowledgeChunks = pgTable(
       () => sessionAttachments.id,
       { onDelete: 'cascade' }
     ),
-    sourceType: varchar('source_type', { length: 30 }).notNull(), // 'VIDEO_TRANSCRIPT', 'ATTACHMENT_DOC', 'FAQ'
+    sourceType: varchar('source_type', { length: 30 }).notNull(), // 'VIDEO_TRANSCRIPT', 'VIDEO_CHAPTER', 'ATTACHMENT_DOC', 'FAQ', 'PUBLIC_CATALOG'
     chunkIndex: integer('chunk_index').notNull(),
     content: text('content').notNull(),
     contentHash: varchar('content_hash', { length: 64 }).notNull(),

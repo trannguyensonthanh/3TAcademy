@@ -124,6 +124,7 @@ class AsyncMaterialIngestRequest(BaseModel):
     r2Key: str = Field(default="")
     rawMarkdown: str = Field(default="")
     pdfBase64: Optional[str] = None
+    attachmentId: Optional[int] = None
 
 
 @media_router.post("/transcribe-and-summarize")
@@ -140,7 +141,7 @@ async def transcribe_and_summarize(req: TranscribeSummarizeRequest):
     segments = asr_res["segments"]
     chapters = segment_topics_cosine_shift(segments)
     mmr_summary = summarize_extractive_mmr(segments, max_sentences=req.maxSummarySentences)
-    fine_windows = build_fine_grained_transcript_windows(segments, window_sec=48.0, overlap_sec=10.0)
+    fine_windows = build_fine_grained_transcript_windows(segments, window_sec=30.0, overlap_sec=7.0)
 
     return {
         "asrEngine": asr_res["engine"],
@@ -219,6 +220,7 @@ async def ingest_lecture_material_async(req: AsyncMaterialIngestRequest):
             req.r2Key.strip(),
             req.rawMarkdown,
             "",
+            req.attachmentId,
         )
 
     if arq_job_id:
@@ -250,6 +252,7 @@ async def ingest_lecture_material_async(req: AsyncMaterialIngestRequest):
             req.r2Key.strip(),
             req.rawMarkdown,
             req.pdfBase64 or "",
+            req.attachmentId,
         ),
         sem=_doc_media_semaphore,
     )

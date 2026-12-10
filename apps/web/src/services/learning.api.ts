@@ -61,12 +61,26 @@ export interface SessionChapterItem {
   slideRange: string;
 }
 
+/** Trích dẫn học liệu đính kèm câu trả lời của Trợ giảng AI (khoảng thời gian video hoặc trang tài liệu theo từng tệp). */
+export interface SessionAiTutorCitationItem {
+  label: string;
+  jumpSec?: number;
+  startSec?: number;
+  endSec?: number;
+  slideLabel: string;
+  sourceType?: string;
+  attachmentId?: number;
+  attachmentFileName?: string;
+  pageNumber?: number;
+  pageNumbers?: number[];
+}
+
 /** Một tin nhắn trong lịch sử hội thoại với Trợ giảng AI của buổi học, kèm trích dẫn mốc giây nhảy video. */
 export interface SessionAiChatMessageItem {
   id: string;
   role: 'AI' | 'USER';
   content: string;
-  citations?: { label: string; jumpSec?: number; slideLabel: string }[];
+  citations?: SessionAiTutorCitationItem[];
 }
 
 /** Tin nhắn trò chuyện trực tiếp trong phòng Live Classroom. */
@@ -174,10 +188,13 @@ export interface LiveSessionRoomPayload {
   transcript: {
     id?: string;
     sec: number;
+    startSec?: number;
+    endSec?: number;
     timeLabel: string;
+    rangeLabel?: string;
     speaker: string;
     text: string;
-    slidePage: number;
+    slidePage?: number | null;
   }[];
   attachments: CohortMaterial[];
 }
@@ -193,11 +210,15 @@ export interface SessionDetailPayload {
   accessDenied?: boolean;
   isPlaceholder?: boolean;
   transcript: {
+    id?: string;
     sec: number;
+    startSec?: number;
+    endSec?: number;
     timeLabel: string;
+    rangeLabel?: string;
     speaker: string;
     text: string;
-    slidePage: number;
+    slidePage?: number | null;
   }[];
   attachments: CohortMaterial[];
   quizSummary: {
@@ -424,7 +445,7 @@ export const learningApi = {
       answerMd: string;
       detectedTopic?: string;
       epistemicMode?: string;
-      citations: { label: string; jumpSec?: number; slideLabel: string }[];
+      citations: SessionAiTutorCitationItem[];
     }>('/ai/tutor/ask', {
       method: 'POST',
       body: JSON.stringify({

@@ -718,7 +718,7 @@ async function runPushCloudAndRag(options: {
               .where(
                 and(
                   eq(knowledgeChunks.sessionId, sess.id),
-                  eq(knowledgeChunks.sourceType, 'VIDEO_TRANSCRIPT')
+                  inArray(knowledgeChunks.sourceType, ['VIDEO_TRANSCRIPT', 'VIDEO_CHAPTER'])
                 )
               );
             await tx
@@ -738,7 +738,7 @@ async function runPushCloudAndRag(options: {
               .where(
                 and(
                   eq(knowledgeChunks.sessionId, sess.id),
-                  eq(knowledgeChunks.sourceType, 'VIDEO_TRANSCRIPT')
+                  inArray(knowledgeChunks.sourceType, ['VIDEO_TRANSCRIPT', 'VIDEO_CHAPTER'])
                 )
               );
             await tx

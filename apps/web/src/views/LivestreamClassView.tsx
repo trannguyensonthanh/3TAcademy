@@ -3272,7 +3272,9 @@ export const LivestreamClassView: React.FC<{
                       >
                         <div className="flex items-center justify-between text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
                           <span>Mốc {line.timeLabel}</span>
-                          <span>Trang {line.slidePage}</span>
+                          {line.slidePage != null && line.slidePage > 0 && (
+                            <span>Trang {line.slidePage}</span>
+                          )}
                         </div>
                         <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
                           {line.text}

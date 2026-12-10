@@ -34,7 +34,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Router } from 'express';
-import { eq, and, asc, desc, inArray, sql } from 'drizzle-orm';
+import { eq, and, or, isNull, asc, desc, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
@@ -1623,16 +1623,20 @@ teachRouter.post('/teach/sessions/:sessionId/materials/upload-pdf', async (req, 
       .map((a) => a.id);
 
     const [insertedAtt] = await db.transaction(async (tx) => {
-      await tx
-        .delete(knowledgeChunks)
-        .where(
-          and(
-            eq(knowledgeChunks.sessionId, session.id),
-            eq(knowledgeChunks.sourceType, 'ATTACHMENT_DOC')
-          )
-        );
-
       if (virtualOrSameNameIds.length > 0) {
+        await tx
+          .delete(knowledgeChunks)
+          .where(
+            and(
+              eq(knowledgeChunks.sessionId, session.id),
+              eq(knowledgeChunks.sourceType, 'ATTACHMENT_DOC'),
+              or(
+                inArray(knowledgeChunks.attachmentId, virtualOrSameNameIds),
+                isNull(knowledgeChunks.attachmentId)
+              )
+            )
+          );
+
         await tx
           .delete(sessionAttachments)
           .where(inArray(sessionAttachments.id, virtualOrSameNameIds));
@@ -1659,6 +1663,7 @@ teachRouter.post('/teach/sessions/:sessionId/materials/upload-pdf', async (req, 
           r2Key: savedPdfKey,
           rawMarkdown: '',
           pdfBase64,
+          attachmentId: insertedAtt!.id,
         },
         req.correlationId
       )

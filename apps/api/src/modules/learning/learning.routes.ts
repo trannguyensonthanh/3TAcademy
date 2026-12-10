@@ -50,6 +50,7 @@ import {
   classSessions,
   sessionProgress,
   sessionAttachments,
+  sessionSubtitles,
   assessments,
   assessmentItems,
   assessmentAttempts,
@@ -73,6 +74,12 @@ import { sql } from 'drizzle-orm';
 import { requireAuth, optionalAuth } from '../../middlewares/auth.js';
 import { validate } from '../../middlewares/validate.js';
 import { askCourseTutorRag } from '../../integrations/ragAi.service.js';
+import {
+  buildGroundedTutorCitations,
+  parseWebVttCues,
+  splitTranscriptIntoSubtitleCues,
+  type TutorCitationDto,
+} from '../../integrations/ragPresentation.js';
 import { aiServiceClient } from '../../integrations/aiService.client.js';
 import { env } from '../../config/env.js';
 import {
@@ -1430,12 +1437,16 @@ learningRouter.get(
         }
       }
 
-      const [attachments, [quiz], discussions, progRows, chunks, getStaffForInstructor] =
+      const [attachments, subtitleRows, [quiz], discussions, progRows, chunks, getStaffForInstructor] =
         await Promise.all([
           db
             .select()
             .from(sessionAttachments)
             .where(eq(sessionAttachments.sessionId, session.id)),
+          db
+            .select()
+            .from(sessionSubtitles)
+            .where(eq(sessionSubtitles.sessionId, session.id)),
           db
             .select()
             .from(assessments)
@@ -1516,57 +1527,85 @@ learningRouter.get(
         };
       });
 
-      // Tách rõ nguồn Video (`VIDEO_TRANSCRIPT`) và nguồn Tài liệu PDF (`ATTACHMENT_DOC`)
-      // để PDF không bao giờ bị gán mốc giây giả tạo chen vào Phụ đề hoặc Thanh chia chương của Video!
-      const videoAllChunks = chunks.filter((ch) => ch.sourceType === 'VIDEO_TRANSCRIPT');
-      const chapterMarkerChunks = videoAllChunks.filter((ch) =>
-        ch.content.trim().startsWith('[Chương bài giảng]')
+      // Tách rõ nguồn Video (`VIDEO_TRANSCRIPT`), Mục lục Chương (`VIDEO_CHAPTER`) và Tài liệu PDF (`ATTACHMENT_DOC`)
+      const attachmentNameById = new Map<number, string>(
+        attachments.map((a) => [a.id, a.fileName])
       );
-      const fineVideoChunks = videoAllChunks.filter(
-        (ch) => !ch.content.trim().startsWith('[Chương bài giảng]')
+      const chapterMarkerChunks = chunks.filter(
+        (ch) =>
+          ch.sourceType === 'VIDEO_CHAPTER' ||
+          (ch.sourceType === 'VIDEO_TRANSCRIPT' && ch.content.trim().startsWith('[Chương bài giảng]'))
+      );
+      const fineVideoChunks = chunks.filter(
+        (ch) =>
+          ch.sourceType === 'VIDEO_TRANSCRIPT' && !ch.content.trim().startsWith('[Chương bài giảng]')
       );
 
       const aiCitations = chunks.map((ch, idx) => {
         const isDoc = ch.sourceType === 'ATTACHMENT_DOC';
+        const isChapter =
+          ch.sourceType === 'VIDEO_CHAPTER' || ch.content.trim().startsWith('[Chương bài giảng]');
         const sec = isDoc ? 0 : (ch.startSec ?? idx * 15 + 10);
+        const endSec = !isDoc && ch.endSec != null && ch.endSec > sec ? ch.endSec : sec;
+        const attName = ch.attachmentId != null ? attachmentNameById.get(ch.attachmentId) : undefined;
         return {
           timestampSec: sec,
           timestampLabel: isDoc
-            ? `PDF Trang ${ch.pageNumber ?? 1}`
-            : formatSecondsToMmSs(sec),
+            ? ch.pageNumber && ch.pageNumber > 0
+              ? `${attName || 'Tài liệu PDF'} · Trang ${ch.pageNumber}`
+              : attName || 'Tài liệu buổi học'
+            : endSec > sec
+              ? `${formatSecondsToMmSs(sec)} – ${formatSecondsToMmSs(endSec)}`
+              : formatSecondsToMmSs(sec),
           topic: isDoc
-            ? `Tài liệu PDF · Trang ${ch.pageNumber ?? 1}`
-            : ch.pageNumber
-              ? `Slide Trang ${ch.pageNumber}`
-              : `Phần ${idx + 1}`,
+            ? ch.pageNumber && ch.pageNumber > 0
+              ? `${attName || 'Tài liệu PDF'} · Trang ${ch.pageNumber}`
+              : attName || 'Tài liệu buổi học'
+            : isChapter
+              ? 'Mục lục phần bài giảng'
+              : ch.pageNumber && ch.pageNumber > 0
+                ? `Slide Trang ${ch.pageNumber}`
+                : `Đoạn ${idx + 1}`,
           snippet: ch.content,
         };
       });
 
-      const transcriptSource =
-        fineVideoChunks.length > 0
-          ? fineVideoChunks
-          : chunks.filter((ch) => ch.sourceType !== 'ATTACHMENT_DOC');
+      // Ưu tiên phụ đề câu ngắn từ WebVTT (`session_subtitles.vtt_content`), nếu buổi học cũ chưa có VTT thì tách câu IT-safe và chia tỷ lệ thời gian theo độ dài ký tự
+      const viSubtitleRow =
+        subtitleRows.find((s) => s.languageCode === 'vi' && Boolean(s.vttContent?.trim())) ||
+        subtitleRows.find((s) => Boolean(s.vttContent?.trim()));
+      const parsedVttBlocks = viSubtitleRow?.vttContent
+        ? parseWebVttCues(viSubtitleRow.vttContent)
+        : [];
 
-      const transcript = transcriptSource.map((ch, idx) => {
-        const sec = ch.startSec ?? idx * 30;
-        const slidePage = ch.pageNumber ?? idx + 1;
-        // Cắt bỏ tiền tố tiêu đề buổi học nếu có để lời thoại tự nhiên hơn
-        const cleanCueText = ch.content.includes(' — ')
-          ? ch.content.slice(ch.content.indexOf(' — ') + 3).trim()
-          : ch.content;
-        return {
-          id: `cue-${ch.id}`,
-          sec,
-          startSec: sec,
-          endSec: ch.endSec ?? sec + 45,
-          timeLabel: formatSecondsToMmSs(sec),
-          speaker: staffInfo.instructorName,
-          text: cleanCueText,
-          slidePage,
-          slideLabel: ch.pageNumber ? `Tài liệu Trang ${ch.pageNumber}` : `Đoạn ${idx + 1}`,
-        };
+      const rawSubtitleBlocks =
+        parsedVttBlocks.length > 0
+          ? parsedVttBlocks
+          : fineVideoChunks.map((ch, idx) => ({
+              id: ch.id,
+              startSec: ch.startSec ?? idx * 30,
+              endSec: ch.endSec ?? (ch.startSec ?? idx * 30) + 30,
+              text: ch.content,
+              pageNumber: ch.pageNumber && ch.pageNumber > 0 ? ch.pageNumber : null,
+            }));
+
+      const generatedCues = splitTranscriptIntoSubtitleCues(rawSubtitleBlocks, {
+        maxCharsPerCue: 105,
+        defaultBlockSpanSec: 30,
       });
+
+      const transcript = generatedCues.map((cue, idx) => ({
+        id: cue.id,
+        sec: cue.sec,
+        startSec: cue.startSec,
+        endSec: cue.endSec,
+        timeLabel: cue.timeLabel,
+        rangeLabel: cue.rangeLabel,
+        speaker: staffInfo.instructorName,
+        text: cue.text,
+        slidePage: cue.slidePage,
+        slideLabel: cue.slidePage ? `Tài liệu Trang ${cue.slidePage}` : `Câu ${idx + 1}`,
+      }));
 
       const chapterSource =
         chapterMarkerChunks.length > 0
@@ -1587,15 +1626,22 @@ learningRouter.get(
           : colonPos > 0 && colonPos < 80
             ? rawTitle.slice(0, colonPos).trim()
             : `Phần ${idx + 1}: ${rawTitle.slice(0, 68)}`;
+        const endSec = ch.endSec && ch.endSec > sec ? ch.endSec : sec + 60;
         return {
           id: `chap-${ch.id}`,
           sec,
           startSec: sec,
-          endSec: ch.endSec ?? sec + 60,
+          endSec,
           timeLabel: formatSecondsToMmSs(sec),
           title: cleanTitle,
-          slideRange: ch.pageNumber ? `Trang ${ch.pageNumber}` : `Phần ${idx + 1}`,
-          slideLabel: ch.pageNumber ? `Trang ${ch.pageNumber}` : `Phần ${idx + 1}`,
+          slideRange:
+            ch.pageNumber && ch.pageNumber > 0
+              ? `Trang ${ch.pageNumber}`
+              : `${formatSecondsToMmSs(sec)} – ${formatSecondsToMmSs(endSec)}`,
+          slideLabel:
+            ch.pageNumber && ch.pageNumber > 0
+              ? `Trang ${ch.pageNumber}`
+              : `Phần ${idx + 1}`,
         };
       });
 
@@ -2114,7 +2160,7 @@ learningRouter.post(
         answerMd: string;
         detectedTopic: string;
         epistemicMode?: string;
-        citations: Array<{ label: string; jumpSec?: number; slideLabel: string }>;
+        citations: TutorCitationDto[];
       } | null = null;
 
       // Bước 2: Ưu tiên gọi Python AI Microservice (`POST /api/v1/ai/tutor/ask` — 3-Zone CRAG + Entitlements + Elo-IRT Profile)
@@ -2137,26 +2183,34 @@ learningRouter.post(
           const isExpansionOrBlocked =
             aiTutor.epistemicMode === 'RELATED_TECH_EXPANSION' ||
             aiTutor.epistemicMode === 'GUARDRAIL_BLOCKED';
-          const seenCitKeys = new Set<string>();
-          const normalizedCitations = isExpansionOrBlocked
+          const normalizedCitations: TutorCitationDto[] = isExpansionOrBlocked
             ? []
-            : (aiTutor.citations ?? [])
-                .map(c => {
-                  const sec = c.jumpSec ?? c.startSec;
-                  if (typeof sec === 'number' && Number.isFinite(sec) && sec >= 0 && c.sourceType === 'VIDEO_TRANSCRIPT') {
-                    const jumpSec = Math.floor(sec);
-                    const stamp = [Math.floor(jumpSec / 60), jumpSec % 60].map(n => String(n).padStart(2, '0')).join(':');
-                    return { jumpSec, label: '[' + stamp + ']', slideLabel: 'Đoạn giảng trên video' };
-                  }
-                  const label = c.pageNumber && c.pageNumber > 0 ? 'Tài liệu trang ' + c.pageNumber : 'Tài liệu buổi học';
-                  return { label, slideLabel: label };
-                })
-                .filter(item => {
-                  const key = item.jumpSec !== undefined ? `sec:${item.jumpSec}` : `lbl:${item.label}`;
-                  if (seenCitKeys.has(key)) return false;
-                  seenCitKeys.add(key);
-                  return true;
-                });
+            : buildGroundedTutorCitations(
+                (aiTutor.citations ?? []).map((c) => ({
+                  courseId: resolvedCourseId ?? 0,
+                  sessionId: resolvedSessionId,
+                  sourceType:
+                    c.sourceType ||
+                    (typeof (c.jumpSec ?? c.startSec) === 'number' ? 'VIDEO_TRANSCRIPT' : 'ATTACHMENT_DOC'),
+                  startSec:
+                    typeof (c.startSec ?? c.jumpSec) === 'number'
+                      ? Math.floor((c.startSec ?? c.jumpSec)!)
+                      : null,
+                  endSec:
+                    typeof c.endSec === 'number'
+                      ? Math.floor(c.endSec)
+                      : typeof (c.startSec ?? c.jumpSec) === 'number'
+                        ? Math.floor((c.startSec ?? c.jumpSec)!)
+                        : null,
+                  pageNumber: typeof c.pageNumber === 'number' && c.pageNumber > 0 ? c.pageNumber : null,
+                  pageNumbers: Array.isArray(c.pageNumbers) ? c.pageNumbers : undefined,
+                  attachmentId: typeof c.attachmentId === 'number' ? c.attachmentId : null,
+                  attachmentFileName: c.attachmentFileName ?? null,
+                  content: c.snippet ?? null,
+                })),
+                resolvedCourseId ?? 0,
+                resolvedSessionId
+              );
           tutorResult = {
             answerMd: aiTutor.answerMd,
             detectedTopic: aiTutor.detectedTopic || session.title,

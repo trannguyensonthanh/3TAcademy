@@ -37,7 +37,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Router } from 'express';
-import { eq, and, sql, desc } from 'drizzle-orm';
+import { eq, and, sql, desc, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import crypto from 'node:crypto';
 import argon2 from 'argon2';
@@ -1894,7 +1894,7 @@ adminRouter.post('/admin/sessions/:sessionId/reset-recording', async (req, res, 
           .where(
             and(
               eq(knowledgeChunks.sessionId, session.id),
-              eq(knowledgeChunks.sourceType, 'VIDEO_TRANSCRIPT')
+              inArray(knowledgeChunks.sourceType, ['VIDEO_TRANSCRIPT', 'VIDEO_CHAPTER'])
             )
           );
       }
