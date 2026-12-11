@@ -44,9 +44,6 @@ const AssessmentResultView = lazy(() =>
 const ProctoredExamRoomView = lazy(() =>
   import('./views/ProctoredExamRoomView').then((m) => ({ default: m.ProctoredExamRoomView }))
 );
-const LivestreamClassView = lazy(() =>
-  import('./views/LivestreamClassView').then((m) => ({ default: m.LivestreamClassView }))
-);
 const CertificateVerifyView = lazy(() =>
   import('./views/CertificateVerifyView').then((m) => ({ default: m.CertificateVerifyView }))
 );
@@ -176,25 +173,6 @@ const AppRouter: React.FC = () => {
   // 3. Dedicated About Academy & FAQ page (/about) — PUBLIC
   if (cleanPath === '/about') {
     return <AboutAcademyView />;
-  }
-
-  // 4. Livestream Classroom & 1-Click Guest Speaker (/live/:sessionId & /live/guest)
-  if (cleanPath === '/live/guest' || cleanPath.startsWith('/live/guest/')) {
-    const guestSessionId = cleanPath.replace(/^\/live\/guest\/?/, '');
-    return <LivestreamClassView sessionId={guestSessionId} isGuestEntry={true} />;
-  }
-  if (cleanPath.startsWith('/live/')) {
-    if (isAuthLoading) return <AuthRestoringScreen />;
-    if (role !== 'STUDENT' && role !== 'INSTRUCTOR' && role !== 'ADMIN') {
-      return (
-        <RoleAccessGuard
-          allowedRoles={['STUDENT', 'INSTRUCTOR', 'ADMIN']}
-          areaLabel="Phòng học trực tuyến"
-        />
-      );
-    }
-    const liveSessionId = decodeURIComponent(cleanPath.replace('/live/', ''));
-    return <LivestreamClassView sessionId={liveSessionId} />;
   }
 
   // 4b. Không gian Lớp học & Phòng học Video (/app/cohorts/:cohortId, /app/cohorts/:cohortId/sessions/:sessionId, /cohorts/:cohortId)

@@ -64,10 +64,53 @@ class AdvisorContract(unittest.IsolatedAsyncioTestCase):
         def cite(**changes):
             return select_grounded_citations([{**base, **changes}], active_session_id=3, active_course_id=2)[0]
         self.assertEqual(cite()["jumpSec"], 0)
+        self.assertEqual(cite()["label"], "[00:00 – 00:31]")
         self.assertNotIn("jumpSec", cite(sessionId=7))
         self.assertNotIn("jumpSec", cite(sourceType="ATTACHMENT_DOC"))
         self.assertNotIn("jumpSec", cite(startSec=None))
         self.assertNotIn("pageNumber", cite())
+
+    def test_adjacent_video_interval_merging_and_chapter_suppression(self):
+        chunks = [
+            dict(chunkId=10, courseId=2, sessionId=3, startSec=195, endSec=225, rerankScore=0.92,
+                 sourceType="VIDEO_TRANSCRIPT", content="Quan hệ many-to-many giữa sinh viên và môn học"),
+            dict(chunkId=11, courseId=2, sessionId=3, startSec=218, endSec=248, rerankScore=0.88,
+                 sourceType="VIDEO_TRANSCRIPT", content="Tách bảng trung gian chứa hai khóa ngoại cho many-to-many"),
+            dict(chunkId=12, courseId=2, sessionId=3, startSec=150, endSec=270, rerankScore=0.85,
+                 sourceType="VIDEO_CHAPTER", content="[Chương bài giảng] Thiết kế quan hệ many-to-many và bảng trung gian"),
+            dict(chunkId=13, courseId=2, sessionId=3, startSec=420, endSec=450, rerankScore=0.84,
+                 sourceType="VIDEO_TRANSCRIPT", content="Viết truy vấn JOIN qua bảng trung gian many-to-many"),
+        ]
+        cites = select_grounded_citations(chunks, answer_text="many-to-many bảng trung gian khóa ngoại",
+                                          active_session_id=3, active_course_id=2)
+        self.assertEqual(len(cites), 2)
+        self.assertEqual((cites[0]["startSec"], cites[0]["endSec"], cites[0]["label"]), (195, 248, "[03:15 – 04:08]"))
+        self.assertEqual((cites[1]["startSec"], cites[1]["endSec"], cites[1]["label"]), (420, 450, "[07:00 – 07:30]"))
+
+        # Khi chỉ có chunk chương (câu hỏi tổng quan), giữ nguyên nhãn Phần bài giảng
+        only_chap = select_grounded_citations([chunks[2]], active_session_id=3, active_course_id=2)
+        self.assertEqual(len(only_chap), 1)
+        self.assertEqual(only_chap[0]["sourceType"], "VIDEO_CHAPTER")
+        self.assertEqual(only_chap[0]["label"], "Phần bài giảng [02:30 – 04:30]")
+
+    def test_pdf_pages_grouped_per_attachment_file(self):
+        chunks = [
+            dict(chunkId=21, courseId=2, sessionId=3, attachmentId=101, attachmentFileName="Slide-Ly-Thuyet.pdf",
+                 sourceType="ATTACHMENT_DOC", pageNumber=2, rerankScore=0.95, content="Chuẩn hóa bảng trung gian SQL"),
+            dict(chunkId=22, courseId=2, sessionId=3, attachmentId=101, attachmentFileName="Slide-Ly-Thuyet.pdf",
+                 sourceType="ATTACHMENT_DOC", pageNumber=3, rerankScore=0.90, content="Khóa ngoại bảng trung gian SQL"),
+            dict(chunkId=23, courseId=2, sessionId=3, attachmentId=101, attachmentFileName="Slide-Ly-Thuyet.pdf",
+                 sourceType="ATTACHMENT_DOC", pageNumber=4, rerankScore=0.88, content="Ràng buộc khóa ngoại bảng trung gian SQL"),
+            dict(chunkId=24, courseId=2, sessionId=3, attachmentId=202, attachmentFileName="Bai-Tap-Thuc-Hanh.pdf",
+                 sourceType="ATTACHMENT_DOC", pageNumber=1, rerankScore=0.86, content="Bài tập thực hành tạo bảng trung gian SQL"),
+        ]
+        cites = select_grounded_citations(chunks, answer_text="bảng trung gian khóa ngoại SQL",
+                                          active_session_id=3, active_course_id=2)
+        self.assertEqual(len(cites), 2)
+        self.assertEqual(cites[0]["label"], "Slide-Ly-Thuyet.pdf · Trang 2–4")
+        self.assertEqual(cites[0]["pageNumbers"], [2, 3, 4])
+        self.assertEqual(cites[1]["label"], "Bai-Tap-Thuc-Hanh.pdf · Trang 1")
+        self.assertEqual(cites[1]["pageNumbers"], [1])
 
     def test_ab_rejects_wrong_number_and_counts_pairs(self):
         case = dict(required=["đăng ký"], forbidden=[], source="Đăng ký qua diễn đàn.")

@@ -1,4 +1,5 @@
 import { eq, ilike, and } from 'drizzle-orm';
+import { env } from '../config/env.js';
 import { db } from './index.js';
 import {
   cohorts,
@@ -238,5 +239,84 @@ export async function buildInstructorStaffMap() {
         },
       ],
     };
+  };
+}
+
+// High-availability, fast-loading MP4 video streams with CORS & byte-range support
+const RELIABLE_MP4_LECTURE_VIDEOS = [
+  'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+  'https://www.w3schools.com/html/mov_bbb.mp4',
+  'https://media.w3.org/2010/05/sintel/trailer.mp4',
+  'https://media.w3.org/2010/05/bunny/trailer.mp4',
+  'https://media.w3.org/2010/05/video/movie_300.mp4',
+];
+
+// Matches seed placeholder keys that were never uploaded as real objects to R2
+const SEED_PLACEHOLDER_KEY_REGEX =
+  /^(recordings\/(ai|py|swe|fs|de|do|sec|cloud|data|ml)-|.*\/master\.m3u8$)/i;
+
+/**
+ * Phân giải cột `videoR2Key` trong DB thành nguồn phát video hợp lệ (`MP4` / `HLS` / `NONE`) cho trình phát Frontend.
+ * - Ưu tiên: (1) URL tuyệt đối `http(s)://` hoặc `/videos/...` -> (2) Domain `R2_PUBLIC_DOMAIN` thật -> (3) MP4 fallback công cộng.
+ */
+export function resolvePlayableVideoSource(
+  videoR2Key: string | null | undefined,
+  sessionOrder = 1,
+  customR2PublicDomain?: string
+): {
+  videoUrl: string;
+  playbackType: 'MP4' | 'HLS' | 'NONE';
+  storageKey: string;
+} {
+  const raw = (videoR2Key || '').trim();
+  if (!raw) {
+    return {
+      videoUrl: '',
+      playbackType: 'NONE',
+      storageKey: '',
+    };
+  }
+
+  const fallbackMp4 =
+    RELIABLE_MP4_LECTURE_VIDEOS[
+      Math.max(0, sessionOrder - 1) % RELIABLE_MP4_LECTURE_VIDEOS.length
+    ] ?? RELIABLE_MP4_LECTURE_VIDEOS[0]!;
+
+  // Full URL (e.g., https://pub-....r2.dev/recordings/session-6/...) or local static lecture video (/videos/lectures/...)
+  if (/^https?:\/\//i.test(raw) || raw.startsWith('/videos/')) {
+    const isHls = /\.m3u8(\?.*)?$/i.test(raw);
+    return {
+      videoUrl: raw,
+      playbackType: isHls ? 'HLS' : 'MP4',
+      storageKey: raw,
+    };
+  }
+
+  const cleanKey = raw.replace(/^\/+/, '');
+  const r2Domain = (
+    customR2PublicDomain !== undefined ? customR2PublicDomain : env.R2_PUBLIC_DOMAIN || ''
+  ).replace(/\/+$/, '');
+  const isR2DomainConfigured =
+    Boolean(r2Domain) &&
+    !r2Domain.includes('media.yourdomain.com') &&
+    !r2Domain.includes('cdn.3t.edu.vn');
+
+  if (
+    isR2DomainConfigured &&
+    (customR2PublicDomain !== undefined || !SEED_PLACEHOLDER_KEY_REGEX.test(cleanKey))
+  ) {
+    const fullR2Url = `${r2Domain}/${cleanKey}`;
+    const isHls = /\.m3u8(\?.*)?$/i.test(cleanKey);
+    return {
+      videoUrl: fullR2Url,
+      playbackType: isHls ? 'HLS' : 'MP4',
+      storageKey: cleanKey,
+    };
+  }
+
+  return {
+    videoUrl: fallbackMp4,
+    playbackType: 'MP4',
+    storageKey: cleanKey,
   };
 }

@@ -3,10 +3,7 @@ import {
   Video,
   Layers,
   MessageSquare,
-  Copy,
-  Check,
   Send,
-  Play,
   Bell,
   CheckCircle2,
   AlertTriangle,
@@ -212,7 +209,6 @@ export const InstructorPortalView: React.FC = () => {
   ];
 
   // Tab 1: Lịch dạy hôm nay — Danh sách học viên chậm tiến độ lấy từ API enrollments
-  const [guestLinkGenerated, setGuestLinkGenerated] = useState<string | null>(null);
   const behindStudents: BehindScheduleStudent[] = enrollmentsState
     .filter((enr) => enr.missingQuizzesCount > 0 || enr.riskLevel !== 'LOW')
     .map((enr) => ({
@@ -345,7 +341,7 @@ export const InstructorPortalView: React.FC = () => {
     useState<AssessmentPublishStatus>('PUBLISHED');
   const [finalExamSavedNotice, setFinalExamSavedNotice] = useState<string | null>(null);
 
-  // Cấp 3: Khối 1 (Livestream / Bản ghi), Khối 2 (Tài liệu & Tóm tắt), Khối 3 (Bài kiểm tra 10 câu của buổi)
+  // Cấp 3: Khối 1 (Video bài giảng / Bản ghi), Khối 2 (Tài liệu & Tóm tắt), Khối 3 (Bài kiểm tra 10 câu của buổi)
   const [sessionVideoUrlById, setSessionVideoUrlById] = useState<Record<string, string>>({});
   const [editSessionSummary, setEditSessionSummary] = useState<string>(
     activeSession.aiSummaryMd
@@ -516,11 +512,6 @@ export const InstructorPortalView: React.FC = () => {
     (s) => instructorCohortIds.size === 0 || instructorCohortIds.has(String(s.cohortId))
   );
 
-  const activeLiveSession =
-    scheduleData?.liveSession?.status === 'LIVE'
-      ? scheduleData.liveSession
-      : scopedInstructorSessions.find((s) => s.status === 'LIVE') ?? null;
-
   const upcomingScheduledSessions = (
     scheduleData?.upcomingSessions && scheduleData.upcomingSessions.length > 0
       ? scheduleData.upcomingSessions.filter((s) => s.status === 'SCHEDULED')
@@ -534,15 +525,14 @@ export const InstructorPortalView: React.FC = () => {
 
   const nextScheduledSession = upcomingScheduledSessions[0] ?? null;
 
-  const liveSession =
-    activeLiveSession ??
+  const todaySession =
     nextScheduledSession ??
     displayCohortSessions[displayCohortSessions.length - 1] ??
     activeSession;
 
-  const liveSessionCohort =
-    effectiveCohorts.find((c) => String(c.id) === String(liveSession.cohortId)) ??
-    cohorts.find((c) => String(c.id) === String(liveSession.cohortId)) ??
+  const todaySessionCohort =
+    effectiveCohorts.find((c) => String(c.id) === String(todaySession.cohortId)) ??
+    cohorts.find((c) => String(c.id) === String(todaySession.cohortId)) ??
     selectedCohort;
 
   // Mở Cấp 2 (Chi tiết 1 lớp)
@@ -631,28 +621,6 @@ export const InstructorPortalView: React.FC = () => {
         [sessId]: prev[sessId] ?? detail.questions,
       }));
     }
-  };
-
-  const handleCreateGuestLink = async () => {
-    const res = await teachApi.createGuestSpeakerLink(liveSession.id);
-    navigator.clipboard?.writeText(res.oneTimeGuestUrl).catch(() => {});
-    setGuestLinkGenerated(res.oneTimeGuestUrl);
-  };
-
-  const handleStartAndEnterLiveSession = async (targetSessionId: string) => {
-    try {
-      await teachApi.updateSessionLiveStatus(targetSessionId, { status: 'LIVE' });
-      updateSessionDetails(targetSessionId, { status: 'LIVE' });
-      setCohortDetailSessions((prev) =>
-        prev.map((s) =>
-          String(s.id) === String(targetSessionId) ? { ...s, status: 'LIVE' } : s
-        )
-      );
-      await refetchSchedule();
-    } catch {
-      // Proceed to room where host can also toggle status
-    }
-    navigate(`/live/${targetSessionId}`);
   };
 
   const [isUploadingDraftVideo, setIsUploadingDraftVideo] = useState<boolean>(false);
@@ -805,21 +773,6 @@ export const InstructorPortalView: React.FC = () => {
       });
     } finally {
       setIsPublishingDraftVideo(false);
-    }
-  };
-
-  const handleStopLiveSession = async (targetSessionId: string) => {
-    try {
-      await teachApi.updateSessionLiveStatus(targetSessionId, { status: 'REPLAY_READY' });
-      updateSessionDetails(targetSessionId, { status: 'REPLAY_READY' });
-      setCohortDetailSessions((prev) =>
-        prev.map((s) =>
-          String(s.id) === String(targetSessionId) ? { ...s, status: 'REPLAY_READY' } : s
-        )
-      );
-      await refetchSchedule();
-    } catch {
-      // Ignore error
     }
   };
 
@@ -1332,23 +1285,15 @@ export const InstructorPortalView: React.FC = () => {
               <h1 className="text-xl sm:text-2xl font-bold">Lịch dạy hôm nay &amp; Trong tuần</h1>
             </div>
 
-            {/* Thẻ Trạng thái Phòng học Trực tuyến hôm nay (Đồng bộ trạng thái LIVE & SCHEDULED thật từ Backend) */}
+            {/* Thẻ Trạng thái Buổi học hôm nay (Đồng bộ trạng thái SCHEDULED/REPLAY_READY thật từ Backend) */}
             <div className="bg-white dark:bg-surface-dark rounded-2xl border-2 border-brand p-6 space-y-5 shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="space-y-1.5">
-                  {activeLiveSession ? (
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-danger/10 text-danger text-xs font-bold">
-                      <span className="w-2 h-2 rounded-full bg-danger animate-pulse" />
-                      <span>
-                        ĐANG MỞ PHÒNG TRỰC TUYẾN · {liveSessionCohort.code} · BUỔI{' '}
-                        {activeLiveSession.sessionOrder}
-                      </span>
-                    </div>
-                  ) : nextScheduledSession ? (
+                  {nextScheduledSession ? (
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-bold">
                       <span className="w-2 h-2 rounded-full bg-amber-500" />
                       <span>
-                        CA DẠY TRỰC TUYẾN SẮP TỚI · {liveSessionCohort.code} · CHƯA DIỄN RA (CHƯA CÓ BẢN GHI)
+                        CA DẠY SẮP TỚI · {todaySessionCohort.code} · CHƯA DIỄN RA (CHƯA CÓ BẢN GHI)
                       </span>
                     </div>
                   ) : (
@@ -1360,100 +1305,33 @@ export const InstructorPortalView: React.FC = () => {
                     </div>
                   )}
                   <h2 className="text-lg sm:text-xl font-bold">
-                    {liveSessionCohort.code ? `[${liveSessionCohort.code}] ` : ''}Buổi{' '}
-                    {liveSession.sessionOrder}: {liveSession.title}
+                    {todaySessionCohort.code ? `[${todaySessionCohort.code}] ` : ''}Buổi{' '}
+                    {todaySession.sessionOrder}: {todaySession.title}
                   </h2>
                   <p className="text-xs sm:text-sm text-muted dark:text-muted-dark">
-                    Lớp: <strong>{liveSessionCohort.name}</strong> · Lịch dự kiến:{' '}
-                    <strong>{formatSessionDateTimeVi(liveSession.scheduledStart)}</strong> ·{' '}
-                    {activeLiveSession
-                      ? 'Phòng Live đang mở — học viên có thể vào ngay.'
-                      : nextScheduledSession
-                      ? 'Đến giờ, bấm "Bắt đầu dạy trực tuyến" để mở phòng.'
-                      : 'Các buổi trước đã có bản ghi. Mở lại phòng bổ trợ nếu cần.'}
+                    Lớp: <strong>{todaySessionCohort.name}</strong> · Lịch dự kiến:{' '}
+                    <strong>{formatSessionDateTimeVi(todaySession.scheduledStart)}</strong> ·{' '}
+                    {nextScheduledSession
+                      ? 'Chuẩn bị & tải lên video bài giảng trước giờ học.'
+                      : 'Các buổi trước đã có bản ghi. Mở lại để quản lý nếu cần.'}
                   </p>
                 </div>
 
-                {/* Các nút điều khiển mở / vào / tắt phòng học trực tuyến */}
+                {/* Vào quản lý buổi học để tải lên / công bố video bài giảng */}
                 <div className="flex flex-wrap items-center gap-3">
-                  {activeLiveSession || nextScheduledSession ? (
-                    <button
-                      type="button"
-                      onClick={() => void handleStartAndEnterLiveSession(liveSession.id)}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-bold shadow-card transition-colors cursor-pointer"
-                    >
-                      <Play className="w-4 h-4 fill-current" />
-                      <span>
-                        {activeLiveSession
-                          ? 'Vào phòng dạy trực tuyến'
-                          : `Bắt đầu dạy trực tuyến (Buổi ${liveSession.sessionOrder})`}
-                      </span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setInstructorSidebarTab('MANAGE_COHORTS');
-                        void handleOpenSessionLevel3(liveSession.id, String(liveSession.cohortId));
-                      }}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-bold shadow-card transition-colors cursor-pointer"
-                    >
-                      <Film className="w-4 h-4" />
-                      <span>Xem bản ghi &amp; Quản lý buổi học</span>
-                    </button>
-                  )}
-
-                  {activeLiveSession && (
-                    <button
-                      type="button"
-                      onClick={() => void handleStopLiveSession(activeLiveSession.id)}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-card transition-colors cursor-pointer"
-                    >
-                      <span>Tắt Live (Đóng phòng)</span>
-                    </button>
-                  )}
-
                   <button
                     type="button"
-                    onClick={handleCreateGuestLink}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark hover:border-brand text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                    onClick={() => {
+                      setInstructorSidebarTab('MANAGE_COHORTS');
+                      void handleOpenSessionLevel3(todaySession.id, String(todaySession.cohortId));
+                    }}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-bold shadow-card transition-colors cursor-pointer"
                   >
-                    {guestLinkGenerated ? (
-                      <>
-                        <Check className="w-4 h-4 text-brand" />
-                        <span className="text-brand-hover dark:text-brand-bright">
-                          Đã tạo &amp; sao chép link Khách mời
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-4 h-4 text-brand" />
-                        <span>Tạo link mời Khách mời</span>
-                      </>
-                    )}
+                    <Film className="w-4 h-4" />
+                    <span>Xem bản ghi &amp; Quản lý buổi học</span>
                   </button>
                 </div>
               </div>
-
-              {guestLinkGenerated && (
-                <div className="p-3.5 rounded-xl bg-brand-soft/60 dark:bg-brand-soft-dark border border-brand/50 flex flex-wrap items-center justify-between gap-3 text-xs">
-                  <div className="space-y-0.5">
-                    <div className="font-bold text-brand-strong dark:text-brand-bright">
-                      Đường dẫn dùng 1 lần cho Diễn giả bên ngoài (vào thẳng không cần tạo tài khoản):
-                    </div>
-                    <div className="tabular-nums text-ink dark:text-white break-all">
-                      {guestLinkGenerated}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/live/guest')}
-                    className="px-3.5 py-1.5 rounded-lg bg-brand text-white font-bold cursor-pointer shrink-0"
-                  >
-                    Mở màn hình Khách mời
-                  </button>
-                </div>
-              )}
 
               {/* Các ca dạy sắp tới (đồng bộ 100% từ danh sách buổi học trạng thái SCHEDULED của giảng viên) */}
               <div className="pt-4 border-t border-line dark:border-line-dark space-y-3">
@@ -2414,13 +2292,13 @@ export const InstructorPortalView: React.FC = () => {
                   </h1>
                 </div>
 
-                {/* KHỐI 1 (CẤP 3): KHU VỰC GIẢNG DẠY TRỰC TUYẾN / BẢN GHI BUỔI HỌC */}
+                {/* KHỐI 1 (CẤP 3): KHU VỰC VIDEO BÀI GIẢNG / BẢN GHI BUỔI HỌC */}
                 <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Video className="w-5 h-5 text-brand" />
                       <h2 className="text-lg font-bold">
-                        1. Khu vực Giảng dạy Trực tuyến &amp; Bản ghi Buổi học
+                        1. Video Bài giảng &amp; Bản ghi Buổi học
                       </h2>
                     </div>
                     <span
@@ -2467,61 +2345,6 @@ export const InstructorPortalView: React.FC = () => {
                       }`}
                     >
                       {draftVideoNotice.text}
-                    </div>
-                  )}
-
-                  {/* Trường hợp 1: Buổi học đang diễn ra (LIVE) */}
-                  {activeSession.status === 'LIVE' && (
-                    <div className="p-6 rounded-2xl bg-canvas dark:bg-canvas-dark border-2 border-brand space-y-4">
-                      <div className="space-y-1">
-                        <div className="text-xs tabular-nums font-bold text-danger">
-                          ● PHÒNG DẠY TRỰC TUYẾN ĐANG MỞ CHO HỌC VIÊN
-                        </div>
-                        <p className="text-sm font-bold">
-                          Học viên có thể vào lớp ngay lúc này. Khi buổi dạy kết thúc, bấm Tắt Live để chốt bản ghi chính thức (sau khi kết thúc sẽ khóa trạng thái buổi học).
-                        </p>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={() => navigate(`/live/${activeSession.id}`)}
-                          className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-bold shadow-card cursor-pointer"
-                        >
-                          <Play className="w-4 h-4 fill-current" />
-                          <span>Vào Phòng Dạy Trực Tuyến</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => void handleStopLiveSession(activeSession.id)}
-                          className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold cursor-pointer"
-                        >
-                          <span>Kết thúc buổi dạy &amp; Chốt bản ghi chính thức</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={handleCreateGuestLink}
-                          className="inline-flex items-center gap-2 px-4 py-3 rounded-xl border border-line dark:border-line-dark bg-white dark:bg-surface-dark hover:border-brand text-xs sm:text-sm font-bold cursor-pointer"
-                        >
-                          <Copy className="w-4 h-4 text-brand" />
-                          <span>Tạo link mời Khách mời</span>
-                        </button>
-                      </div>
-
-                      {guestLinkGenerated && (
-                        <div className="p-3.5 rounded-xl bg-brand-soft/60 dark:bg-brand-soft-dark border border-brand/50 flex flex-wrap items-center justify-between gap-3 text-xs">
-                          <span className="tabular-nums break-all">{guestLinkGenerated}</span>
-                          <button
-                            type="button"
-                            onClick={() => navigate('/live/guest')}
-                            className="px-3 py-1.5 rounded-lg bg-brand text-white font-bold cursor-pointer"
-                          >
-                            Xem giao diện Khách mời
-                          </button>
-                        </div>
-                      )}
                     </div>
                   )}
 
@@ -2593,7 +2416,7 @@ export const InstructorPortalView: React.FC = () => {
                                   Hãy tua kiểm tra hình ảnh và âm thanh ngay bên dưới. Ở bước nháp này bạn vẫn có thể{' '}
                                   <strong>Gỡ &amp; chọn lại file khác</strong>. Một khi bấm{' '}
                                   <strong>Công bố chính thức</strong>, hệ thống sẽ mở cho học viên, tự tạo phụ đề + tri thức AI và{' '}
-                                  <strong>khóa cố định vĩnh viễn</strong> giống như bản ghi Livestream.
+                                  <strong>khóa cố định vĩnh viễn</strong>.
                                 </p>
                               </div>
                             </div>
@@ -2665,42 +2488,18 @@ export const InstructorPortalView: React.FC = () => {
                       }
 
                       return (
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                          {/* Lựa chọn A: Dạy trực tuyến theo lịch */}
-                          <div className="p-5 rounded-2xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex flex-col justify-between gap-4">
+                        <div className="grid grid-cols-1 gap-4">
+                          {/* Tải lên Video bài giảng */}
+                          <div className="p-5 rounded-2xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex flex-col justify-between gap-3.5">
                             <div className="space-y-1.5">
-                              <div className="text-xs font-bold text-brand-hover dark:text-brand-bright">
-                                Hình thức 1 · Giảng dạy trực tuyến (Livestream)
+                              <div className="text-xs font-bold text-prose dark:text-line-strong">
+                                Tải lên Video bài giảng
                               </div>
                               <div className="text-sm font-bold">
                                 Lịch dạy: {formatSessionDateTimeVi(activeSession.scheduledStart)}
                               </div>
                               <p className="text-xs text-muted dark:text-muted-dark leading-relaxed">
-                                Mở phòng học trực tiếp cho cả lớp tham gia. Khi buổi dạy kết thúc và lưu bản ghi, trạng thái buổi học sẽ được khóa cố định.
-                              </p>
-                            </div>
-
-                            <div>
-                              <button
-                                type="button"
-                                disabled={isUploadingDraftVideo}
-                                onClick={() => void handleStartAndEnterLiveSession(activeSession.id)}
-                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer disabled:opacity-50"
-                              >
-                                <Play className="w-3.5 h-3.5 fill-current" />
-                                <span>Mở Phòng &amp; Bắt Đầu Dạy Trực Tuyến</span>
-                              </button>
-                            </div>
-                          </div>
-
-                          {/* Lựa chọn B: Tải lên Video bài giảng thay thế (khi bận đột xuất không Live được) */}
-                          <div className="p-5 rounded-2xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex flex-col justify-between gap-3.5">
-                            <div className="space-y-1.5">
-                              <div className="text-xs font-bold text-prose dark:text-line-strong">
-                                Hình thức 2 · Tải lên Video bài giảng thay thế
-                              </div>
-                              <p className="text-xs text-muted dark:text-muted-dark leading-relaxed">
-                                Dùng khi giảng viên không thể dạy trực tiếp đúng giờ. Video được nạp vào chế độ{' '}
+                                Video được nạp vào chế độ{' '}
                                 <strong>Xem thử nháp</strong> trước để bạn kiểm tra, chỉ khóa cố định sau khi bấm{' '}
                                 <strong>Công bố chính thức</strong>.
                               </p>

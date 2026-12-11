@@ -37,7 +37,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Router } from 'express';
-import { eq, and, sql, desc } from 'drizzle-orm';
+import { eq, and, sql, desc, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import crypto from 'node:crypto';
 import argon2 from 'argon2';
@@ -81,7 +81,6 @@ import {
   buildInstructorStaffMap,
 } from '../../db/helpers.js';
 import { buildCertificateRecords } from '../catalog/catalog.routes.js';
-import { broadcastLiveRoomEvent } from '../learning/liveRoom.helpers.js';
 import { computeWeightedCohortScorePct } from '../assessment/skillMasteryModel.js';
 import {
   computeRequiredSessionsCount,
@@ -1098,7 +1097,6 @@ adminRouter.post('/admin/cohorts', validate(createCohortSchema), async (req, res
         topics?: string[];
       };
       const ordNum = mod.order ?? idx + 1;
-      const ordPad = String(ordNum).padStart(2, '0');
       const dtPair = generatedDates[idx];
       const [sess] = await db
         .insert(classSessions)
@@ -1113,7 +1111,6 @@ adminRouter.post('/admin/cohorts', validate(createCohortSchema), async (req, res
             (Array.isArray(mod.topics) ? mod.topics.join(', ') : ''),
           scheduledStart: dtPair?.start ?? null,
           scheduledEnd: dtPair?.end ?? null,
-          livekitRoomName: `${created!.code.toLowerCase()}-s${ordPad}`,
           activityTags: ['THEORY', 'LIVE_CODING'],
           status: 'SCHEDULED',
           durationSeconds: null,
@@ -1894,7 +1891,7 @@ adminRouter.post('/admin/sessions/:sessionId/reset-recording', async (req, res, 
           .where(
             and(
               eq(knowledgeChunks.sessionId, session.id),
-              eq(knowledgeChunks.sourceType, 'VIDEO_TRANSCRIPT')
+              inArray(knowledgeChunks.sourceType, ['VIDEO_TRANSCRIPT', 'VIDEO_CHAPTER'])
             )
           );
       }
@@ -1951,13 +1948,6 @@ adminRouter.post('/admin/sessions/:sessionId/reset-recording', async (req, res, 
           .catch(() => undefined);
       }
     }
-
-    broadcastLiveRoomEvent(session.id, 'session_status', {
-      sessionId: String(session.id),
-      status: 'SCHEDULED',
-      videoUrl: '',
-      playbackType: 'NONE',
-    });
 
     res.json({
       sessionId: String(session.id),

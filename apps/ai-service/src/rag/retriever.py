@@ -508,6 +508,8 @@ async def retrieve_course_scoped_tutor_context(
                 kc.id,
                 kc.course_id,
                 kc.session_id,
+                kc.attachment_id,
+                sa.file_name AS attachment_file_name,
                 kc.source_type,
                 kc.start_sec,
                 kc.end_sec,
@@ -515,6 +517,7 @@ async def retrieve_course_scoped_tutor_context(
                 kc.content,
                 1 - (kc.embedding <=> $3::vector) AS vector_similarity
             FROM knowledge_chunks kc
+            LEFT JOIN session_attachments sa ON sa.id = kc.attachment_id
             WHERE kc.visibility = 'ENROLLED_ONLY'
               AND kc.course_id = ANY($1::bigint[])
               AND (kc.course_id != $4 OR kc.cohort_id = $2 OR kc.cohort_id IS NULL)
@@ -537,6 +540,8 @@ async def retrieve_course_scoped_tutor_context(
                     kc.id,
                     kc.course_id,
                     kc.session_id,
+                    kc.attachment_id,
+                    sa.file_name AS attachment_file_name,
                     kc.source_type,
                     kc.start_sec,
                     kc.end_sec,
@@ -544,6 +549,7 @@ async def retrieve_course_scoped_tutor_context(
                     kc.content,
                     ts_rank_cd(kc.search_tsv, to_tsquery('simple', $3)) AS vector_similarity
                 FROM knowledge_chunks kc
+                LEFT JOIN session_attachments sa ON sa.id = kc.attachment_id
                 WHERE kc.visibility = 'ENROLLED_ONLY'
                   AND kc.course_id = ANY($1::bigint[])
                   AND (kc.course_id != $4 OR kc.cohort_id = $2 OR kc.cohort_id IS NULL)
@@ -613,6 +619,8 @@ async def retrieve_course_scoped_tutor_context(
                 "chunkId": int(r["id"]),
                 "courseId": int(r["course_id"]) if r.get("course_id") is not None else course_id,
                 "sessionId": int(r["session_id"]) if r["session_id"] is not None else None,
+                "attachmentId": int(r["attachment_id"]) if r.get("attachment_id") is not None else None,
+                "attachmentFileName": str(r["attachment_file_name"]) if r.get("attachment_file_name") else None,
                 "sourceType": str(r["source_type"]),
                 "startSec": int(r["start_sec"]) if r["start_sec"] is not None else None,
                 "endSec": int(r["end_sec"]) if r["end_sec"] is not None else None,

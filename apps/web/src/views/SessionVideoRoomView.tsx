@@ -23,11 +23,15 @@ import { useAsyncQuery } from '../hooks/useAsyncData';
 import type { ClassSession } from '../types/domain';
 
 interface TranscriptLine {
+  id?: string;
   sec: number;
+  startSec?: number;
+  endSec?: number;
   timeLabel: string;
+  rangeLabel?: string;
   speaker: string;
   text: string;
-  slidePage: number;
+  slidePage?: number | null;
 }
 
 interface AiTutorMessage {
@@ -37,6 +41,9 @@ interface AiTutorMessage {
   citations?: {
     label: string;
     jumpSec?: number;
+    startSec?: number;
+    endSec?: number;
+    sourceType?: string;
     slideLabel?: string;
   }[];
 }
@@ -138,7 +145,14 @@ export const SessionVideoRoomView: React.FC<{
         id: string;
         role: 'AI' | 'USER';
         content: string;
-        citations?: { label: string; jumpSec?: number; slideLabel: string }[];
+        citations?: {
+          label: string;
+          jumpSec?: number;
+          startSec?: number;
+          endSec?: number;
+          sourceType?: string;
+          slideLabel: string;
+        }[];
       }[];
       accessDenied?: boolean;
       isPlaceholder?: boolean;
@@ -248,10 +262,24 @@ export const SessionVideoRoomView: React.FC<{
 
   const transcriptLines: TranscriptLine[] = rawTranscriptLines.map((line, idx, arr) => {
     const scaledSec = scaleTimestampToActualDuration(line.sec, idx, arr.length);
+    const nextLine = arr[idx + 1];
+    const fallbackEndRaw =
+      line.endSec != null && line.endSec > line.sec
+        ? line.endSec
+        : nextLine
+          ? Math.max(line.sec + 2, nextLine.sec)
+          : line.sec + 6;
+    const scaledEndSec = Math.max(scaledSec + 1, scaleArbitrarySec(fallbackEndRaw));
+    const startFmt = formatTimestamp(scaledSec);
+    const endFmt = formatTimestamp(scaledEndSec);
     return {
       ...line,
       sec: scaledSec,
-      timeLabel: formatTimestamp(scaledSec),
+      startSec: scaledSec,
+      endSec: scaledEndSec,
+      timeLabel: startFmt,
+      rangeLabel: scaledEndSec > scaledSec ? `${startFmt} – ${endFmt}` : startFmt,
+      slidePage: line.slidePage != null && line.slidePage > 0 ? line.slidePage : null,
     };
   });
 
@@ -409,15 +437,12 @@ export const SessionVideoRoomView: React.FC<{
     }
   };
 
-  const subtitleToleranceSec =
-    actualVideoDurationSec > 0 && actualVideoDurationSec <= 15 ? 1 : 4;
-
   const activeSubtitleLine =
     transcriptLines.length > 0
-      ? transcriptLines
-          .slice()
-          .reverse()
-          .find((line) => currentSec >= line.sec - subtitleToleranceSec) ?? transcriptLines[0]
+      ? transcriptLines.find((line) => {
+          const cueEnd = line.endSec ?? line.sec + 6;
+          return currentSec >= line.sec - 0.5 && currentSec <= cueEnd + 1.2;
+        }) ?? null
       : null;
 
   const filteredTranscript = transcriptLines.filter(
@@ -831,14 +856,19 @@ export const SessionVideoRoomView: React.FC<{
                 </div>
                 <div className="space-y-2 max-h-[460px] overflow-y-auto pr-1">
                   {filteredTranscript.map((line, idx) => {
-                    const activeWindow =
-                      actualVideoDurationSec > 0 && actualVideoDurationSec <= 15 ? 1 : 8;
-                    const isActive = Math.abs(currentSec - line.sec) <= activeWindow;
+                    const cueEnd = line.endSec ?? line.sec + 6;
+                    const isActive = currentSec >= line.sec && currentSec < cueEnd;
+                    const hasRealSlidePage = line.slidePage != null && line.slidePage > 0;
+                    const jumpContextLabel = hasRealSlidePage
+                      ? `Slide trang ${line.slidePage}`
+                      : line.rangeLabel
+                        ? `Đoạn ${line.rangeLabel}`
+                        : undefined;
                     return (
                       <button
-                        key={`${line.sec}-${idx}`}
+                        key={`${line.id || line.sec}-${idx}`}
                         type="button"
-                        onClick={() => handleJumpToSecond(line.sec, `Slide trang ${line.slidePage}`)}
+                        onClick={() => handleJumpToSecond(line.sec, jumpContextLabel)}
                         className={`w-full text-left p-3 rounded-xl border transition-all cursor-pointer flex gap-3 ${
                           isActive
                             ? 'bg-brand-soft/60 dark:bg-brand-soft-dark border-brand'
@@ -846,11 +876,16 @@ export const SessionVideoRoomView: React.FC<{
                         }`}
                       >
                         <span className="text-[11px] font-semibold text-brand-strong dark:text-brand-bright tabular-nums shrink-0 mt-0.5">
-                          {line.timeLabel}
+                          {line.rangeLabel || line.timeLabel}
                         </span>
                         <span className="min-w-0">
-                          <span className="block text-xs font-semibold text-ink dark:text-ink-dark">
+                          <span className="flex items-center gap-1.5 text-xs font-semibold text-ink dark:text-ink-dark">
                             {line.speaker}
+                            {hasRealSlidePage && (
+                              <span className="text-[11px] font-normal text-brand-hover dark:text-brand-bright">
+                                · Slide trang {line.slidePage}
+                              </span>
+                            )}
                           </span>
                           <span className="block text-xs text-muted dark:text-muted-dark leading-relaxed">
                             {line.text}
@@ -1017,24 +1052,44 @@ export const SessionVideoRoomView: React.FC<{
                     {msg.citations && msg.citations.length > 0 && (
                       <div className="flex flex-wrap gap-2 pt-1">
                         {msg.citations.map((cit, i) => {
-                          // Older PDF citations used zero as a placeholder.
-                          if (cit.jumpSec == null || (cit.jumpSec === 0 && /PDF|trang/i.test(cit.label))) {
-                            return <span key={i} className="text-xs">{cit.label}</span>;
+                          if (
+                            cit.jumpSec == null ||
+                            cit.sourceType === 'ATTACHMENT_DOC' ||
+                            (cit.jumpSec === 0 && /PDF|trang|tài liệu/i.test(cit.label))
+                          ) {
+                            return (
+                              <span
+                                key={i}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-brand-soft/60 dark:bg-brand-soft-dark border border-brand/30 text-brand-strong dark:text-brand-bright text-[11px] font-semibold"
+                              >
+                                <FileText className="w-3 h-3 text-brand shrink-0" />
+                                <span>{cit.label}</span>
+                              </span>
+                            );
                           }
                           const rawSec = cit.jumpSec;
-                          const scaledJumpSec = scaleArbitrarySec(cit.jumpSec);
-                          const displayCitLabel = cit.label.replace(
-                            /\[\d{1,2}:\d{2}(?::\d{2})?\]/,
-                            `[${formatTimestamp(scaledJumpSec)}]`
-                          );
+                          const scaledStart = scaleArbitrarySec(cit.startSec ?? cit.jumpSec);
+                          const scaledEnd =
+                            cit.endSec != null && cit.endSec > (cit.startSec ?? cit.jumpSec)
+                              ? Math.max(scaledStart + 1, scaleArbitrarySec(cit.endSec))
+                              : scaledStart;
+                          const rangeText =
+                            scaledEnd > scaledStart
+                              ? `[${formatTimestamp(scaledStart)} – ${formatTimestamp(scaledEnd)}]`
+                              : `[${formatTimestamp(scaledStart)}]`;
+                          const isChapterCit =
+                            cit.sourceType === 'VIDEO_CHAPTER' || /^Phần bài giảng/i.test(cit.label);
+                          const displayCitLabel = isChapterCit
+                            ? `Phần bài giảng ${rangeText}`
+                            : `Đoạn giảng ${rangeText}`;
                           return (
                             <button
                               key={i}
                               type="button"
-                              onClick={() => handleJumpToSecond(rawSec, cit.slideLabel)}
+                              onClick={() => handleJumpToSecond(rawSec, displayCitLabel)}
                               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-brand-soft dark:bg-brand-soft-dark hover:bg-brand hover:text-white text-brand-strong dark:text-brand-bright text-[11px] font-semibold tabular-nums transition-colors cursor-pointer"
                             >
-                              <Play className="w-3 h-3 fill-current" />
+                              <Play className="w-3 h-3 fill-current shrink-0" />
                               <span>{displayCitLabel}</span>
                             </button>
                           );

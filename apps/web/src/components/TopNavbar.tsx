@@ -50,13 +50,11 @@ export const TopNavbar: React.FC = () => {
   };
 
   // Chỉ ẩn Top Header khi đang đứng trực tiếp bên trong các không gian quản trị có Sidebar riêng (/teach, /admin)
-  // hoặc phòng Livestream / Phòng thi toàn màn hình; khi ở trang chủ (/), khóa học (/courses)... luôn giữ Header đầy đủ!
+  // hoặc Phòng thi toàn màn hình; khi ở trang chủ (/), khóa học (/courses)... luôn giữ Header đầy đủ!
   const cleanPath = currentPath.split('?')[0] || '/';
   const isDedicatedFullscreenOrSidebarRoute =
     cleanPath.startsWith('/teach') ||
     cleanPath.startsWith('/admin') ||
-    cleanPath.startsWith('/live/') ||
-    cleanPath === '/live/guest' ||
     cleanPath.startsWith('/app/exams/') ||
     cleanPath.startsWith('/app/exam/');
 

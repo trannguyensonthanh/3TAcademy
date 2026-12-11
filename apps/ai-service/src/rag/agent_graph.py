@@ -372,26 +372,57 @@ def build_learner_profile_prompt_block(
     return "\n".join(parts)
 
 
+def _format_mmss(sec: int) -> str:
+    s = max(0, int(sec))
+    return f"{s // 60:02d}:{s % 60:02d}"
+
+
+def format_compact_page_ranges(pages: Sequence[int]) -> str:
+    """Gom danh sách số trang dương thành chuỗi gọn (ví dụ `[2, 3, 4, 6]` -> `'2–4, 6'`, `[2, 3]` -> `'2, 3'`)."""
+    uniq = sorted({int(p) for p in pages if p is not None and int(p) > 0})
+    if not uniq:
+        return ""
+    parts: List[str] = []
+    i = 0
+    n = len(uniq)
+    while i < n:
+        j = i
+        while j + 1 < n and uniq[j + 1] == uniq[j] + 1:
+            j += 1
+        if j - i >= 2:
+            parts.append(f"{uniq[i]}–{uniq[j]}")
+        elif j - i == 1:
+            parts.append(f"{uniq[i]}, {uniq[j]}")
+        else:
+            parts.append(str(uniq[i]))
+        i = j + 1
+    return ", ".join(parts)
+
+
 def select_grounded_citations(
     chunks: List[Dict[str, Any]],
     answer_text: str = "",
-    max_citations: int = 3,
+    max_citations: int = 4,
     min_secondary_score: float = 0.52,
     relative_drop_ratio: float = 0.82,
     active_session_id: Optional[int] = None,
     active_course_id: Optional[int] = None,
+    max_video_merge_gap_sec: int = 5,
 ) -> List[Dict[str, Any]]:
-    """Lọc danh sách trích dẫn có căn cứ thực sự (Adaptive Citation Pruning + Cross-Course Timestamp Protection).
+    """Lọc, gộp khoảng thời gian video liền kề và gom số trang PDF theo từng file tài liệu.
 
-    - Bảo vệ trình phát video: Nếu chunk đến từ một khóa học khác mà học viên đã mua (`c['courseId'] != active_course_id`),
-      giữ trích dẫn học liệu nhưng KHÔNG gắn `startSec`/`endSec` của video môn khác vào trình phát video đang mở.
+    Quy tắc nghiêm ngặt:
+    1. Chỉ các chunk vượt qua ngưỡng điểm tin cậy (`min_secondary_score` & `relative_drop_ratio`) mới được xét trích dẫn.
+    2. Chỉ gộp hai trích dẫn `VIDEO_TRANSCRIPT` khi CÙNG buổi học hiện tại và gối đầu / sát nhau (`next.startSec <= prev.endSec + 5`).
+    3. `VIDEO_CHAPTER` tách biệt với `VIDEO_TRANSCRIPT`: nếu đã có đoạn `VIDEO_TRANSCRIPT` nằm bên trong khoảng chương đó thì ẩn nút chương dư thừa; nếu chỉ trích dẫn chương thì gắn nhãn `Phần bài giảng [MM:SS – MM:SS]`.
+    4. `ATTACHMENT_DOC` được gom nhóm theo từng `attachmentId` / `attachmentFileName` trước rồi mới gom dãy số trang thật (`page > 0`); tuyệt đối không chế số trang khi `pageNumber` trống.
     """
     if not chunks:
         return []
     top_score = float(chunks[0].get("rerankScore", chunks[0].get("rrfScore", 1.0)) or 0.0)
     ans_tokens = set(re.findall(r"[a-zà-ỹ0-9_+-]{4,}", (answer_text or "").lower()))
 
-    verified: List[Dict[str, Any]] = []
+    candidates: List[Dict[str, Any]] = []
     for idx, c in enumerate(chunks[:max_citations]):
         if c.get("chunkId") is None:
             continue
@@ -406,6 +437,10 @@ def select_grounded_citations(
 
         chunk_course_id = c.get("courseId") if c.get("courseId") is not None else c.get("course_id")
         chunk_session_id = c.get("sessionId") if c.get("sessionId") is not None else c.get("session_id")
+        att_id = c.get("attachmentId") if c.get("attachmentId") is not None else c.get("attachment_id")
+        att_name_raw = c.get("attachmentFileName") or c.get("attachment_file_name") or c.get("fileName")
+        att_name = str(att_name_raw).strip() if att_name_raw else None
+
         is_cross_course = (
             active_course_id is not None
             and chunk_course_id is not None
@@ -417,33 +452,201 @@ def select_grounded_citations(
             and (chunk_session_id is None or int(chunk_session_id) != int(active_session_id))
         )
 
+        src_type = str(c.get("sourceType") or "VIDEO_TRANSCRIPT")
+        content_str = str(c.get("content") or "")
+        if src_type == "VIDEO_TRANSCRIPT" and content_str.lstrip().startswith("[Chương bài giảng]"):
+            src_type = "VIDEO_CHAPTER"
+
         st_s = c.get("startSec")
         en_s = c.get("endSec")
-        src_type = str(c.get("sourceType") or "VIDEO_TRANSCRIPT")
         if st_s is not None and en_s is not None and float(en_s) < float(st_s):
             en_s = st_s
 
-        item: Dict[str, Any] = {
-            "chunkId": int(c["chunkId"]),
-            "snippet": str(c.get("snippet") or str(c.get("content") or "")[:180])[:180],
-            "rerankScore": round(score, 4),
-        }
-        if c.get("sourceType") is not None:
-            item["sourceType"] = src_type
+        raw_page = c.get("pageNumber")
+        valid_page: Optional[int] = None
+        if not is_cross_course and raw_page is not None:
+            try:
+                if int(raw_page) > 0:
+                    valid_page = int(raw_page)
+            except (TypeError, ValueError):
+                valid_page = None
 
-        # Zero is valid when the transcript explicitly starts at the beginning.
+        candidates.append(
+            {
+                "order": idx,
+                "chunkId": int(c["chunkId"]),
+                "courseId": int(chunk_course_id) if chunk_course_id is not None else None,
+                "sessionId": int(chunk_session_id) if chunk_session_id is not None else None,
+                "attachmentId": int(att_id) if att_id is not None else None,
+                "attachmentFileName": att_name,
+                "hasSourceType": c.get("sourceType") is not None,
+                "sourceType": src_type,
+                "isCrossCourse": is_cross_course,
+                "isOtherSession": is_other_session,
+                "startSec": int(st_s) if (st_s is not None and int(st_s) >= 0) else None,
+                "endSec": max(int(st_s), int(en_s)) if (st_s is not None and int(st_s) >= 0 and en_s is not None) else (int(st_s) if (st_s is not None and int(st_s) >= 0) else None),
+                "pageNumber": valid_page,
+                "snippet": str(c.get("snippet") or content_str[:180])[:180],
+                "rerankScore": round(score, 4),
+            }
+        )
+
+    # 1. Gộp các đoạn VIDEO_TRANSCRIPT cùng buổi học khi gối đầu hoặc sát nhau (`next.startSec <= prev.endSec + 5`)
+    active_video_tx = [
+        x
+        for x in candidates
+        if not x["isCrossCourse"]
+        and not x["isOtherSession"]
+        and x["sourceType"] == "VIDEO_TRANSCRIPT"
+        and x["startSec"] is not None
+    ]
+    active_video_tx.sort(key=lambda x: (int(x["startSec"]), int(x["endSec"])))
+
+    merged_video_tx: List[Dict[str, Any]] = []
+    for seg in active_video_tx:
+        if not merged_video_tx:
+            merged_video_tx.append(dict(seg))
+            continue
+        prev = merged_video_tx[-1]
         if (
-            not is_cross_course
-            and not is_other_session
-            and src_type == "VIDEO_TRANSCRIPT"
-            and st_s is not None
+            prev["sessionId"] == seg["sessionId"]
+            and prev["courseId"] == seg["courseId"]
+            and int(seg["startSec"]) <= int(prev["endSec"]) + max_video_merge_gap_sec
         ):
-            st_int = int(st_s)
-            en_int = int(en_s) if en_s is not None else st_int
-            if st_int >= 0:
-                item.update(startSec=st_int, jumpSec=st_int, endSec=max(st_int, en_int))
-        if not is_cross_course and c.get("pageNumber") is not None:
-            item["pageNumber"] = c.get("pageNumber")
+            new_start = min(int(prev["startSec"]), int(seg["startSec"]))
+            new_end = max(int(prev["endSec"]), int(seg["endSec"]))
+            if float(seg["rerankScore"]) > float(prev["rerankScore"]):
+                prev["chunkId"] = seg["chunkId"]
+                prev["snippet"] = seg["snippet"]
+                prev["rerankScore"] = seg["rerankScore"]
+            prev["order"] = min(int(prev["order"]), int(seg["order"]))
+            prev["startSec"] = new_start
+            prev["endSec"] = new_end
+        else:
+            merged_video_tx.append(dict(seg))
+
+    # 2. Lọc VIDEO_CHAPTER cùng buổi: ẩn nếu đã có đoạn VIDEO_TRANSCRIPT mịn hơn nằm trong phạm vi chương
+    active_chapters = [
+        x
+        for x in candidates
+        if not x["isCrossCourse"]
+        and not x["isOtherSession"]
+        and x["sourceType"] == "VIDEO_CHAPTER"
+        and x["startSec"] is not None
+    ]
+    kept_chapters: List[Dict[str, Any]] = []
+    for ch_item in active_chapters:
+        c_st = int(ch_item["startSec"])
+        c_en = int(ch_item["endSec"])
+        covered_by_fine = any(
+            int(tx["startSec"]) <= c_en + max_video_merge_gap_sec
+            and int(tx["endSec"]) >= c_st - max_video_merge_gap_sec
+            for tx in merged_video_tx
+        )
+        if not covered_by_fine:
+            kept_chapters.append(dict(ch_item))
+
+    # 3. Gom số trang ATTACHMENT_DOC tách riêng theo từng tệp tài liệu (`attachmentId` / `attachmentFileName`)
+    doc_groups: Dict[Any, Dict[str, Any]] = {}
+    passthrough_others: List[Dict[str, Any]] = []
+
+    for cand in candidates:
+        if (
+            not cand["isCrossCourse"]
+            and not cand["isOtherSession"]
+            and cand["sourceType"] in ("VIDEO_TRANSCRIPT", "VIDEO_CHAPTER")
+            and cand["startSec"] is not None
+        ):
+            continue
+
+        if not cand["isCrossCourse"] and cand["sourceType"] == "ATTACHMENT_DOC":
+            if cand["attachmentId"] is not None:
+                g_key: Any = ("att_id", cand["attachmentId"])
+            elif cand["attachmentFileName"]:
+                g_key = ("att_name", cand["attachmentFileName"].lower())
+            else:
+                g_key = ("session_doc", cand["courseId"], cand["sessionId"])
+
+            if g_key not in doc_groups:
+                grp = dict(cand)
+                grp["pages"] = [cand["pageNumber"]] if cand["pageNumber"] is not None else []
+                doc_groups[g_key] = grp
+            else:
+                grp = doc_groups[g_key]
+                if cand["pageNumber"] is not None:
+                    grp["pages"].append(cand["pageNumber"])
+                if float(cand["rerankScore"]) > float(grp["rerankScore"]):
+                    grp["chunkId"] = cand["chunkId"]
+                    grp["snippet"] = cand["snippet"]
+                    grp["rerankScore"] = cand["rerankScore"]
+                grp["order"] = min(int(grp["order"]), int(cand["order"]))
+                if not grp["attachmentFileName"] and cand["attachmentFileName"]:
+                    grp["attachmentFileName"] = cand["attachmentFileName"]
+        else:
+            passthrough_others.append(dict(cand))
+
+    combined = merged_video_tx + kept_chapters + list(doc_groups.values()) + passthrough_others
+    combined.sort(key=lambda x: int(x["order"]))
+
+    verified: List[Dict[str, Any]] = []
+    for entry in combined:
+        item: Dict[str, Any] = {
+            "chunkId": int(entry["chunkId"]),
+            "snippet": entry["snippet"],
+            "rerankScore": entry["rerankScore"],
+        }
+        if entry["hasSourceType"] or entry["sourceType"] == "VIDEO_CHAPTER":
+            item["sourceType"] = entry["sourceType"]
+        if entry.get("attachmentId") is not None:
+            item["attachmentId"] = entry["attachmentId"]
+        if entry.get("attachmentFileName"):
+            item["attachmentFileName"] = entry["attachmentFileName"]
+
+        if (
+            not entry["isCrossCourse"]
+            and not entry["isOtherSession"]
+            and entry["sourceType"] in ("VIDEO_TRANSCRIPT", "VIDEO_CHAPTER")
+            and entry["startSec"] is not None
+        ):
+            st_int = int(entry["startSec"])
+            en_int = max(st_int, int(entry["endSec"]))
+            is_chap = entry["sourceType"] == "VIDEO_CHAPTER"
+            range_str = (
+                f"[{_format_mmss(st_int)} – {_format_mmss(en_int)}]"
+                if en_int > st_int
+                else f"[{_format_mmss(st_int)}]"
+            )
+            lbl = f"Phần bài giảng {range_str}" if is_chap else range_str
+            slide_lbl = "Mục lục phần bài giảng" if is_chap else "Đoạn giảng trên video"
+            item.update(
+                startSec=st_int,
+                jumpSec=st_int,
+                endSec=en_int,
+                label=lbl,
+                slideLabel=slide_lbl,
+            )
+        elif not entry["isCrossCourse"] and entry["sourceType"] == "ATTACHMENT_DOC":
+            pages_sorted = sorted({int(p) for p in (entry.get("pages") or []) if p is not None and int(p) > 0})
+            if pages_sorted:
+                item["pageNumber"] = pages_sorted[0]
+                item["pageNumbers"] = pages_sorted
+            compact = format_compact_page_ranges(pages_sorted)
+            fname = entry.get("attachmentFileName")
+            if fname:
+                lbl = f"{fname} · Trang {compact}" if compact else fname
+            else:
+                if len(pages_sorted) == 1:
+                    lbl = f"Tài liệu trang {pages_sorted[0]}"
+                elif len(pages_sorted) > 1:
+                    lbl = f"Tài liệu PDF · Trang {compact}"
+                else:
+                    lbl = "Tài liệu buổi học"
+            item["label"] = lbl
+            item["slideLabel"] = lbl
+        else:
+            if not entry["isCrossCourse"] and entry.get("pageNumber") is not None:
+                item["pageNumber"] = entry["pageNumber"]
+
         verified.append(item)
 
     return verified
@@ -1187,9 +1390,16 @@ async def node_generate_and_verify_citations(state: AgentGraphState) -> Dict[str
     }
     chunks_text = "\n\n".join(
         (
-            f"[Chunk #{c['chunkId']} | Học liệu"
+            f"[Chunk #{c['chunkId']} | "
+            + ("Mục lục phần bài giảng" if c.get("sourceType") == "VIDEO_CHAPTER" else (c.get("attachmentFileName") or "Học liệu"))
             + (f" | Trang {c['pageNumber']}" if c.get("pageNumber") else "")
-            + (f" | Mốc video {c['startSec']}s" if c.get("startSec") is not None and c.get("sessionId") == active_session_id and c.get("sourceType") == "VIDEO_TRANSCRIPT"  else "")
+            + (
+                f" | Khoảng video {_format_mmss(int(c['startSec']))}–{_format_mmss(int(c.get('endSec') or c['startSec']))}"
+                if c.get("startSec") is not None
+                and c.get("sessionId") == active_session_id
+                and c.get("sourceType") in ("VIDEO_TRANSCRIPT", "VIDEO_CHAPTER")
+                else ""
+            )
             + f"]: {c['content']}"
             if c.get("courseId", active_course_id) == active_course_id
             else f"[Chunk liên môn đã sở hữu #{c['chunkId']} | Khóa '{course_name_by_id.get(int(c.get('courseId') or 0), 'Khóa đã mua')}']: {c['content']}"

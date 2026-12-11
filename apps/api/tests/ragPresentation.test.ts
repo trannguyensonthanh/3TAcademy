@@ -3,7 +3,13 @@ import express from 'express';
 import { createServer } from 'node:http';
 import { catalogRouter } from '../src/modules/catalog/catalog.routes.js';
 import { aiServiceClient } from '../src/integrations/aiService.client.js';
-import { catalogRecommendation, tutorSourceLabel } from '../src/integrations/ragPresentation.js';
+import {
+  buildGroundedTutorCitations,
+  catalogRecommendation,
+  splitItSafeSentences,
+  splitTranscriptIntoSubtitleCues,
+  tutorSourceLabel,
+} from '../src/integrations/ragPresentation.js';
 
 import { db } from '../src/db/index.js';
 import { systemSettings } from '../src/db/schema/index.js';
@@ -103,10 +109,98 @@ describe('Advisor fallback and Tutor sources', () => {
   it('uses real zero, missing time and page metadata distinctly', () => {
     const meta = { courseId: 1, sessionId: 1, sourceType: 'VIDEO_TRANSCRIPT', startSec: 0, pageNumber: null };
     expect(tutorSourceLabel(meta, 1, 1)).toMatchObject({ label: '[00:00]', jumpSec: 0 });
+    expect(tutorSourceLabel({ ...meta, startSec: 195, endSec: 226 }, 1, 1)).toMatchObject({
+      label: '[03:15 – 03:46]',
+      jumpSec: 195,
+      startSec: 195,
+      endSec: 226,
+    });
     expect(tutorSourceLabel(meta, 1, 9)).not.toHaveProperty('jumpSec');
     expect(tutorSourceLabel({ ...meta, startSec: null }, 1, 1).label).toBe('Tài liệu buổi học');
-    expect(tutorSourceLabel({ ...meta, sourceType: 'ATTACHMENT_DOC', pageNumber: 8 }, 1, 1)).toEqual({
+    expect(tutorSourceLabel({ ...meta, sourceType: 'ATTACHMENT_DOC', pageNumber: 8 }, 1, 1)).toMatchObject({
       label: 'Tài liệu trang 8', slideLabel: 'Tài liệu trang 8',
     });
+  });
+
+  it('merges adjacent video intervals within 5s, separates chapters, and groups PDF pages per file', () => {
+    const citations = buildGroundedTutorCitations(
+      [
+        { courseId: 1, sessionId: 4, sourceType: 'VIDEO_TRANSCRIPT', startSec: 195, endSec: 225, pageNumber: null },
+        { courseId: 1, sessionId: 4, sourceType: 'VIDEO_TRANSCRIPT', startSec: 220, endSec: 248, pageNumber: null },
+        { courseId: 1, sessionId: 4, sourceType: 'VIDEO_CHAPTER', startSec: 150, endSec: 270, pageNumber: null },
+        { courseId: 1, sessionId: 4, sourceType: 'VIDEO_TRANSCRIPT', startSec: 360, endSec: 390, pageNumber: null },
+        {
+          courseId: 1,
+          sessionId: 4,
+          sourceType: 'ATTACHMENT_DOC',
+          attachmentId: 10,
+          attachmentFileName: 'Slide-SQL.pdf',
+          startSec: null,
+          pageNumber: 2,
+        },
+        {
+          courseId: 1,
+          sessionId: 4,
+          sourceType: 'ATTACHMENT_DOC',
+          attachmentId: 10,
+          attachmentFileName: 'Slide-SQL.pdf',
+          startSec: null,
+          pageNumber: 3,
+        },
+        {
+          courseId: 1,
+          sessionId: 4,
+          sourceType: 'ATTACHMENT_DOC',
+          attachmentId: 10,
+          attachmentFileName: 'Slide-SQL.pdf',
+          startSec: null,
+          pageNumber: 4,
+        },
+        {
+          courseId: 1,
+          sessionId: 4,
+          sourceType: 'ATTACHMENT_DOC',
+          attachmentId: 20,
+          attachmentFileName: 'Bai-Tap-Thuc-Hanh.pdf',
+          startSec: null,
+          pageNumber: 2,
+        },
+      ],
+      1,
+      4
+    );
+
+    expect(citations.map((c) => c.label)).toEqual([
+      '[03:15 – 04:08]',
+      '[06:00 – 06:30]',
+      'Slide-SQL.pdf · Trang 2–4',
+      'Bai-Tap-Thuc-Hanh.pdf · Trang 2',
+    ]);
+
+    const standaloneChapter = buildGroundedTutorCitations(
+      [{ courseId: 1, sessionId: 4, sourceType: 'VIDEO_CHAPTER', startSec: 120, endSec: 240, pageNumber: null }],
+      1,
+      4
+    );
+    expect(standaloneChapter).toMatchObject([
+      { label: 'Phần bài giảng [02:00 – 04:00]', jumpSec: 120, sourceType: 'VIDEO_CHAPTER' },
+    ]);
+  });
+
+  it('splits legacy subtitles without breaking IT terms and interpolates timestamps by character length', () => {
+    const raw =
+      'Thiết kế Backend — [01:00 - 01:30] OK. Ta kết nối Node.js 22.12 với React.js, Socket.IO và hệ số 1.5 v.v. để xử lý thời gian thực ổn định.';
+    const sentences = splitItSafeSentences(raw, 120);
+    expect(sentences).toEqual([
+      'OK.',
+      'Ta kết nối Node.js 22.12 với React.js, Socket.IO và hệ số 1.5 v.v. để xử lý thời gian thực ổn định.',
+    ]);
+
+    const cues = splitTranscriptIntoSubtitleCues([{ id: 7, startSec: 60, endSec: 90, text: raw }]);
+    expect(cues).toHaveLength(2);
+    expect(cues[0]!.startSec).toBe(60);
+    expect(cues[0]!.endSec - cues[0]!.startSec).toBeLessThanOrEqual(3);
+    expect(cues[1]!.endSec).toBe(90);
+    expect(cues[1]!.slidePage).toBeNull();
   });
 });

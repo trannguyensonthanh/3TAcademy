@@ -539,7 +539,9 @@ export function findSeedConsistencyViolations(data: SeedAuditInput): string[] {
       sessQuizzes.some((q) => q.id === att.assessmentId)
     );
     const sessVideoChunks = data.knowledgeChunks.filter(
-      (ch) => ch.sessionId === sess.id && ch.sourceType === 'VIDEO_TRANSCRIPT'
+      (ch) =>
+        ch.sessionId === sess.id &&
+        (ch.sourceType === 'VIDEO_TRANSCRIPT' || ch.sourceType === 'VIDEO_CHAPTER')
     );
 
     if (sess.status === 'SCHEDULED' || sess.status === 'LIVE') {

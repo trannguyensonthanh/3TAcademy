@@ -439,15 +439,11 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
           </div>
         )}
 
-        {/* Synchronized Subtitle Bar */}
-        {activeSubtitle && (
-          <div className="absolute bottom-3 left-4 right-4 p-2.5 rounded-xl bg-black/80 border border-white/15 flex items-center justify-between gap-3 text-xs pointer-events-none">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="px-2 py-0.5 rounded bg-brand text-white font-mono text-[11px] font-bold shrink-0">
-                {activeSubtitle.timeLabel}
-              </span>
-              <p className="text-white/95 truncate">
-                <strong className="text-brand-bright mr-1.5">{activeSubtitle.speaker}:</strong>
+        {/* Synchronized Subtitle Caption Overlay (Standard 1-2 line centered video subtitle) */}
+        {activeSubtitle && activeSubtitle.text && (
+          <div className="absolute bottom-3.5 left-4 right-4 flex justify-center pointer-events-none">
+            <div className="max-w-[88%] px-4 py-2 rounded-xl bg-black/80 backdrop-blur-[2px] border border-white/10 shadow-lg text-center">
+              <p className="text-xs sm:text-sm text-white/95 font-medium leading-relaxed line-clamp-2">
                 {activeSubtitle.text}
               </p>
             </div>

@@ -2340,7 +2340,6 @@ export async function runSeed(db: typeof defaultDb = defaultDb) {
           const spec = sessionSpecs[idx]!;
           const syl = syllabusList[idx];
           const isReplay = spec.status === 'REPLAY_READY';
-          const ordPad = String(mod.sessionOrder).padStart(2, '0');
           const videoAsset = resolveSeedLectureAsset(r2Prefix, mod.sessionOrder);
           return {
             cohortId: cohort!.id,
@@ -2352,7 +2351,6 @@ export async function runSeed(db: typeof defaultDb = defaultDb) {
             scheduledStart: new Date(`${spec.dateIso}T${spec.startUtcTime}Z`),
             scheduledEnd: new Date(`${spec.dateIso}T${spec.endUtcTime}Z`),
             status: spec.status,
-            livekitRoomName: `${cohort!.code.toLowerCase()}-s${ordPad}`,
             videoProvider: isReplay ? ('R2_MP4' as const) : null,
             videoR2Key: isReplay ? videoAsset.videoPath : null,
             durationSeconds: isReplay ? videoAsset.durationSeconds : null,
@@ -3025,7 +3023,6 @@ export async function runSeed(db: typeof defaultDb = defaultDb) {
       sessionId: sess.id,
       lastPositionSec: durSec,
       maxWatchedSec: durSec,
-      attendedLive: true,
       isCompleted: true,
       completedAt: doneTime,
       lastActivityAt: doneTime,
@@ -3088,7 +3085,6 @@ export async function runSeed(db: typeof defaultDb = defaultDb) {
       sessionId: sess.id,
       lastPositionSec: durSec,
       maxWatchedSec: durSec,
-      attendedLive: true,
       isCompleted: true,
       completedAt: doneAt,
       lastActivityAt: doneAt,
@@ -3099,7 +3095,6 @@ export async function runSeed(db: typeof defaultDb = defaultDb) {
     sessionId: aiK01Data.sessions[3]!.id,
     lastPositionSec: 42,
     maxWatchedSec: 48, // 48 / 89s = 54% watched!
-    attendedLive: false,
     isCompleted: false,
     completedAt: null,
     lastActivityAt: new Date('2026-11-17T15:30:00Z'),
@@ -3130,7 +3125,6 @@ export async function runSeed(db: typeof defaultDb = defaultDb) {
       sessionId: sess.id,
       lastPositionSec: durSec,
       maxWatchedSec: durSec,
-      attendedLive: true,
       isCompleted: true,
       completedAt: doneAt,
       lastActivityAt: doneAt,
@@ -3159,7 +3153,6 @@ export async function runSeed(db: typeof defaultDb = defaultDb) {
       sessionId: s1.id,
       lastPositionSec: dur1,
       maxWatchedSec: dur1,
-      attendedLive: true,
       isCompleted: true,
       completedAt: done1,
       lastActivityAt: done1,
@@ -3184,7 +3177,6 @@ export async function runSeed(db: typeof defaultDb = defaultDb) {
       sessionId: s2.id,
       lastPositionSec: 31,
       maxWatchedSec: 35, // 35 / 63s = 56% watched!
-      attendedLive: false,
       isCompleted: false,
       completedAt: null,
       lastActivityAt: done2,
@@ -3216,7 +3208,6 @@ export async function runSeed(db: typeof defaultDb = defaultDb) {
       sessionId: sess.id,
       lastPositionSec: durSec,
       maxWatchedSec: durSec,
-      attendedLive: true,
       isCompleted: true,
       completedAt: doneTime,
       lastActivityAt: doneTime,

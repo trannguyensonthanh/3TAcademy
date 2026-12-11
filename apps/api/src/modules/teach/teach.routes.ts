@@ -7,9 +7,7 @@
  *     và kiểm tra quyền sở hữu lớp (`assertInstructorOwnsCohort`) ở mọi thao tác ghi.
  *   - Đảm nhiệm:
  *     1. Lịch giảng dạy, danh sách lớp phụ trách, theo dõi rủi ro bỏ học học viên (`buildFormattedEnrollments`).
- *     2. Quản lý buổi học: biên tập học liệu/tóm tắt, điều khiển trạng thái `LIVE` / `REPLAY_READY`,
- *        tắt mic/đuổi học viên trên cả LiveKit SFU lẫn SSE, ghi hình LiveKit Egress / upload R2,
- *        và tạo link mời Diễn giả Khách mời ký JWT.
+ *     2. Quản lý buổi học: biên tập học liệu/tóm tắt, tải lên/công bố video bài giảng thay thế lên R2.
  *     3. **Biên soạn đề kiểm tra cùng AI:**
  *        - `POST /teach/sessions/:sessionId/generate-quiz`: gọi `aiServiceClient.generateQuizDraft()`
  *          (`apps/ai-service/src/api/routes/grading_ai.py`) dựa trên transcript/chunks buổi học
@@ -28,16 +26,15 @@
  *     `enrollments`, `certificates`, `discussion_threads`, `discussion_posts`, `notifications`,
  *     `user_profiles`, `accounts`, `skills`, `course_skills`, `knowledge_chunks`, `chat_sessions`, `chat_messages`, `orders`.
  *   - Gọi AI Service: `aiServiceClient.generateQuizDraft()` -> `POST /api/v1/ai/assessments/generate-quiz` (`grading_ai.py`).
- *   - Gọi tích hợp media: `livekit.service.ts`, `r2.service.ts`, `liveRoom.helpers.ts`.
+ *   - Gọi tích hợp media: `r2.service.ts`.
  * ============================================================================
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Router } from 'express';
-import { eq, and, asc, desc, inArray, sql } from 'drizzle-orm';
+import { eq, and, or, isNull, asc, desc, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import crypto from 'node:crypto';
-import jwt from 'jsonwebtoken';
 import { db } from '../../db/index.js';
 import { logger } from '../../config/logger.js';
 import {
@@ -85,31 +82,11 @@ import {
   resolveAssessment,
   formatScheduleLabels,
   buildInstructorStaffMap,
-} from '../../db/helpers.js';
-import {
-  broadcastLiveRoomEvent,
-  getLiveRoomState,
-  updateHostBroadcastState,
-  updateHostMediaState,
-  updateKickedParticipantsState,
-  updateLiveRecordingState,
-  updateMutedParticipantsState,
   resolvePlayableVideoSource,
-} from '../learning/liveRoom.helpers.js';
+} from '../../db/helpers.js';
 import { buildAttachmentDownloadUrl } from '../learning/learning.routes.js';
 import { computeWeightedCohortScorePct } from '../assessment/skillMasteryModel.js';
-import {
-  kickLiveKitParticipant,
-  muteLiveKitParticipantsAudio,
-  startLiveKitRoomRecordingToR2,
-  stopLiveKitRoomRecording,
-} from '../../integrations/livekit.service.js';
-import {
-  createR2PresignedPutUrl,
-  getR2PublicObjectUrl,
-  isR2Configured,
-  uploadBufferToR2,
-} from '../../integrations/r2.service.js';
+import { isR2Configured, uploadBufferToR2 } from '../../integrations/r2.service.js';
 import { reconcileUnmatchedSepayTransactions } from '../order/order.routes.js';
 
 export const teachRouter = Router();
@@ -697,13 +674,9 @@ teachRouter.get('/teach/schedule', async (req, res, next) => {
         quizScore: null,
         quizQuestions: [],
         aiCitations: [],
-        guestJoinUrl:
-          effectiveStatus === 'LIVE' ? `https://3t.edu.vn/live/guest/${s.id}` : undefined,
       };
     });
 
-    const liveSession =
-      formattedSessions.find((s) => s.status === 'LIVE') || null;
     const upcomingSessions = formattedSessions.filter((s) => s.status === 'SCHEDULED');
 
     const examReviews = allAttempts.map((att) => {
@@ -818,7 +791,6 @@ teachRouter.get('/teach/schedule', async (req, res, next) => {
           });
 
     res.json({
-      liveSession,
       upcomingSessions,
       allSessions: formattedSessions,
       examReviews,
@@ -1623,16 +1595,20 @@ teachRouter.post('/teach/sessions/:sessionId/materials/upload-pdf', async (req, 
       .map((a) => a.id);
 
     const [insertedAtt] = await db.transaction(async (tx) => {
-      await tx
-        .delete(knowledgeChunks)
-        .where(
-          and(
-            eq(knowledgeChunks.sessionId, session.id),
-            eq(knowledgeChunks.sourceType, 'ATTACHMENT_DOC')
-          )
-        );
-
       if (virtualOrSameNameIds.length > 0) {
+        await tx
+          .delete(knowledgeChunks)
+          .where(
+            and(
+              eq(knowledgeChunks.sessionId, session.id),
+              eq(knowledgeChunks.sourceType, 'ATTACHMENT_DOC'),
+              or(
+                inArray(knowledgeChunks.attachmentId, virtualOrSameNameIds),
+                isNull(knowledgeChunks.attachmentId)
+              )
+            )
+          );
+
         await tx
           .delete(sessionAttachments)
           .where(inArray(sessionAttachments.id, virtualOrSameNameIds));
@@ -1659,6 +1635,7 @@ teachRouter.post('/teach/sessions/:sessionId/materials/upload-pdf', async (req, 
           r2Key: savedPdfKey,
           rawMarkdown: '',
           pdfBase64,
+          attachmentId: insertedAtt!.id,
         },
         req.correlationId
       )
@@ -1697,539 +1674,10 @@ teachRouter.post('/teach/sessions/:sessionId/materials/upload-pdf', async (req, 
 });
 
 /**
- * Route `PUT /api/v1/teach/sessions/:sessionId/live-status` — Chuyển đổi trạng thái phòng học (`SCHEDULED` <-> `LIVE` <-> `REPLAY_READY`), cập nhật ghi chú slide và broadcast SSE.
- * - **Liên kết luồng:** Frontend gọi từ `teachApi.updateSessionLiveStatus()`. Ghi `class_sessions`, phát SSE qua `liveRoom.helpers.ts`.
- */
-// 7.5b PUT /teach/sessions/:sessionId/live-status
-const updateLiveStatusSchema = z.object({
-  status: z.enum(['LIVE', 'SCHEDULED', 'REPLAY_READY']).optional(),
-  videoR2Key: z.string().optional(),
-  activeSlideLabel: z.string().max(160).optional(),
-  liveTopicNote: z.string().max(500).optional(),
-});
-
-teachRouter.put(
-  '/teach/sessions/:sessionId/live-status',
-  validate(updateLiveStatusSchema),
-  async (req, res, next) => {
-    try {
-      const session = await resolveSession(req.params.sessionId);
-      if (!session) {
-        res.status(404).json({
-          success: false,
-          status: 404,
-          code: 'SESSION_NOT_FOUND',
-          message: 'Không tìm thấy buổi học',
-        });
-        return;
-      }
-
-      const { status, videoR2Key, activeSlideLabel, liveTopicNote } = req.body;
-      const hasExistingVideo = Boolean((session.videoR2Key || '').trim());
-      const isAlreadyCompleted = session.status === 'REPLAY_READY' && hasExistingVideo;
-
-      if (isAlreadyCompleted && status && status !== 'REPLAY_READY') {
-        res.status(400).json({
-          success: false,
-          status: 400,
-          code: 'SESSION_ALREADY_COMPLETED',
-          message:
-            'Buổi học đã kết thúc và lưu bản ghi chính thức nên không thể chuyển ngược về trạng thái LIVE hoặc SCHEDULED.',
-        });
-        return;
-      }
-
-      const nextVideoKey = isAlreadyCompleted
-        ? session.videoR2Key
-        : videoR2Key !== undefined
-          ? videoR2Key.trim()
-          : session.videoR2Key;
-      const hasAnyVideo = Boolean((nextVideoKey || '').trim());
-
-      const rawNextStatus = isAlreadyCompleted ? 'REPLAY_READY' : (status ?? session.status);
-      // If Instructor closes the live session ('REPLAY_READY' or 'SCHEDULED') WITHOUT saving a recording,
-      // return the session to 'SCHEDULED' so students don't see a fake replay button and Instructor can reopen Live anytime.
-      const nextStatus: 'LIVE' | 'SCHEDULED' | 'REPLAY_READY' =
-        rawNextStatus === 'REPLAY_READY' && !hasAnyVideo ? 'SCHEDULED' : rawNextStatus;
-
-      const [updated] = await db
-        .update(classSessions)
-        .set({
-          status: nextStatus,
-          videoR2Key: nextVideoKey,
-          lastUpdatedBy: req.user!.id,
-          updatedAt: new Date(),
-        })
-        .where(eq(classSessions.id, session.id))
-        .returning();
-
-      const hostBroadcast = updateHostBroadcastState(session.id, {
-        activeSlideLabel,
-        liveTopicNote,
-      });
-
-      if (nextStatus !== 'LIVE') {
-        updateHostMediaState(session.id, {
-          camOn: false,
-          micOn: false,
-          screenSharing: false,
-        });
-      }
-
-      const resolvedVideo = resolvePlayableVideoSource(
-        updated?.videoR2Key,
-        updated?.sessionOrder ?? session.sessionOrder
-      );
-
-      if (hasAnyVideo && (nextVideoKey || '').trim() !== (session.videoR2Key || '').trim()) {
-        void aiServiceClient
-          .ingestLectureVideoAsync(
-            {
-              sessionId: session.id,
-              recordingUrl: resolvedVideo.videoUrl || nextVideoKey || '',
-            },
-            req.correlationId
-          )
-          .catch(() => undefined);
-      }
-
-      broadcastLiveRoomEvent(session.id, 'session_status', {
-        sessionId: String(session.id),
-        status: nextStatus,
-        videoUrl: resolvedVideo.videoUrl,
-        playbackType: resolvedVideo.playbackType,
-        hostBroadcast,
-      });
-
-      res.json({
-        sessionId: String(session.id),
-        status: nextStatus,
-        videoUrl: resolvedVideo.videoUrl,
-        playbackType: resolvedVideo.playbackType,
-        hostBroadcast,
-        updatedAt: new Date().toISOString(),
-      });
-    } catch (err) {
-      next(err);
-    }
-  }
-);
-
-/**
- * Routes `POST /teach/sessions/:sessionId/mute-participant` & `kick-participant` — Điều phối phòng Live: tắt mic (1 người / toàn lớp) hoặc mời học viên rời phòng
- * đồng thời trên cả LiveKit SFU (`livekit.service.ts`) lẫn trạng thái phòng SSE (`liveRoom.helpers.ts`).
- * - **Liên kết luồng:** Frontend gọi từ `teachApi.muteSessionParticipant()`, `kickSessionParticipant()`.
- */
-// 7.5c POST /teach/sessions/:sessionId/mute-participant (Host mutes 1 student or all students)
-const muteParticipantSchema = z.object({
-  targetIdentity: z.string().optional(),
-  accountId: z.union([z.string(), z.number()]).optional(),
-  muteAllStudents: z.boolean().optional(),
-  muted: z.boolean().optional(),
-});
-
-teachRouter.post(
-  '/teach/sessions/:sessionId/mute-participant',
-  validate(muteParticipantSchema),
-  async (req, res, next) => {
-    try {
-      const session = await resolveSession(req.params.sessionId);
-      if (!session) {
-        res.status(404).json({
-          success: false,
-          status: 404,
-          code: 'SESSION_NOT_FOUND',
-          message: 'Không tìm thấy buổi học',
-        });
-        return;
-      }
-
-      const { targetIdentity, accountId, muteAllStudents, muted = true } = req.body;
-      const roomName = session.livekitRoomName || `live-session-${session.id}`;
-      const normalizedIdentity = targetIdentity
-        ? targetIdentity.trim()
-        : accountId !== undefined
-          ? String(accountId).startsWith('acc-')
-            ? String(accountId)
-            : `acc-${accountId}`
-          : undefined;
-
-      const sfuResult = await muteLiveKitParticipantsAudio({
-        roomName,
-        targetIdentity: normalizedIdentity,
-        muteAllStudents: Boolean(muteAllStudents),
-        hostIdentity: `acc-${req.user!.id}`,
-        muted,
-      });
-
-      const targetList = normalizedIdentity
-        ? [normalizedIdentity, normalizedIdentity.replace(/^acc-/, '')]
-        : sfuResult.mutedIdentities;
-
-      const mutedIdentities = updateMutedParticipantsState(session.id, {
-        targetIdentities: targetList,
-        muteAllStudents: Boolean(muteAllStudents),
-        muted,
-        mutedBy: req.user!.email,
-      });
-
-      res.json({
-        sessionId: String(session.id),
-        roomName,
-        muted,
-        muteAllStudents: Boolean(muteAllStudents),
-        mutedIdentities,
-        sfuMutedTracks: sfuResult.mutedTrackCount,
-        sfuSynced: sfuResult.sfuSynced,
-      });
-    } catch (err) {
-      next(err);
-    }
-  }
-);
-
-// 7.5c2 POST /teach/sessions/:sessionId/kick-participant (Host kicks a disruptive student from the live room)
-const kickParticipantSchema = z.object({
-  targetIdentity: z.string().optional(),
-  accountId: z.union([z.string(), z.number()]).optional(),
-  kicked: z.boolean().optional(),
-});
-
-teachRouter.post(
-  '/teach/sessions/:sessionId/kick-participant',
-  validate(kickParticipantSchema),
-  async (req, res, next) => {
-    try {
-      const session = await resolveSession(req.params.sessionId);
-      if (!session) {
-        res.status(404).json({
-          success: false,
-          status: 404,
-          code: 'SESSION_NOT_FOUND',
-          message: 'Không tìm thấy buổi học',
-        });
-        return;
-      }
-
-      const { targetIdentity, accountId, kicked = true } = req.body;
-      const roomName = session.livekitRoomName || `live-session-${session.id}`;
-      const normalizedIdentity = targetIdentity
-        ? targetIdentity.trim()
-        : accountId !== undefined
-          ? String(accountId).startsWith('acc-')
-            ? String(accountId)
-            : `acc-${accountId}`
-          : '';
-
-      if (!normalizedIdentity) {
-        res.status(400).json({
-          success: false,
-          status: 400,
-          code: 'INVALID_PARTICIPANT',
-          message: 'Vui lòng chọn học viên cần mời ra khỏi phòng',
-        });
-        return;
-      }
-
-      const sfuResult = kicked
-        ? await kickLiveKitParticipant({
-            roomName,
-            targetIdentity: normalizedIdentity.startsWith('acc-')
-              ? normalizedIdentity
-              : `acc-${normalizedIdentity}`,
-          })
-        : { sfuRemoved: false };
-
-      const plainId = normalizedIdentity.replace(/^acc-/, '');
-      const fullId = `acc-${plainId}`;
-      const kickedIdentities = updateKickedParticipantsState(session.id, {
-        targetIdentities: [plainId, fullId],
-        kicked,
-        kickedBy: req.user!.email,
-      });
-
-      res.json({
-        sessionId: String(session.id),
-        roomName,
-        kicked,
-        targetIdentity: fullId,
-        kickedIdentities,
-        sfuRemoved: sfuResult.sfuRemoved,
-      });
-    } catch (err) {
-      next(err);
-    }
-  }
-);
-
-/**
- * Routes `POST /teach/sessions/:sessionId/recording/start`, `/stop`, `/upload` — Vòng đời ghi hình buổi học lên **Cloudflare R2**:
- * - `/start`: gọi `startLiveKitRoomRecordingToR2()` (LiveKit Egress -> fallback `BROWSER_R2`) kèm `createR2PresignedPutUrl()`.
- * - `/stop`: dừng Egress (`stopLiveKitRoomRecording`), lưu URL replay vào `class_sessions.video_r2_key` và chuyển `REPLAY_READY`.
- * - `/upload`: nhận bản ghi Base64 từ trình duyệt Giảng viên và đẩy thẳng lên R2 qua `uploadBufferToR2()`.
- * - **Liên kết luồng:** Frontend gọi từ `teachApi.startSessionRecording()`, `stopSessionRecording()`, `uploadSessionRecordingToR2()`.
- */
-// 7.5d POST /teach/sessions/:sessionId/recording/start (Start recording to Cloudflare R2)
-teachRouter.post('/teach/sessions/:sessionId/recording/start', async (req, res, next) => {
-  try {
-    const session = await resolveSession(req.params.sessionId);
-    if (!session) {
-      res.status(404).json({
-        success: false,
-        status: 404,
-        code: 'SESSION_NOT_FOUND',
-        message: 'Không tìm thấy buổi học',
-      });
-      return;
-    }
-
-    const roomName = session.livekitRoomName || `live-session-${session.id}`;
-    const started = await startLiveKitRoomRecordingToR2({
-      roomName,
-      sessionId: session.id,
-    });
-
-    const presigned = createR2PresignedPutUrl({
-      objectKey: started.objectKey,
-      contentType: 'video/webm',
-      expiresInSeconds: 7200,
-    });
-
-    const recording = updateLiveRecordingState(session.id, {
-      isRecording: true,
-      egressId: started.egressId,
-      objectKey: started.objectKey,
-      publicUrl: started.publicUrl,
-      mode: started.mode,
-      startedAt: new Date().toISOString(),
-      stoppedAt: undefined,
-    });
-
-    res.json({
-      sessionId: String(session.id),
-      roomName,
-      recording,
-      presignedUploadUrl: presigned.uploadUrl,
-    });
-  } catch (err) {
-    next(err);
-  }
-});
-
-// 7.5e POST /teach/sessions/:sessionId/recording/stop (Stop recording & persist R2 replay URL)
-const stopRecordingSchema = z.object({
-  objectKey: z.string().optional(),
-  markReplayReady: z.boolean().optional(),
-});
-
-teachRouter.post(
-  '/teach/sessions/:sessionId/recording/stop',
-  validate(stopRecordingSchema),
-  async (req, res, next) => {
-    try {
-      const session = await resolveSession(req.params.sessionId);
-      if (!session) {
-        res.status(404).json({
-          success: false,
-          status: 404,
-          code: 'SESSION_NOT_FOUND',
-          message: 'Không tìm thấy buổi học',
-        });
-        return;
-      }
-
-      const currentRoomState = getLiveRoomState(session.id);
-      const activeRec = currentRoomState.recording;
-      await stopLiveKitRoomRecording(activeRec.egressId);
-
-      const finalObjectKey =
-        req.body.objectKey?.trim() ||
-        activeRec.objectKey ||
-        `recordings/session-${session.id}/live-${Date.now()}.mp4`;
-      const finalPublicUrl = getR2PublicObjectUrl(finalObjectKey);
-
-      const recording = updateLiveRecordingState(session.id, {
-        isRecording: false,
-        objectKey: finalObjectKey,
-        publicUrl: finalPublicUrl,
-        stoppedAt: new Date().toISOString(),
-      });
-
-      // Stopping a recording MUST NOT end the live session unless markReplayReady === true is explicitly passed
-      const nextStatus =
-        req.body.markReplayReady === true ? 'REPLAY_READY' : session.status;
-      const shouldPersistVideoKey =
-        activeRec.mode === 'LIVEKIT_EGRESS' || Boolean(req.body.objectKey?.trim());
-      const nextVideoKey = shouldPersistVideoKey
-        ? finalPublicUrl
-        : session.videoR2Key;
-
-      const [updated] = await db
-        .update(classSessions)
-        .set({
-          videoR2Key: nextVideoKey,
-          status: nextStatus,
-          lastUpdatedBy: req.user!.id,
-          updatedAt: new Date(),
-        })
-        .where(eq(classSessions.id, session.id))
-        .returning();
-
-      const resolvedVideo = resolvePlayableVideoSource(
-        updated?.videoR2Key,
-        updated?.sessionOrder ?? session.sessionOrder
-      );
-
-      broadcastLiveRoomEvent(session.id, 'session_status', {
-        sessionId: String(session.id),
-        status: nextStatus,
-        videoUrl: resolvedVideo.videoUrl,
-        playbackType: resolvedVideo.playbackType,
-        hostBroadcast: currentRoomState.hostBroadcast,
-      });
-
-      if (shouldPersistVideoKey && finalPublicUrl) {
-        void aiServiceClient
-          .ingestLectureVideoAsync(
-            {
-              sessionId: session.id,
-              recordingUrl: finalPublicUrl,
-            },
-            req.correlationId
-          )
-          .catch(() => undefined);
-      }
-
-      res.json({
-        sessionId: String(session.id),
-        status: nextStatus,
-        recording,
-        videoUrl: resolvedVideo.videoUrl,
-        playbackType: resolvedVideo.playbackType,
-        r2PublicUrl: finalPublicUrl,
-        aiIngestionQueued: Boolean(shouldPersistVideoKey && finalPublicUrl),
-      });
-    } catch (err) {
-      next(err);
-    }
-  }
-);
-
-// 7.5f POST /teach/sessions/:sessionId/recording/upload (Direct upload recorded video to Cloudflare R2)
-const uploadRecordingSchema = z.object({
-  fileName: z.string().optional(),
-  contentType: z.string().optional(),
-  base64Data: z.string().min(1),
-  markReplayReady: z.boolean().optional(),
-});
-
-teachRouter.post(
-  '/teach/sessions/:sessionId/recording/upload',
-  validate(uploadRecordingSchema),
-  async (req, res, next) => {
-    try {
-      const session = await resolveSession(req.params.sessionId);
-      if (!session) {
-        res.status(404).json({
-          success: false,
-          status: 404,
-          code: 'SESSION_NOT_FOUND',
-          message: 'Không tìm thấy buổi học',
-        });
-        return;
-      }
-
-      if (session.status === 'REPLAY_READY' && Boolean((session.videoR2Key || '').trim())) {
-        res.status(400).json({
-          success: false,
-          status: 400,
-          code: 'SESSION_ALREADY_COMPLETED',
-          message:
-            'Bản ghi chính thức của buổi học đã được công bố và khóa cố định, không thể tải đè.',
-        });
-        return;
-      }
-
-      const contentType = (req.body.contentType || 'video/mp4').trim();
-      const ext = contentType.includes('webm') && !req.body.fileName?.endsWith('.mp4') ? 'webm' : 'mp4';
-      const safeName = (req.body.fileName || `live-session-${session.id}-${Date.now()}.${ext}`)
-        .replace(/[^a-zA-Z0-9._-]/g, '_');
-      const objectKey = `recordings/session-${session.id}/${safeName}`;
-
-      const rawBase64 = req.body.base64Data.includes(',')
-        ? req.body.base64Data.split(',')[1]!
-        : req.body.base64Data;
-      const buffer = Buffer.from(rawBase64, 'base64');
-
-      const uploaded = await uploadBufferToR2({
-        objectKey,
-        body: buffer,
-        contentType,
-      });
-
-      // Saving a recording to R2 keeps the live session open unless markReplayReady === true
-      const nextStatus =
-        req.body.markReplayReady === true ? 'REPLAY_READY' : session.status;
-
-      await db
-        .update(classSessions)
-        .set({
-          videoR2Key: uploaded.publicUrl,
-          status: nextStatus,
-          lastUpdatedBy: req.user!.id,
-          updatedAt: new Date(),
-        })
-        .where(eq(classSessions.id, session.id));
-
-      const recording = updateLiveRecordingState(session.id, {
-        isRecording: false,
-        objectKey: uploaded.objectKey,
-        publicUrl: uploaded.publicUrl,
-        stoppedAt: new Date().toISOString(),
-      });
-
-      const currentRoomState = getLiveRoomState(session.id);
-      broadcastLiveRoomEvent(session.id, 'session_status', {
-        sessionId: String(session.id),
-        status: nextStatus,
-        videoUrl: uploaded.publicUrl,
-        playbackType: 'MP4',
-        hostBroadcast: currentRoomState.hostBroadcast,
-      });
-
-      // Tự động đẩy ngầm sang Faster-Whisper GPU + Auto-Chapters + pgvector RAG (kèm mediaBase64 <= 45MB cho môi trường local)
-      void aiServiceClient
-        .ingestLectureVideoAsync(
-          {
-            sessionId: session.id,
-            recordingUrl: uploaded.publicUrl,
-            mediaBase64: buffer.length <= 45 * 1024 * 1024 ? rawBase64 : undefined,
-            mediaExt: `.${ext}`,
-          },
-          req.correlationId
-        )
-        .catch(() => undefined);
-
-      res.status(201).json({
-        sessionId: String(session.id),
-        status: nextStatus,
-        objectKey: uploaded.objectKey,
-        videoUrl: uploaded.publicUrl,
-        sizeBytes: uploaded.sizeBytes,
-        recording,
-        aiIngestionQueued: true,
-      });
-    } catch (err) {
-      next(err);
-    }
-  }
-);
-
-/**
- * Bộ 3 API Quản lý Video bài giảng thay thế (Dạy bù khi không thể Livestream):
+ * Bộ 3 API Quản lý Video bài giảng:
  * 1. `POST /teach/sessions/:sessionId/video-draft/upload` — Tải tệp video (.mp4/.webm luồng nhị phân lên tới 500MB hoặc URL) ở chế độ NHÁP (`status = 'SCHEDULED'`), học viên chưa thấy, giảng viên xem thử trước.
  * 2. `DELETE /teach/sessions/:sessionId/video-draft` — Gỡ bản nháp để chọn lại tệp khác (CHỈ cho phép khi chưa công bố; nếu đã `REPLAY_READY` thì bị chặn cứng).
- * 3. `POST /teach/sessions/:sessionId/video-draft/publish` — Công bố chính thức bản ghi cho lớp (`status = 'REPLAY_READY'`), khóa cố định vĩnh viễn giống Livestream và kích hoạt Faster-Whisper + pgvector RAG.
+ * 3. `POST /teach/sessions/:sessionId/video-draft/publish` — Công bố chính thức bản ghi cho lớp (`status = 'REPLAY_READY'`), khóa cố định vĩnh viễn và kích hoạt Faster-Whisper + pgvector RAG.
  */
 const LOCAL_VIDEO_UPLOADS_DIR = path.resolve(process.cwd(), '../web/public/videos/uploads');
 
@@ -2523,15 +1971,6 @@ teachRouter.post('/teach/sessions/:sessionId/video-draft/publish', async (req, r
       updated?.videoR2Key,
       updated?.sessionOrder ?? session.sessionOrder
     );
-
-    const currentRoomState = getLiveRoomState(session.id);
-    broadcastLiveRoomEvent(session.id, 'session_status', {
-      sessionId: String(session.id),
-      status: 'REPLAY_READY',
-      videoUrl: resolvedVideo.videoUrl,
-      playbackType: resolvedVideo.playbackType,
-      hostBroadcast: currentRoomState.hostBroadcast,
-    });
 
     // Chuyển đường dẫn vật lý trên ổ đĩa cho AI Service nếu là tệp tải lên cục bộ để Faster-Whisper đọc trực tiếp tức thì
     let ingestSourcePath = resolvedVideo.videoUrl || existingVideoKey;
@@ -3154,72 +2593,6 @@ teachRouter.put(
 );
 
 /**
- * Route `POST /api/v1/teach/sessions/:sessionId/guest-link` — Ký tạo đường dẫn mời Diễn giả Khách mời một lần (JWT có thời hạn `expiresInMinutes`).
- * - **Liên kết luồng:** Frontend gọi từ `teachApi.createGuestSpeakerLink(sessionId)`; khách mời xác thực tại `POST /api/v1/live/guest/verify` (`learning.routes.ts`).
- */
-// 7.8 POST /teach/sessions/:sessionId/guest-link
-const guestLinkSchema = z.object({
-  guestDisplayName: z.string().min(2).default('Chuyên gia Khách mời Doanh nghiệp'),
-  guestRoleHeadline: z.string().optional(),
-  expiresInMinutes: z.number().int().min(15).max(360).default(240),
-});
-
-teachRouter.post(
-  '/teach/sessions/:sessionId/guest-link',
-  validate(guestLinkSchema),
-  async (req, res, next) => {
-    try {
-      const session = await resolveSession(req.params.sessionId);
-      if (!session) {
-        res.status(404).json({
-          success: false,
-          status: 404,
-          code: 'SESSION_NOT_FOUND',
-          message: 'Không tìm thấy buổi học',
-          error: {
-            code: 'SESSION_NOT_FOUND',
-            message: 'Không tìm thấy buổi học',
-          },
-        });
-        return;
-      }
-
-      const { guestDisplayName, guestRoleHeadline, expiresInMinutes } = req.body;
-
-      const inviteToken = jwt.sign(
-        {
-          sessionId: session.id,
-          cohortId: session.cohortId,
-          guestDisplayName,
-          guestRoleHeadline: guestRoleHeadline || 'Diễn giả Khách mời Doanh nghiệp',
-          role: 'GUEST_SPEAKER',
-        },
-        env.JWT_ACCESS_SECRET,
-        { expiresIn: `${expiresInMinutes}m` }
-      );
-
-      const webOrigin = (
-        (typeof req.headers.origin === 'string' && req.headers.origin) ||
-        env.PUBLIC_WEB_URL ||
-        'http://localhost:3000'
-      ).replace(/\/+$/, '');
-      const url = `${webOrigin}/live/guest/${session.id}?token=${inviteToken}`;
-      res.json({
-        sessionId: String(session.id),
-        cohortId: String(session.cohortId),
-        oneTimeGuestUrl: url,
-        guestJoinUrl: url,
-        inviteToken,
-        expiresInHours: Math.round(expiresInMinutes / 60),
-        expiresInMinutes,
-      });
-    } catch (err) {
-      next(err);
-    }
-  }
-);
-
-/**
  * Routes `POST /teach/discussions/:threadId/reply` & `PATCH /teach/discussions/:threadId/verify`
  * — Giảng viên trả lời và gắn dấu xác thực chính thức (`isInstructorVerified`, `isResolved`) cho câu hỏi Q&A của học viên.
  * - **Liên kết luồng:** Frontend gọi từ `teachApi.replyAndVerifyDiscussion()`, `verifyDiscussionThread()`. Ghi `discussion_posts`, `discussion_threads`.
@@ -3286,9 +2659,6 @@ teachRouter.post(
         if (sess) {
           const allFormatted = await buildFormattedDiscussionsForSessions([sess]);
           updatedThread = allFormatted.find((t) => t.id === String(threadId));
-          if (updatedThread) {
-            broadcastLiveRoomEvent(sess.id, 'qa_verified', updatedThread);
-          }
         }
       }
 

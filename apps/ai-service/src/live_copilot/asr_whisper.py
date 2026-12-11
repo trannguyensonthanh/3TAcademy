@@ -623,10 +623,10 @@ async def _download_remote_media_file(url: str, dest_dir: Path, max_bytes: int =
 
 def build_fine_grained_transcript_windows(
     segments: List[Dict[str, Any]],
-    window_sec: float = 48.0,
-    overlap_sec: float = 10.0,
+    window_sec: float = 30.0,
+    overlap_sec: float = 7.0,
 ) -> List[Dict[str, Any]]:
-    """Gom các câu thoại Whisper thành cửa sổ trượt nguyên văn (`~48s`, gối đầu `10s`) giữ nguyên `startSec`/`endSec` cho AI Tutor RAG."""
+    """Gom các câu thoại Whisper trọn vẹn theo ranh giới câu thành cửa sổ trượt (`~30s`, gối đầu `~7s`) giữ nguyên `startSec`/`endSec` cho AI Tutor RAG."""
     if not segments:
         return []
 

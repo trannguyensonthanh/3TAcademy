@@ -241,9 +241,12 @@ export class AiServiceClient {
       citations: Array<{
         sourceType?: string;
         chunkId?: number;
+        attachmentId?: number;
+        attachmentFileName?: string;
         startSec?: number;
         endSec?: number;
         pageNumber?: number;
+        pageNumbers?: number[];
         snippet?: string;
         label?: string;
         jumpSec?: number;
@@ -680,6 +683,7 @@ export class AiServiceClient {
       r2Key: string;
       rawMarkdown?: string;
       pdfBase64?: string;
+      attachmentId?: number;
     },
     correlationId?: string
   ) {

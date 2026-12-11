@@ -160,27 +160,17 @@
 
 ---
 
-### PHÂN HỆ 4: PHÒNG HỌC TRỰC TUYẾN LIVESTREAM & KHÁCH MỜI (`/live`)
-
-1. **Phòng Học Trực Tuyến (`/live/:sessionId`):**
-   - Giao diện nền tối tập trung: Sân khấu chính chiếu màn hình chia sẻ bài giảng và camera; thanh điều khiển dưới cùng (Mic, Camera, Chia sẻ màn hình, Giơ tay, Biểu tượng cảm xúc, Rời phòng).
-   - Khung tương tác bên phải (3 Tab): `Trò chuyện`, `Hỏi đáp có bình chọn`, và `Tóm tắt bài giảng` (có nút **"Tóm tắt nhanh 10 phút vừa qua"** dành cho học viên vào lớp muộn).
-2. **Cổng Tham Gia Nhanh Cho Diễn Giả Khách Mời (`/live/guest?token=...`):**
-   - Chuyên gia khách mời bấm vào đường link mời 1 chạm của Giảng viên, nhập tên hiển thị và kiểm tra Camera/Mic là vào thẳng phòng giao lưu cùng lớp mà không cần tạo tài khoản.
-
----
-
-### PHÂN HỆ 5: CỔNG GIẢNG VIÊN (`/teach`)
+### PHÂN HỆ 4: CỔNG GIẢNG VIÊN (`/teach`)
 *(Giao diện Quản trị chuyên dụng chỉ có Left Sidebar 4 mục, không có Top Header thừa, không có nút nhảy sang Góc học tập của học viên).*
 
 1. **`Lịch dạy hôm nay` (`/teach`):**
-   - Hiển thị ca dạy sắp diễn ra với nút **"Bắt đầu buổi học trực tuyến"** và nút **"Tạo link mời Khách mời"**.
+   - Hiển thị ca dạy sắp diễn ra.
    - Danh sách học viên trong lớp đang chậm tiến độ (chưa làm bài kiểm tra các buổi trước) để kịp thời nhắc nhở.
 2. **`Lớp đang phụ trách` (`/teach/cohorts` — Cấu trúc phân cấp 3 tầng rộng rãi):**
    - **Cấp 1 — Danh sách các lớp đang dạy (`Khóa K01`, `Khóa K02`...).**
    - **Cấp 2 — Khi bấm vào 1 Lớp cụ thể:** Hiển thị danh sách các buổi học của lớp đó (Buổi 1 ➔ Buổi N), Đề thi tốt nghiệp cuối khóa của lớp (trắc nghiệm A-B-C-D), và Bảng tiến độ điểm số của học viên trong lớp.
    - **Cấp 3 — Khi bấm vào 1 Buổi học cụ thể trong lớp:** Mở ra màn hình chi tiết rộng rãi của riêng buổi học đó (Giảng viên không tự ý đổi tên buổi học hay đổi lịch cố định của Học viện), gồm 3 phần:
-     1. *Giảng dạy trực tuyến / Bản ghi buổi học*: Mở phòng Livestream nếu đến giờ dạy, hoặc xem bản ghi tự động từ buổi Livestream sau khi kết thúc.
+     1. *Video bài giảng / Bản ghi buổi học*: Tải lên video bài giảng ở chế độ nháp để xem thử, rồi công bố chính thức cho học viên.
      2. *Tài liệu & Tóm tắt buổi học*: Viết ghi chú tóm tắt trọng tâm và tải lên file Slide PDF / tài liệu cho buổi học.
      3. *Bài kiểm tra cuối buổi học (Trắc nghiệm A, B, C, D của riêng buổi này)*: Xem, chỉnh sửa bản nháp (`DRAFT`) hoặc bấm nút **"Tạo câu hỏi gợi ý từ nội dung buổi học này"** để AI soạn sẵn câu hỏi trắc nghiệm kèm đáp án đúng và giải thích, sau đó bấm **"Duyệt & Xuất bản đề (`PUBLISHED`)"**.
 3. **`Hỏi đáp học viên` (`/teach/discussions`):**
@@ -190,7 +180,7 @@
 
 ---
 
-### PHÂN HỆ 6: CỔNG QUẢN TRỊ HỌC VIỆN (`/admin`)
+### PHÂN HỆ 5: CỔNG QUẢN TRỊ HỌC VIỆN (`/admin`)
 *(Giao diện Quản trị viên chuyên nghiệp chỉ có Left Sidebar 5 mục, tách biệt hoàn toàn với trang học viên).*
 
 1. **`Tổng quan học viện` (`/admin`):**

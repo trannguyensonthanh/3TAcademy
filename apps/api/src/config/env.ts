@@ -11,11 +11,7 @@ const workspaceRootEnvPath = path.resolve(__dirname, '../../../../.env');
 
 const PLACEHOLDER_ENV_VALUES = new Set([
   'https://media.yourdomain.com',
-  'https://livekit.yourdomain.com',
-  'wss://your-livekit.livekit.cloud',
   'ws://localhost:7880',
-  'your-livekit-api-key',
-  'your-livekit-api-secret',
   'your-r2-account-id',
   'your-r2-access-key',
   'your-r2-secret-key',
@@ -128,18 +124,6 @@ const envSchema = z.object({
   GOOGLE_CLIENT_ID: z.preprocess(
     emptyToUndefined,
     z.string().trim().optional(),
-  ),
-  LIVEKIT_API_URL: z.preprocess(
-    mediaEnvPreprocess,
-    z.string().trim().default(''),
-  ),
-  LIVEKIT_API_KEY: z.preprocess(
-    mediaEnvPreprocess,
-    z.string().trim().default(''),
-  ),
-  LIVEKIT_API_SECRET: z.preprocess(
-    mediaEnvPreprocess,
-    z.string().trim().default(''),
   ),
   R2_ACCOUNT_ID: z.preprocess(
     mediaEnvPreprocess,

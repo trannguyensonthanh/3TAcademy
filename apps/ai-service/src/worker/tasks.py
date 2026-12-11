@@ -97,8 +97,9 @@ async def ingest_session_material(
     r2_key: str,
     raw_markdown: str = "",
     pdf_base64: str = "",
+    attachment_id: Optional[int] = None,
 ) -> Dict[str, Any]:
-    """Tác vụ nền nạp tài liệu/slide buổi học (`.md`, `.txt`, `.pdf`) vào kho vector RAG (`knowledge_chunks`)."""
+    """Tác vụ nền nạp tài liệu/slide buổi học (`.md`, `.txt`, `.pdf`) vào kho vector RAG (`knowledge_chunks`) kèm `attachment_id`."""
     logger.info("Ingesting session material", session_id=session_id, r2_key=r2_key)
     page_entries: List[Dict[str, Any]] = []
     effective_md = (raw_markdown or "").strip()
@@ -143,6 +144,22 @@ async def ingest_session_material(
         if not sess:
             return {"status": "SESSION_NOT_FOUND", "session_id": session_id}
 
+        resolved_attachment_id: Optional[int] = int(attachment_id) if attachment_id else None
+        if resolved_attachment_id is None and r2_key and r2_key.strip():
+            att_row = await conn.fetchrow(
+                """
+                SELECT id
+                FROM session_attachments
+                WHERE session_id = $1 AND r2_object_key = $2
+                ORDER BY id DESC
+                LIMIT 1
+                """,
+                session_id,
+                r2_key.strip(),
+            )
+            if att_row:
+                resolved_attachment_id = int(att_row["id"])
+
         chunk_vectors = embed_texts_neural_1024([ch["content"] for ch in chunks], is_query=False)
         for idx, (ch, vec_1024) in enumerate(zip(chunks, chunk_vectors), start=1):
             content = ch["content"]
@@ -152,17 +169,18 @@ async def ingest_session_material(
             await conn.execute(
                 """
                 INSERT INTO knowledge_chunks (
-                    visibility, course_id, cohort_id, session_id, source_type,
+                    visibility, course_id, cohort_id, session_id, attachment_id, source_type,
                     chunk_index, content, content_hash, page_number, embedding
                 )
-                SELECT 'ENROLLED_ONLY', $1, $2, $3, 'ATTACHMENT_DOC', $4, $5, $6::varchar(64), $7, $8::vector
+                SELECT 'ENROLLED_ONLY', $1, $2, $3, $4, 'ATTACHMENT_DOC', $5, $6, $7::varchar(64), $8, $9::vector
                 WHERE NOT EXISTS (
-                    SELECT 1 FROM knowledge_chunks WHERE content_hash = $6::varchar(64)
+                    SELECT 1 FROM knowledge_chunks WHERE content_hash = $7::varchar(64)
                 )
                 """,
                 int(sess["course_id"]),
                 int(sess["cohort_id"]),
                 session_id,
+                resolved_attachment_id,
                 idx,
                 content,
                 ch_hash,
@@ -267,15 +285,17 @@ async def process_live_recording(
 
     chapters = segment_topics_cosine_shift(segments)
     mmr = summarize_extractive_mmr(segments, max_sentences=5)
-    fine_windows = build_fine_grained_transcript_windows(segments, window_sec=48.0, overlap_sec=10.0)
+    fine_windows = build_fine_grained_transcript_windows(segments, window_sec=30.0, overlap_sec=7.0)
     rich_summary_md = _format_lecture_summary_with_chapters(mmr.get("summaryMd", ""), chapters)
     measured_dur = int(round(float((asr_res.get("vad") or {}).get("durationSec") or 0.0)))
+    vtt_text = str(asr_res.get("vtt") or "").strip()
 
-    # Hợp nhất cả cửa sổ nguyên văn 48s (độ mịn cao) và tóm tắt chương thành tập chunk có mốc giây chuẩn
+    # Tách rõ nhãn nguồn: cửa sổ lời giảng nguyên văn ~30s (`VIDEO_TRANSCRIPT`) và mục lục chương (`VIDEO_CHAPTER`)
     records_to_embed: List[Dict[str, Any]] = []
     for win in fine_windows:
         records_to_embed.append(
             {
+                "sourceType": "VIDEO_TRANSCRIPT",
                 "startSec": int(round(float(win["startSec"]))),
                 "endSec": int(round(float(win["endSec"]))),
                 "content": f"{sess['session_title']} — {win['content']}",
@@ -284,6 +304,7 @@ async def process_live_recording(
     for ch in chapters:
         records_to_embed.append(
             {
+                "sourceType": "VIDEO_CHAPTER",
                 "startSec": int(round(float(ch["startSec"]))),
                 "endSec": int(round(float(ch["endSec"]))),
                 "content": f"[Chương bài giảng] {ch['title']}: {ch['summary']}",
@@ -313,18 +334,43 @@ async def process_live_recording(
                         session_id,
                     )
 
+            if vtt_text:
+                vtt_key = f"inline://sessions/{session_id}/vi.vtt"
+                has_vtt_col = await conn.fetchval(
+                    """
+                    SELECT EXISTS (
+                        SELECT 1
+                        FROM information_schema.columns
+                        WHERE table_name = 'session_subtitles' AND column_name = 'vtt_content'
+                    )
+                    """
+                )
+                if has_vtt_col:
+                    await conn.execute(
+                        """
+                        INSERT INTO session_subtitles (session_id, language_code, vtt_r2_key, vtt_content, is_auto_generated)
+                        VALUES ($1, 'vi', $2, $3, TRUE)
+                        ON CONFLICT (session_id, language_code)
+                        DO UPDATE SET vtt_content = EXCLUDED.vtt_content, is_auto_generated = TRUE
+                        """,
+                        session_id,
+                        vtt_key,
+                        vtt_text,
+                    )
+
             if records_to_embed:
                 await conn.execute(
                     """
                     DELETE FROM knowledge_chunks
-                    WHERE session_id = $1 AND source_type = 'VIDEO_TRANSCRIPT'
+                    WHERE session_id = $1 AND source_type IN ('VIDEO_TRANSCRIPT', 'VIDEO_CHAPTER')
                     """,
                     session_id,
                 )
 
                 for idx, (rec, vec_1024) in enumerate(zip(records_to_embed, vectors_1024), start=1):
+                    src_type = str(rec.get("sourceType") or "VIDEO_TRANSCRIPT")
                     ch_hash = hashlib.sha256(
-                        f"{session_id}:vid:{idx}:{rec['startSec']}:{rec['content']}".encode("utf-8")
+                        f"{session_id}:vid:{src_type}:{idx}:{rec['startSec']}:{rec['content']}".encode("utf-8")
                     ).hexdigest()
                     vec_lit = format_pgvector_literal(vec_1024)
                     await conn.execute(
@@ -333,14 +379,15 @@ async def process_live_recording(
                             visibility, course_id, cohort_id, session_id, source_type,
                             chunk_index, content, content_hash, start_sec, end_sec, embedding
                         )
-                        SELECT 'ENROLLED_ONLY', $1, $2, $3, 'VIDEO_TRANSCRIPT', $4, $5, $6::varchar(64), $7, $8, $9::vector
+                        SELECT 'ENROLLED_ONLY', $1, $2, $3, $4, $5, $6, $7::varchar(64), $8, $9, $10::vector
                         WHERE NOT EXISTS (
-                            SELECT 1 FROM knowledge_chunks WHERE content_hash = $6::varchar(64)
+                            SELECT 1 FROM knowledge_chunks WHERE content_hash = $7::varchar(64)
                         )
                         """,
                         int(sess["course_id"]),
                         int(sess["cohort_id"]),
                         session_id,
+                        src_type,
                         idx,
                         rec["content"],
                         ch_hash,
