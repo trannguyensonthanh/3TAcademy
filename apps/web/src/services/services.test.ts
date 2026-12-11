@@ -14,7 +14,6 @@ import {
   adminApi,
   setAuthAccessToken,
   getAuthAccessToken,
-  setAuthRefreshToken,
   clearAuthTokens,
 } from './index';
 
@@ -356,10 +355,12 @@ test('apiClient automatically refreshes expired access token via /auth/refresh a
 
     if (url === '/api/v1/auth/refresh') {
       refreshCalled = true;
+      // Refresh Token phải đi qua HttpOnly Cookie, không bao giờ nằm trong body
+      assert.equal(init?.credentials, 'include');
+      assert.equal(String(init?.body ?? '{}').includes('refreshToken'), false);
       return new Response(
         JSON.stringify({
           accessToken: 'fresh-access-token',
-          refreshToken: 'fresh-refresh-token',
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } }
       );
@@ -370,7 +371,6 @@ test('apiClient automatically refreshes expired access token via /auth/refresh a
 
   try {
     setAuthAccessToken('expired-access-token');
-    setAuthRefreshToken('valid-refresh-token');
 
     const user = await authApi.getMe();
     assert.equal(refreshCalled, true);

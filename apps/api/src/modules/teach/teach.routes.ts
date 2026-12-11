@@ -94,6 +94,75 @@ export const teachRouter = Router();
 
 teachRouter.use(requireAuth, requireRole(['INSTRUCTOR', 'ADMIN']));
 
+/**
+ * Chốt chặn phân quyền tập trung (chống IDOR giữa các giảng viên): mọi route `/teach/*` có tham số
+ * `:cohortId`, `:sessionId`, `:threadId`, `:enrollmentId` đều phải thuộc đợt học do chính giảng viên
+ * phụ trách (`cohorts.instructor_id === user.id`); `ADMIN` luôn được phép.
+ * Nếu không tìm thấy tài nguyên thì cho đi tiếp để handler trả 404 như cũ.
+ */
+function denyNotOwner(res: import('express').Response): void {
+  const message = 'Bạn không phụ trách đợt học này';
+  res.status(403).json({
+    success: false,
+    status: 403,
+    code: 'FORBIDDEN_NOT_COHORT_INSTRUCTOR',
+    message,
+    error: { code: 'FORBIDDEN_NOT_COHORT_INSTRUCTOR', message },
+  });
+}
+
+function guardCohortOwnership(
+  resolveCohortId: (value: string) => Promise<number | undefined>
+): import('express').RequestParamHandler {
+  return async (req, res, next, value) => {
+    try {
+      if (!req.user || req.user.role === 'ADMIN') return next();
+      const cohortId = await resolveCohortId(String(value));
+      if (cohortId === undefined) return next();
+      if (!(await assertInstructorOwnsCohort(cohortId, req.user))) return denyNotOwner(res);
+      next();
+    } catch (err) {
+      next(err);
+    }
+  };
+}
+
+teachRouter.param(
+  'cohortId',
+  guardCohortOwnership(async (v) => (await resolveCohort(v))?.id)
+);
+teachRouter.param(
+  'sessionId',
+  guardCohortOwnership(async (v) => (await resolveSession(v))?.cohortId)
+);
+teachRouter.param(
+  'threadId',
+  guardCohortOwnership(async (v) => {
+    const id = Number(v);
+    if (!Number.isInteger(id) || id <= 0) return undefined;
+    const [thread] = await db
+      .select({ sessionId: discussionThreads.sessionId })
+      .from(discussionThreads)
+      .where(eq(discussionThreads.id, id))
+      .limit(1);
+    if (!thread) return undefined;
+    return (await resolveSession(thread.sessionId))?.cohortId;
+  })
+);
+teachRouter.param(
+  'enrollmentId',
+  guardCohortOwnership(async (v) => {
+    const id = Number(v);
+    if (!Number.isInteger(id) || id <= 0) return undefined;
+    const [row] = await db
+      .select({ cohortId: enrollments.cohortId })
+      .from(enrollments)
+      .where(eq(enrollments.id, id))
+      .limit(1);
+    return row?.cohortId;
+  })
+);
+
 function formatSecondsToMmSs(sec: number | null | undefined): string {
   const s = Math.max(0, Math.floor(sec || 0));
   const mm = String(Math.floor(s / 60)).padStart(2, '0');

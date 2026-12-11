@@ -183,6 +183,7 @@ async function assertSessionCohortAccess(params: {
   return Boolean(enr);
 }
 
+
 export async function buildFormattedDiscussions(
   sessionId: number,
   sessionOrder: number,
@@ -499,12 +500,24 @@ learningRouter.patch('/me/notifications/:notificationId/read', requireAuth, asyn
   try {
     const notifId = Number(req.params.notificationId);
     const now = new Date();
-    await db
+    const updated = await db
       .update(notifications)
       .set({ isRead: true, readAt: now })
       .where(
         and(eq(notifications.id, notifId), eq(notifications.recipientId, req.user!.id))
-      );
+      )
+      .returning({ id: notifications.id });
+    // Không báo "thành công" cho thông báo không tồn tại hoặc thuộc về người khác
+    if (updated.length === 0) {
+      res.status(404).json({
+        success: false,
+        status: 404,
+        code: 'NOTIFICATION_NOT_FOUND',
+        message: 'Không tìm thấy thông báo',
+        error: { code: 'NOTIFICATION_NOT_FOUND', message: 'Không tìm thấy thông báo' },
+      });
+      return;
+    }
     res.json({ id: String(notifId), isRead: true, readAt: now.toISOString() });
   } catch (err) {
     next(err);
@@ -1343,6 +1356,11 @@ learningRouter.get('/cohorts/:cohortId/workspace', requireAuth, async (req, res,
       })),
       finalExamId: finalExam ? String(finalExam.id) : undefined,
       finalExamPassed: Boolean(studentEnrollment?.finalExamPassed || finalExamAttempt),
+      // Cho Frontend biết đã có bài thi cuối khóa được nộp hay chưa -> tránh gọi `/result` vô ích (HTTP 404 ATTEMPT_NOT_FOUND)
+      finalExamAttempted: Boolean(
+        finalExam &&
+          attemptList.some((att) => att.assessmentId === finalExam.id && att.submittedAt !== null)
+      ),
       eligibleForFinalExam,
       requiredSessionsCount,
       academicPolicy: policy,
@@ -2479,7 +2497,7 @@ const trackInteractionSchema = z.object({
   sessionId: z.number().int().positive().optional(),
   queryText: z.string().max(300).optional(),
   weight: z.number().min(0.1).max(5).optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 learningRouter.post(

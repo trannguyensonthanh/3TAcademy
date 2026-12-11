@@ -265,3 +265,6 @@ lcov.info
 **/.aistudio/
 .gemini/
 .antigravity/
+
+# Workspace installs must use the root package-lock.json (npm workspaces)
+apps/*/package-lock.json
