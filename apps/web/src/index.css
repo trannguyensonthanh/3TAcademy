@@ -1,23 +1,96 @@
 @import "tailwindcss";
 @custom-variant dark (&:is(.dark, .dark *));
 
-@layer base {
-  :root {
-    --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-serif: 'Playfair Display', 'Merriweather', Georgia, serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-  }
+/*
+  3T Academy — Design System tokens.
 
+  Chiến lược: token TĨNH 1:1 với palette hiện có. Mỗi màu light có token nền
+  (vd `surface`) và màu dark tương ứng có token hậu tố `-dark` (vd `surface-dark`).
+  Code dùng cặp `bg-surface dark:bg-surface-dark` — giữ đúng cơ chế dark hiện tại
+  (class `.dark` trên <html>), nên việc di trú hex→token KHÔNG đổi giao diện, chỉ
+  gom về một nguồn để tinh chỉnh tập trung. Màu brand/semantic giống nhau ở cả hai
+  theme nên không cần bản `-dark`.
+*/
+@theme {
+  --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: 'Playfair Display', 'Merriweather', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Brand (chung 2 theme) */
+  --color-brand: #10B981;
+  --color-brand-hover: #059669;
+  --color-brand-emphasis: #047857;
+  --color-brand-strong: #065F46;
+  --color-brand-forest: #064E3B;
+  --color-brand-teal: #0F766E;
+  --color-brand-bright: #34D399;
+  --color-brand-glow: #6EE7B7;
+  --color-brand-soft: #D1FAE5;
+  --color-brand-soft-bright: #A7F3D0;
+  --color-brand-wash: #E6F7EF;
+  --color-brand-soft-dark: #0C2A1E;
+  --color-brand-surface-dark: #0D281D;
+
+  /* Semantic (chung 2 theme) */
+  --color-danger: #EF4444;
+  --color-danger-hover: #DC2626;
+  --color-danger-bright: #F87171;
+  --color-warning: #F59E0B;
+  --color-warning-strong: #B45309;
+  --color-warning-bright: #FBBF24;
+  --color-warning-deep: #D97706;
+  --color-info: #0EA5E9;
+
+  /* Nền / bề mặt */
+  --color-canvas: #F7FBF9;
+  --color-canvas-dark: #090F0C;
+  --color-canvas-deep-dark: #0B120E;
+  --color-canvas-elevated-dark: #0D1A13;
+  --color-surface: #FFFFFF;
+  --color-surface-dark: #111A15;
+  --color-surface-muted-dark: #0D1511;
+  --color-surface-elevated-dark: #16221B;
+  --color-frost: #F8FAFC;
+  --color-mist: #F1F5F9;
+  --color-paper: #FFFDF8;
+  --color-cream: #FEF9EC;
+  --color-cream-deep: #FDF4DC;
+
+  /* Viền */
+  --color-line: #E2ECE7;
+  --color-line-dark: #1E2D24;
+  --color-line-wash: #DCE8E2;
+  --color-line-strong: #CBD5E1;
+  --color-line-strong-dark: #27412F;
+
+  /* Chữ */
+  --color-ink: #0F172A;
+  --color-ink-dark: #ECFDF5;
+  --color-ink-panel-dark: #172130;
+  --color-slate-deep: #1E293B;
+  --color-muted: #475569;
+  --color-muted-dark: #94A3B8;
+  --color-faint: #64748B;
+  --color-prose: #334155;
+  --color-prose-dark: #CBD5E1;
+
+  /* Elevation — 3 bậc nhất quán */
+  --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.06);
+  --shadow-raised: 0 4px 12px -2px rgb(15 23 42 / 0.08), 0 2px 6px -2px rgb(15 23 42 / 0.06);
+  --shadow-overlay: 0 16px 40px -8px rgb(15 23 42 / 0.20), 0 4px 12px -4px rgb(15 23 42 / 0.12);
+}
+
+@layer base {
   body {
     font-family: var(--font-sans);
-    background-color: #F7FBF9;
-    color: #0F172A;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
     transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), color 180ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   html.dark body {
-    background-color: #090F0C;
-    color: #ECFDF5;
+    background-color: var(--color-canvas-dark);
+    color: var(--color-ink-dark);
   }
 }
 

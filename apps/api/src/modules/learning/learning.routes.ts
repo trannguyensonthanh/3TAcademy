@@ -760,8 +760,10 @@ learningRouter.get('/me/dashboard', requireAuth, async (req, res, next) => {
     const upcomingTasks = activeAssessments.map((a) => {
       const cohort = cohortMap.get(a.cohortId);
       const bestAttempt = myAttempts.find((att) => att.assessmentId === a.id);
-      const scoreNum = bestAttempt?.scorePct ? Math.round(Number(bestAttempt.scorePct)) : null;
+      const scoreNum =
+        bestAttempt?.scorePct != null ? Math.round(Number(bestAttempt.scorePct)) : null;
       const isPassed = Boolean(bestAttempt?.isPassed);
+      const scoreSuffix = scoreNum != null ? ` (${scoreNum}%)` : '';
 
       return {
         id: String(a.id),
@@ -779,9 +781,9 @@ learningRouter.get('/me/dashboard', requireAuth, async (req, res, next) => {
           | 'URGENT',
         score: scoreNum,
         statusLabel: isPassed
-          ? `Đã đạt (${scoreNum}%)`
+          ? `Đã đạt${scoreSuffix}`
           : bestAttempt
-            ? `Cần làm lại (${scoreNum}%)`
+            ? `Cần làm lại${scoreSuffix}`
             : 'Chưa làm bài',
       };
     });

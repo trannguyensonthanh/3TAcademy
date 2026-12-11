@@ -21,6 +21,7 @@ import {
   getDayOfWeekLabel,
 } from '../utils/academyLogic';
 import { AvatarWithFallback } from '../components/BotanicalStickers';
+import { CoverArt } from '../components/ui';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { catalogApi } from '../services/catalog.api';
 import { learningApi } from '../services/learning.api';
@@ -120,24 +121,24 @@ export const CourseDetailView: React.FC<{ slug: string }> = ({ slug }) => {
       <div className="max-w-xl mx-auto px-6 py-20 text-center space-y-4">
         {isLoadingDetail ? (
           <>
-            <div className="w-8 h-8 rounded-full border-2 border-[#10B981] border-t-transparent animate-spin mx-auto" />
-            <p className="text-sm font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+            <div className="w-8 h-8 rounded-full border-2 border-brand border-t-transparent animate-spin mx-auto" />
+            <p className="text-sm font-semibold text-ink dark:text-ink-dark">
               Đang tải thông tin khóa học...
             </p>
           </>
         ) : (
           <>
             <AlertTriangle className="w-10 h-10 text-amber-500 mx-auto" />
-            <h1 className="text-xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+            <h1 className="text-xl font-bold text-ink dark:text-ink-dark">
               Không tìm thấy khóa học ({cleanSlug})
             </h1>
-            <p className="text-sm text-[#475569] dark:text-[#94A3B8]">
+            <p className="text-sm text-muted dark:text-muted-dark">
               Đường dẫn khóa học không tồn tại hoặc khóa học chưa được xuất bản.
             </p>
             <button
               type="button"
               onClick={() => navigate('/courses')}
-              className="px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-semibold cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold cursor-pointer"
             >
               Quay lại Danh mục Khóa học
             </button>
@@ -180,15 +181,15 @@ export const CourseDetailView: React.FC<{ slug: string }> = ({ slug }) => {
   const formattedDescriptionMd = normalizeCourseMarkdown(course.descriptionMd);
 
   return (
-    <div className="max-w-[1320px] mx-auto px-6 py-10 space-y-8">
+    <div className="max-w-[1200px] mx-auto px-6 py-10 space-y-8">
       {/* Breadcrumb Back */}
       <div>
         <button
           type="button"
           onClick={() => navigate('/courses')}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted dark:text-muted-dark hover:text-ink dark:hover:text-white cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4 text-[#10B981]" />
+          <ArrowLeft className="w-4 h-4 text-brand" />
           <span>Quay lại Danh mục Khóa học</span>
         </button>
       </div>
@@ -198,9 +199,15 @@ export const CourseDetailView: React.FC<{ slug: string }> = ({ slug }) => {
         {/* 8-Column Main Content */}
         <div className="lg:col-span-8 space-y-8">
           {/* Course Header & Overview */}
-          <div className="rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-4">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#475569] dark:text-[#94A3B8]">
-              <span className="font-semibold text-[#059669] dark:text-[#34D399]">
+          <div className="rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-6 space-y-4">
+            <CoverArt
+              seed={`${course.category} ${course.title}`}
+              rounded="rounded-t-xl"
+              className="h-40 -mx-6 -mt-6 mb-1 w-[calc(100%+3rem)]"
+              iconClassName="w-32 h-32"
+            />
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted dark:text-muted-dark">
+              <span className="font-semibold text-brand-hover dark:text-brand-bright">
                 {course.category}
               </span>
               <span aria-hidden="true">·</span>
@@ -214,58 +221,58 @@ export const CourseDetailView: React.FC<{ slug: string }> = ({ slug }) => {
             </div>
 
             <h1
-              className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-[#ECFDF5] leading-snug"
+              className="text-2xl sm:text-3xl font-bold tracking-tight text-ink dark:text-ink-dark leading-snug"
               style={{ textWrap: 'balance' }}
             >
               {course.title}
             </h1>
 
-            <div className="pt-1 space-y-3 text-[15px] text-[#334155] dark:text-[#CBD5E1] leading-7">
+            <div className="pt-1 space-y-3 text-[15px] text-prose dark:text-line-strong leading-7">
               <ReactMarkdown
                 rehypePlugins={[rehypeSanitize]}
                 components={{
                   h1: ({ children }) => (
-                    <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#ECFDF5] pt-2">
+                    <h2 className="text-lg font-bold text-ink dark:text-ink-dark pt-2">
                       {children}
                     </h2>
                   ),
                   h2: ({ children }) => (
-                    <h2 className="text-base font-bold text-[#0F172A] dark:text-[#ECFDF5] pt-2">
+                    <h2 className="text-base font-bold text-ink dark:text-ink-dark pt-2">
                       {children}
                     </h2>
                   ),
                   h3: ({ children }) => (
-                    <h3 className="text-base font-bold text-[#0F172A] dark:text-[#ECFDF5] pt-1">
+                    <h3 className="text-base font-bold text-ink dark:text-ink-dark pt-1">
                       {children}
                     </h3>
                   ),
                   p: ({ children }) => (
-                    <p className="text-[15px] leading-7 text-[#334155] dark:text-[#CBD5E1]">
+                    <p className="text-[15px] leading-7 text-prose dark:text-line-strong">
                       {children}
                     </p>
                   ),
                   ul: ({ children }) => (
-                    <ul className="space-y-2.5 pl-5 list-disc marker:text-[#10B981]">
+                    <ul className="space-y-2.5 pl-5 list-disc marker:text-brand">
                       {children}
                     </ul>
                   ),
                   ol: ({ children }) => (
-                    <ol className="space-y-2.5 pl-5 list-decimal marker:text-[#10B981] marker:font-semibold">
+                    <ol className="space-y-2.5 pl-5 list-decimal marker:text-brand marker:font-semibold">
                       {children}
                     </ol>
                   ),
                   li: ({ children }) => (
-                    <li className="text-[15px] leading-7 text-[#334155] dark:text-[#CBD5E1] pl-1">
+                    <li className="text-[15px] leading-7 text-prose dark:text-line-strong pl-1">
                       {children}
                     </li>
                   ),
                   strong: ({ children }) => (
-                    <strong className="font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+                    <strong className="font-semibold text-ink dark:text-ink-dark">
                       {children}
                     </strong>
                   ),
                   code: ({ children }) => (
-                    <code className="px-1.5 py-0.5 rounded bg-[#F1F5F9] dark:bg-[#1E293B] font-mono text-[13px] text-[#0F766E] dark:text-[#34D399]">
+                    <code className="px-1.5 py-0.5 rounded bg-mist dark:bg-slate-deep font-mono text-[13px] text-brand-teal dark:text-brand-bright">
                       {children}
                     </code>
                   ),
@@ -276,20 +283,20 @@ export const CourseDetailView: React.FC<{ slug: string }> = ({ slug }) => {
             </div>
 
             {/* Prerequisite vs Learning Outcome Skill Lists */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-5 border-t border-[#E2ECE7] dark:border-[#1E2D24]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-5 border-t border-line dark:border-line-dark">
               <div className="space-y-2.5">
-                <div className="text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+                <div className="text-xs font-semibold text-ink dark:text-ink-dark">
                   Kiến thức cần có trước khi học
                 </div>
                 {prerequisites.length === 0 ? (
-                  <p className="text-sm text-[#475569] dark:text-[#94A3B8]">
+                  <p className="text-sm text-muted dark:text-muted-dark">
                     Không yêu cầu kinh nghiệm trước
                   </p>
                 ) : (
-                  <ul className="space-y-1.5 text-sm text-[#334155] dark:text-[#CBD5E1]">
+                  <ul className="space-y-1.5 text-sm text-prose dark:text-line-strong">
                     {prerequisites.map((sk) => (
                       <li key={sk.code} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-4 h-4 text-brand shrink-0 mt-0.5" />
                         <span>{sk.name}</span>
                       </li>
                     ))}
@@ -298,13 +305,13 @@ export const CourseDetailView: React.FC<{ slug: string }> = ({ slug }) => {
               </div>
 
               <div className="space-y-2.5">
-                <div className="text-xs font-semibold text-[#065F46] dark:text-emerald-300">
+                <div className="text-xs font-semibold text-brand-strong dark:text-brand-bright">
                   Kỹ năng đạt được sau khóa học
                 </div>
-                <ul className="space-y-1.5 text-sm text-[#334155] dark:text-[#CBD5E1]">
+                <ul className="space-y-1.5 text-sm text-prose dark:text-line-strong">
                   {outcomes.map((sk) => (
                     <li key={sk.code} className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-brand shrink-0 mt-0.5" />
                       <span>{sk.name}</span>
                     </li>
                   ))}
@@ -316,12 +323,9 @@ export const CourseDetailView: React.FC<{ slug: string }> = ({ slug }) => {
           {/* Cohort Selection Cards (So sánh các đợt học) */}
           <div className="space-y-4">
             <div className="space-y-1">
-              <h2 className="text-xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+              <h2 className="text-xl font-bold text-ink dark:text-ink-dark">
                 Chọn đợt khai giảng phù hợp
               </h2>
-              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                Mỗi lớp có lịch học cố định hàng tuần và giảng viên phụ trách riêng.
-              </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -334,13 +338,13 @@ export const CourseDetailView: React.FC<{ slug: string }> = ({ slug }) => {
                     onClick={() => setSelectedCohortId(ch.id)}
                     className={`text-left rounded-xl p-5 border transition-all cursor-pointer flex flex-col justify-between space-y-4 ${
                       isSelected
-                        ? 'bg-white dark:bg-[#111A15] border-2 border-[#10B981] shadow-sm'
-                        : 'bg-white/70 dark:bg-[#111A15]/70 border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981]/60'
+                        ? 'bg-white dark:bg-surface-dark border-2 border-brand shadow-card'
+                        : 'bg-white/70 dark:bg-surface-dark/70 border-line dark:border-line-dark hover:border-brand/60'
                     }`}
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono font-bold text-sm text-[#059669] dark:text-[#34D399]">
+                        <span className="tabular-nums font-bold text-sm text-brand-hover dark:text-brand-bright">
                           {ch.code}
                         </span>
                         <span
@@ -348,8 +352,8 @@ export const CourseDetailView: React.FC<{ slug: string }> = ({ slug }) => {
                             ch.status === 'COMPLETED' ||
                             ch.status === 'CLOSED' ||
                             ch.status === 'ARCHIVED'
-                              ? 'text-[#64748B] dark:text-[#94A3B8]'
-                              : 'text-[#065F46] dark:text-emerald-300'
+                              ? 'text-faint dark:text-muted-dark'
+                              : 'text-brand-strong dark:text-brand-bright'
                           }`}
                         >
                           {ch.status === 'OPENING'
@@ -364,46 +368,34 @@ export const CourseDetailView: React.FC<{ slug: string }> = ({ slug }) => {
                         </span>
                       </div>
 
-                      <div className="text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                      <div className="text-sm font-bold text-ink dark:text-ink-dark">
                         {ch.name}
                       </div>
 
-                      <div className="space-y-2 text-xs text-[#475569] dark:text-[#94A3B8]">
+                      <div className="space-y-2 text-xs text-muted dark:text-muted-dark">
                         <div className="flex items-center gap-2">
-                          <Calendar className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
+                          <Calendar className="w-3.5 h-3.5 text-brand shrink-0" />
                           <span>
-                            Khai giảng: <strong className="font-mono">{ch.startDate}</strong> — Kết thúc: <strong className="font-mono">{ch.endDate}</strong>
+                            Khai giảng: <strong className="tabular-nums">{ch.startDate}</strong> — Kết thúc: <strong className="tabular-nums">{ch.endDate}</strong>
                           </span>
                         </div>
                         <div className="space-y-1.5">
                           <div className="flex items-center gap-2">
-                            <Clock className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
-                            <span className="font-medium text-[#0F172A] dark:text-[#ECFDF5]">
+                            <Clock className="w-3.5 h-3.5 text-brand shrink-0" />
+                            <span className="font-medium text-ink dark:text-ink-dark">
                               {formatScheduleSlots(ch.scheduleSlots)}
                             </span>
                           </div>
-                          {ch.scheduleSlots && ch.scheduleSlots.length > 0 && (
-                            <div className="flex flex-wrap items-center gap-1.5 pl-5">
-                              {ch.scheduleSlots.map((slot, idx) => (
-                                <span
-                                  key={`${ch.id}-slot-${idx}`}
-                                  className="px-2 py-0.5 rounded bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#10B981]/35 text-[11px] font-mono font-semibold text-[#065F46] dark:text-emerald-300"
-                                >
-                                  {getDayOfWeekLabel(slot.dayOfWeek)}: {slot.startTime} - {slot.endTime}
-                                </span>
-                              ))}
-                            </div>
-                          )}
                         </div>
                         <div className="flex items-center gap-2">
-                          <Users className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
+                          <Users className="w-3.5 h-3.5 text-brand shrink-0" />
                           <span>Đã ghi danh: {ch.enrolledCount} học viên</span>
                         </div>
                       </div>
                     </div>
 
                     {/* Assigned Staff */}
-                    <div className="pt-3 border-t border-[#E2ECE7] dark:border-[#1E2D24] space-y-2">
+                    <div className="pt-3 border-t border-line dark:border-line-dark space-y-2">
                       {ch.staff.map((st) => (
                         <div key={st.id} className="flex items-center gap-2">
                           <AvatarWithFallback
@@ -411,11 +403,8 @@ export const CourseDetailView: React.FC<{ slug: string }> = ({ slug }) => {
                             name={st.fullName}
                             className="w-6 h-6 rounded-full"
                           />
-                          <span className="text-xs text-[#0F172A] dark:text-[#ECFDF5] font-medium truncate">
-                            {st.fullName}{' '}
-                            <span className="text-[#475569] dark:text-[#94A3B8] font-normal">
-                              (Giảng viên phụ trách)
-                            </span>
+                          <span className="text-xs text-ink dark:text-ink-dark font-medium truncate">
+                            {st.fullName}
                           </span>
                         </div>
                       ))}
@@ -428,20 +417,20 @@ export const CourseDetailView: React.FC<{ slug: string }> = ({ slug }) => {
 
           {/* Clean Syllabus Session List */}
           <div className="space-y-4">
-            <h2 className="text-xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+            <h2 className="text-xl font-bold text-ink dark:text-ink-dark">
               Đề cương khóa học ({course.syllabusTemplate.length} buổi)
             </h2>
 
-            <div className="rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] divide-y divide-[#E2ECE7] dark:divide-[#1E2D24]">
+            <div className="rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card divide-y divide-line dark:divide-line-dark">
               {course.syllabusTemplate.map((item) => (
                 <div
                   key={item.order}
                   className="flex items-start sm:items-center gap-3.5 px-5 py-4"
                 >
-                  <span className="font-mono text-xs font-bold text-[#059669] dark:text-[#34D399] shrink-0 tabular-nums pt-0.5 sm:pt-0">
+                  <span className="tabular-nums text-xs font-bold text-brand-hover dark:text-brand-bright shrink-0  pt-0.5 sm:pt-0">
                     Buổi {item.order.toString().padStart(2, '0')}
                   </span>
-                  <span className="text-sm sm:text-[15px] font-medium text-[#0F172A] dark:text-[#ECFDF5] leading-relaxed">
+                  <span className="text-sm sm:text-[15px] font-medium text-ink dark:text-ink-dark leading-relaxed">
                     {item.title}
                   </span>
                 </div>
@@ -451,24 +440,22 @@ export const CourseDetailView: React.FC<{ slug: string }> = ({ slug }) => {
         </div>
 
         {/* 4-Column Sticky Enrollment Card */}
-        <aside className="lg:col-span-4 lg:sticky lg:top-24 rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-5 shadow-xs">
-          <div className="pb-4 border-b border-[#E2ECE7] dark:border-[#1E2D24] space-y-1">
-            <div className="text-xs text-[#475569] dark:text-[#94A3B8]">
-              Đợt học đang chọn ghi danh
-            </div>
-            <div className="font-mono text-lg font-bold text-[#059669] dark:text-[#34D399]">
+        <aside className="lg:col-span-4 lg:sticky lg:top-24 rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-6 space-y-5 shadow-card">
+          <div className="pb-4 border-b border-line dark:border-line-dark space-y-1">
+            <div className="text-xs text-muted dark:text-muted-dark">Đợt đang chọn</div>
+            <div className="tabular-nums text-lg font-bold text-brand-hover dark:text-brand-bright">
               {selectedCohort.code}
             </div>
-            <div className="text-xs font-medium text-[#0F172A] dark:text-[#ECFDF5]">
+            <div className="text-xs font-medium text-ink dark:text-ink-dark">
               {selectedCohort.name}
             </div>
           </div>
 
           {/* Schedule Conflict Check Banner */}
           {conflictingCohort && !isAlreadyEnrolled && (
-            <div className="rounded-lg bg-amber-500/10 border border-[#F59E0B]/40 p-3.5 space-y-1.5 text-xs">
+            <div className="rounded-lg bg-amber-500/10 border border-warning/40 p-3.5 space-y-1.5 text-xs">
               <div className="flex items-center gap-2 font-semibold text-amber-800 dark:text-amber-300">
-                <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0" />
+                <AlertTriangle className="w-4 h-4 text-warning shrink-0" />
                 <span>Cảnh báo trùng khung giờ học trong tuần</span>
               </div>
               <p className="text-amber-900/80 dark:text-amber-200/80 leading-relaxed">
@@ -479,7 +466,7 @@ export const CourseDetailView: React.FC<{ slug: string }> = ({ slug }) => {
                 {overlappingSlotPair ? (
                   <>
                     bị chồng lấn ca{' '}
-                    <strong className="font-mono">
+                    <strong className="tabular-nums">
                       {getDayOfWeekLabel(overlappingSlotPair.targetSlot.dayOfWeek)} (
                       {overlappingSlotPair.targetSlot.startTime} -{' '}
                       {overlappingSlotPair.targetSlot.endTime})
@@ -488,66 +475,48 @@ export const CourseDetailView: React.FC<{ slug: string }> = ({ slug }) => {
                 ) : (
                   'trùng lịch '
                 )}
-                với đợt <span className="font-mono font-semibold">{conflictingCohort.code}</span> mà bạn đang theo học. Bạn có thể chọn đợt khai giảng khác hoặc xem lại qua bản ghi bài giảng kèm Trợ giảng AI.
+                với đợt <span className="font-mono font-semibold">{conflictingCohort.code}</span> bạn đang học. Cân nhắc chọn đợt khác.
               </p>
             </div>
           )}
 
           {isAlreadyEnrolled && (
-            <div className="rounded-lg bg-[#D1FAE5]/70 dark:bg-emerald-950/80 border border-[#10B981]/40 p-3.5 flex items-center gap-2.5 text-xs text-[#065F46] dark:text-emerald-300 font-medium">
-              <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />
-              <span>Bạn đã là học viên chính thức của đợt {selectedCohort.code}.</span>
+            <div className="rounded-lg bg-brand-soft/70 dark:bg-brand-soft-dark border border-brand/40 p-3.5 flex items-center gap-2.5 text-xs text-brand-strong dark:text-brand-bright font-medium">
+              <CheckCircle2 className="w-4 h-4 text-brand shrink-0" />
+              <span>Bạn đã ghi danh đợt {selectedCohort.code}.</span>
             </div>
           )}
 
-          <div className="space-y-2.5 text-xs text-[#475569] dark:text-[#94A3B8]">
+          <div className="space-y-2.5 text-xs text-muted dark:text-muted-dark">
             <div className="flex items-center justify-between">
               <span>Ngày khai giảng:</span>
-              <span className="font-mono font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+              <span className="tabular-nums font-semibold text-ink dark:text-ink-dark">
                 {selectedCohort.startDate}
               </span>
             </div>
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span>Lịch học trực tiếp:</span>
-                <span className="font-medium text-right text-[#0F172A] dark:text-[#ECFDF5]">
+                <span className="font-medium text-right text-ink dark:text-ink-dark">
                   {formatScheduleSlots(selectedCohort.scheduleSlots)}
                 </span>
               </div>
-              {selectedCohort.scheduleSlots && selectedCohort.scheduleSlots.length > 0 && (
-                <div className="flex flex-wrap justify-end gap-1.5">
-                  {selectedCohort.scheduleSlots.map((slot, idx) => (
-                    <span
-                      key={`aside-slot-${idx}`}
-                      className="px-2 py-0.5 rounded bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#10B981]/35 text-[11px] font-mono font-semibold text-[#065F46] dark:text-emerald-300"
-                    >
-                      {getDayOfWeekLabel(slot.dayOfWeek)} ({slot.startTime} - {slot.endTime})
-                    </span>
-                  ))}
-                </div>
-              )}
             </div>
             <div className="flex items-center justify-between">
               <span>Sĩ số đã ghi danh:</span>
-              <span className="font-mono font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+              <span className="tabular-nums font-semibold text-ink dark:text-ink-dark">
                 {selectedCohort.enrolledCount}
                 {selectedCohort.maxSeats ? `/${selectedCohort.maxSeats}` : ''} học viên
               </span>
             </div>
-            <div className="flex items-center justify-between">
-              <span>Giáo trình áp dụng:</span>
-              <span className="font-mono font-semibold text-[#059669] dark:text-[#34D399]">
-                Phiên bản {selectedCohort.curriculumVersion}
-              </span>
-            </div>
           </div>
 
-          <div className="pt-4 border-t border-[#E2ECE7] dark:border-[#1E2D24] space-y-4">
+          <div className="pt-4 border-t border-line dark:border-line-dark space-y-4">
             <div className="flex items-baseline justify-between">
-              <span className="text-xs font-medium text-[#475569] dark:text-[#94A3B8]">
+              <span className="text-xs font-medium text-muted dark:text-muted-dark">
                 Học phí trọn khóa:
               </span>
-              <span className="text-2xl font-mono font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+              <span className="text-2xl tabular-nums font-bold text-ink dark:text-ink-dark">
                 {formatVnd(selectedCohort.tuitionVnd)}
               </span>
             </div>
@@ -557,34 +526,31 @@ export const CourseDetailView: React.FC<{ slug: string }> = ({ slug }) => {
               <button
                 type="button"
                 onClick={() => navigate(`/app/cohorts/${selectedCohort.id}`)}
-                className="w-full py-3 px-4 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-sm font-semibold transition-colors cursor-pointer shadow-xs"
+                className="w-full py-3 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-semibold transition-colors cursor-pointer shadow-card"
               >
-                Vào Không Gian Lớp Học Ngay →
+                Vào lớp học
               </button>
             ) : role === 'GUEST' ? (
               <div className="space-y-3">
                 <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3.5 space-y-1.5 text-xs text-amber-900 dark:text-amber-200">
                   <div className="flex items-center gap-2 font-bold text-amber-800 dark:text-amber-300">
-                    <Lock className="w-4 h-4 text-[#F59E0B] shrink-0" />
+                    <Lock className="w-4 h-4 text-warning shrink-0" />
                     <span>Yêu cầu đăng nhập để ghi danh</span>
                   </div>
-                  <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-                    Bạn hiện đang ở trạng thái Khách. Vui lòng đăng nhập hoặc tạo tài khoản học viên để bảo lưu chỗ và nhận thông tin thanh toán học phí.
-                  </p>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => navigate('/login')}
-                  className="w-full py-3 px-4 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-xs"
+                  className="w-full py-3 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-card"
                 >
                   <LogIn className="w-4 h-4" />
-                  <span>Đăng nhập để ghi danh ({selectedCohort.code})</span>
+                  <span>Đăng nhập để ghi danh</span>
                 </button>
               </div>
             ) : role !== 'STUDENT' ? (
-              <div className="rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] p-3.5 text-xs text-[#475569] dark:text-[#94A3B8] text-center space-y-1">
-                <div className="font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+              <div className="rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark p-3.5 text-xs text-muted dark:text-muted-dark text-center space-y-1">
+                <div className="font-semibold text-ink dark:text-ink-dark">
                   Tài khoản {role === 'INSTRUCTOR' ? 'Giảng viên' : 'Quản trị viên'}
                 </div>
                 <p className="text-[11px]">
@@ -597,25 +563,23 @@ export const CourseDetailView: React.FC<{ slug: string }> = ({ slug }) => {
               <button
                 type="button"
                 disabled
-                className="w-full py-3 px-4 rounded-xl bg-slate-200 dark:bg-slate-800 text-[#475569] dark:text-[#94A3B8] text-sm font-semibold cursor-not-allowed whitespace-nowrap"
+                className="w-full py-3 px-4 rounded-xl bg-canvas dark:bg-surface-dark border border-line dark:border-line-dark text-muted dark:text-muted-dark text-sm font-semibold cursor-not-allowed whitespace-nowrap"
               >
-                Đợt học đã kết thúc ({selectedCohort.code})
+                Đợt học đã kết thúc
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => navigate(`/checkout/${selectedCohort.code}`)}
-                className="w-full py-3 px-4 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shadow-xs"
+                className="w-full py-3.5 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white text-base font-bold transition-colors cursor-pointer whitespace-nowrap shadow-raised"
               >
-                Đăng ký Đợt học này ({selectedCohort.code})
+                Ghi danh ngay
               </button>
             )}
 
-            <div className="flex items-center gap-2 text-[11px] text-[#475569] dark:text-[#94A3B8] pt-1">
-              <ShieldCheck className="w-4 h-4 text-[#10B981] shrink-0" />
-              <span>
-                Thanh toán chuyển khoản tự động qua mã VietQR — kích hoạt lớp học chỉ sau vài giây.
-              </span>
+            <div className="flex items-center gap-2 text-[11px] text-muted dark:text-muted-dark pt-1">
+              <ShieldCheck className="w-4 h-4 text-brand shrink-0" />
+              <span>Thanh toán qua VietQR, vào lớp ngay sau khi chuyển khoản.</span>
             </div>
           </div>
         </aside>

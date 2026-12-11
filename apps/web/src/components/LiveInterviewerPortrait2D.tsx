@@ -87,7 +87,7 @@ export const LiveInterviewerPortrait2D: React.FC<LiveInterviewerPortrait2DProps>
   const isFemale = gender === 'female';
 
   return (
-    <div className="relative w-full aspect-[16/9] min-h-[260px] rounded-2xl overflow-hidden bg-gradient-to-b from-[#1E293B] via-[#172130] to-[#0F172A] border border-slate-700/70 shadow-lg select-none">
+    <div className="relative w-full aspect-[16/9] min-h-[260px] rounded-2xl overflow-hidden bg-gradient-to-b from-slate-deep via-ink-panel-dark to-ink border border-slate-700/70 shadow-raised select-none">
       {/* Phông nền văn phòng công nghệ hiện đại mờ nhẹ (Bokeh Office Studio) */}
       <svg
         viewBox="0 0 400 225"
@@ -295,7 +295,7 @@ export const LiveInterviewerPortrait2D: React.FC<LiveInterviewerPortrait2DProps>
       </div>
 
       {/* Ô nhỏ của Ứng viên (Self-View PiP) góc dưới bên phải như cuộc gọi trực tuyến thật */}
-      <div className="absolute bottom-3 right-3 w-28 sm:w-36 h-20 sm:h-24 rounded-xl bg-slate-900/90 backdrop-blur-md border border-white/15 shadow-md flex flex-col items-center justify-center p-2">
+      <div className="absolute bottom-3 right-3 w-28 sm:w-36 h-20 sm:h-24 rounded-xl bg-slate-900/90 backdrop-blur-md border border-white/15 shadow-raised flex flex-col items-center justify-center p-2">
         <div
           className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
             isListeningToCandidate

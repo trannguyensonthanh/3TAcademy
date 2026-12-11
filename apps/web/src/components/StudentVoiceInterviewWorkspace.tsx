@@ -12,7 +12,6 @@ import {
   FileText,
   ArrowRight,
   RotateCcw,
-  Building2,
   Send,
   AlertTriangle,
   ShieldCheck,
@@ -276,7 +275,7 @@ function getCategoryBadgeMeta(category?: string, cvMismatch?: boolean) {
   if (category === 'STRONG_TECHNICAL') {
     return {
       label: 'Nắm vững bản chất kỹ thuật',
-      className: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/40',
+      className: 'bg-brand/15 text-brand-strong dark:text-brand-bright border border-brand/40',
     };
   }
   return {
@@ -855,9 +854,11 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
       .cancelDraftInterview(activeInterviewId)
       .catch(() => undefined);
     // Nếu backend đã hoàn lại lượt phỏng vấn (phiên Vòng 2 bỏ ngang từng bị trừ lượt lúc `/start`),
-    // cập nhật ngay số lượt hiển thị trên UI để khớp với giá trị thật trong DB.
-    if (cancelRes?.creditRefunded === 1) {
-      setInterviewCredits((prev) => prev + 1);
+    // cập nhật ngay số lượt hiển thị trên UI để khớp với giá trị thật trong DB. Dùng đúng số lượt
+    // backend báo hoàn (creditRefunded) thay vì giả định cố định 1 — phòng khi chi phí mỗi phiên khác 1.
+    const refunded = Number(cancelRes?.creditRefunded ?? 0);
+    if (refunded > 0) {
+      setInterviewCredits((prev) => prev + refunded);
     }
     setStage('ROUND_1_CV_SCREENING');
   };
@@ -1144,7 +1145,7 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
 
     if (answeredCountSoFar === 0 && !pendingDraft) {
       setMicNotice(
-        'Bạn chưa gửi câu trả lời nào nên chưa thể chấm điểm (không bị trừ lượt). Hãy trả lời ít nhất 1 câu hỏi, hoặc chọn "Rời phòng (Không mất lượt)" nếu muốn thoát nhé.'
+        'Bạn chưa gửi câu trả lời nào nên chưa thể chấm điểm. Hãy trả lời ít nhất 1 câu hỏi để nhận đánh giá — hoặc bấm "Rời phòng (Không mất lượt)" để thoát và được hoàn lại lượt đã giữ.'
       );
       return;
     }
@@ -1221,113 +1222,112 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
   const isStrongMatch = canEnterInterview && gateStatus === 'PASS';
   const isStretchMatch = canEnterInterview && gateStatus === 'STRETCH_WARNING';
 
-  const corePct = Math.round(
+  const rawCorePct =
     screeningResult?.sectionScores?.coreSkillsPct ??
-      screeningResult?.sectionScores?.skillsCoveragePct ??
-      matchPercent
-  );
-  const projPct = Math.round(
+    screeningResult?.sectionScores?.skillsCoveragePct;
+  const rawProjPct =
     screeningResult?.sectionScores?.projectRelevancePct ??
-      screeningResult?.sectionScores?.projectImpactPct ??
-      matchPercent
-  );
-  const foundPct = Math.round(
+    screeningResult?.sectionScores?.projectImpactPct;
+  const rawFoundPct =
     screeningResult?.sectionScores?.foundationsPct ??
-      screeningResult?.sectionScores?.credentialsPct ??
-      matchPercent
+    screeningResult?.sectionScores?.credentialsPct;
+  // Chỉ coi là có "chỉ số thành phần" thật khi tối thiểu 2 nhóm được chấm riêng và không trùng khít
+  // điểm tổng (tránh hiển thị 3 thanh y hệt nhau = matchPercent khi dịch vụ AI không trả về breakdown).
+  const sectionVals = [rawCorePct, rawProjPct, rawFoundPct].filter(
+    (v): v is number => typeof v === 'number'
   );
+  const hasRealSectionScores =
+    sectionVals.length >= 2 && new Set(sectionVals.map((v) => Math.round(v))).size >= 2;
+  const corePct = Math.round(rawCorePct ?? matchPercent);
+  const projPct = Math.round(rawProjPct ?? matchPercent);
+  const foundPct = Math.round(rawFoundPct ?? matchPercent);
 
   return (
     <div className="space-y-6">
-      {/* Ẩn phần tiêu đề ngoài khi đang trong cuộc gọi trực tiếp Bước 2 để không gian phòng họp liền mạch, không bị hẫng nền */}
+      {/* Thanh tiêu đề gọn + chỉ báo tiến trình 3 bước (ẩn khi đang trong cuộc gọi Bước 2 để phòng họp liền mạch) */}
       {stage !== 'ROUND_2_VOICE_INTERVIEW' && (
-        <>
-          <div className="rounded-2xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
-            <div className="space-y-1.5 max-w-2xl">
-              <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                Luyện phỏng vấn chuyên môn
-              </h1>
-              <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-                Đối chiếu hồ sơ của bạn với yêu cầu tuyển dụng để nhận góp ý cải thiện CV miễn phí, sau đó bước vào buổi trao đổi trực tiếp 1-1 cùng người phỏng vấn.
-              </p>
-            </div>
-
-            <div className="flex items-center shrink-0">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#DCE8E2] dark:border-[#1E2D24] text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
-                <Award className="w-4 h-4 text-[#10B981]" />
-                <span>
-                  Lượt phỏng vấn khả dụng:{' '}
-                  <strong className={interviewCredits > 0 ? 'text-[#059669] dark:text-[#34D399]' : 'text-rose-600'}>
-                    {interviewCredits} lượt
-                  </strong>
-                </span>
+        <div className="rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
+          <div className="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0">
+                <Mic className="w-5 h-5" />
               </div>
+              <div className="min-w-0">
+                <h1 className="text-lg sm:text-xl font-bold text-ink dark:text-ink-dark leading-tight">
+                  Luyện phỏng vấn chuyên môn
+                </h1>
+                <p className="text-xs text-muted dark:text-muted-dark">
+                  Soi hồ sơ với JD miễn phí, rồi vào phỏng vấn 1-1 bằng giọng nói.
+                </p>
+              </div>
+            </div>
+            <div
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold ${
+                interviewCredits > 0
+                  ? 'bg-brand/10 text-brand-strong dark:text-brand-bright'
+                  : 'bg-rose-500/10 text-rose-600 dark:text-rose-300'
+              }`}
+            >
+              <Award className="w-4 h-4" />
+              <span>
+                Còn <strong>{interviewCredits}</strong> lượt phỏng vấn
+              </span>
             </div>
           </div>
 
           {interviewCredits > 0 && (
             <nav
-              aria-label="Quy trình luyện phỏng vấn"
-              className="rounded-2xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-4 sm:p-5"
+              aria-label="Tiến trình luyện phỏng vấn"
+              className="px-4 sm:px-6 py-3 border-t border-line dark:border-line-dark bg-canvas/50 dark:bg-canvas-dark/40"
             >
-              <ol className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <ol className="flex items-center gap-1.5 sm:gap-2">
                 {[
-                  {
-                    id: 'ROUND_1_CV_SCREENING' as const,
-                    stepNum: '1',
-                    title: 'Bước 1 · Sàng lọc hồ sơ',
-                    subtitle: 'Kiểm tra độ phù hợp giữa CV và JD · Miễn phí',
-                  },
-                  {
-                    id: 'ROUND_2_VOICE_INTERVIEW' as const,
-                    stepNum: '2',
-                    title: 'Bước 2 · Phỏng vấn trực tiếp',
-                    subtitle: 'Trao đổi 1-1 qua giọng nói với người phỏng vấn',
-                  },
-                  {
-                    id: 'STAGE_3_REPORT' as const,
-                    stepNum: '3',
-                    title: 'Bước 3 · Kết quả & Nhận xét',
-                    subtitle: 'Xem đánh giá từng câu & hướng cải thiện · Dùng 1 lượt',
-                  },
-                ].map((st) => {
+                  { id: 'ROUND_1_CV_SCREENING' as const, n: 1, t: 'Sàng lọc hồ sơ' },
+                  { id: 'ROUND_2_VOICE_INTERVIEW' as const, n: 2, t: 'Phỏng vấn 1-1' },
+                  { id: 'STAGE_3_REPORT' as const, n: 3, t: 'Kết quả & Nhận xét' },
+                ].map((st, i) => {
+                  const order = { ROUND_1_CV_SCREENING: 0, ROUND_2_VOICE_INTERVIEW: 1, STAGE_3_REPORT: 2 } as const;
                   const isActive = stage === st.id;
-                  const isCompleted = stage === 'STAGE_3_REPORT' && st.id !== 'STAGE_3_REPORT';
+                  const isCompleted = order[stage] > i;
                   return (
-                    <li
-                      key={st.id}
-                      className={`p-3.5 rounded-xl border transition-all flex items-start gap-3 ${
-                        isActive
-                          ? 'bg-[#ECFDF5] dark:bg-emerald-950/50 border-[#10B981]'
-                          : isCompleted
-                          ? 'bg-[#F7FBF9] dark:bg-[#090F0C] border-[#10B981]/40'
-                          : 'bg-[#F7FBF9]/60 dark:bg-[#090F0C]/60 border-[#E2ECE7] dark:border-[#1E2D24] opacity-80'
-                      }`}
-                    >
-                      <span
-                        className={`w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 ${
-                          isActive || isCompleted
-                            ? 'bg-[#10B981] text-white'
-                            : 'bg-slate-200 dark:bg-slate-800 text-[#475569] dark:text-[#94A3B8]'
-                        }`}
-                      >
-                        {isCompleted ? '✓' : st.stepNum}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                          {st.title}
-                        </div>
-                        <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5">
-                          {st.subtitle}
-                        </div>
-                      </div>
-                    </li>
+                    <React.Fragment key={st.id}>
+                      <li className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 transition-colors ${
+                            isActive
+                              ? 'bg-brand text-white ring-4 ring-brand/15'
+                              : isCompleted
+                              ? 'bg-brand text-white'
+                              : 'bg-slate-200 dark:bg-slate-700 text-muted dark:text-muted-dark'
+                          }`}
+                        >
+                          {isCompleted ? '✓' : st.n}
+                        </span>
+                        <span
+                          className={`text-xs font-semibold truncate ${
+                            isActive
+                              ? 'text-ink dark:text-ink-dark'
+                              : 'text-muted dark:text-muted-dark'
+                          } ${i === 1 ? 'hidden sm:inline' : ''}`}
+                        >
+                          {st.t}
+                        </span>
+                      </li>
+                      {i < 2 && (
+                        <li
+                          aria-hidden
+                          className={`h-px flex-1 min-w-[12px] ${
+                            isCompleted ? 'bg-brand/50' : 'bg-line dark:bg-line-dark'
+                          }`}
+                        />
+                      )}
+                    </React.Fragment>
                   );
                 })}
               </ol>
             </nav>
           )}
-        </>
+        </div>
       )}
 
       {interviewError && (
@@ -1338,15 +1338,15 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
 
       {/* TRƯỜNG HỢP 0 LƯỢT */}
       {interviewCredits === 0 && stage !== 'STAGE_3_REPORT' ? (
-        <section className="rounded-2xl bg-white dark:bg-[#111A15] border border-amber-500/50 p-8 sm:p-12 text-center space-y-5 max-w-3xl mx-auto">
-          <div className="w-14 h-14 rounded-2xl bg-amber-500/10 text-[#F59E0B] flex items-center justify-center mx-auto">
+        <section className="rounded-2xl bg-white dark:bg-surface-dark border border-amber-500/50 p-8 sm:p-12 text-center space-y-5 max-w-3xl mx-auto">
+          <div className="w-14 h-14 rounded-2xl bg-amber-500/10 text-warning flex items-center justify-center mx-auto">
             <Lock className="w-7 h-7" />
           </div>
           <div className="space-y-2">
-            <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+            <h2 className="text-xl sm:text-2xl font-bold text-ink dark:text-ink-dark">
               Bạn hiện chưa có lượt phỏng vấn khả dụng
             </h2>
-            <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] max-w-xl mx-auto leading-relaxed">
+            <p className="text-xs sm:text-sm text-muted dark:text-muted-dark max-w-xl mx-auto leading-relaxed">
               Khi đăng ký tham gia một khóa học chính thức tại 3T Academy, tài khoản của bạn sẽ được tặng ngay <strong>4 lượt luyện phỏng vấn 1-1</strong> kèm rà soát hồ sơ CV theo từng vị trí tuyển dụng.
             </p>
           </div>
@@ -1354,9 +1354,9 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/courses')}
-              className="px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-bold cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-bold cursor-pointer"
             >
-              Khám phá các khóa học →
+              Khám phá các khóa học
             </button>
             <button
               type="button"
@@ -1364,7 +1364,7 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                 setStudentSidebarTab('PROFILE_CV');
                 navigate('/app/profile-cv');
               }}
-              className="px-4 py-2.5 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#ECFDF5] cursor-pointer"
+              className="px-4 py-2.5 rounded-xl border border-line dark:border-line-dark text-xs sm:text-sm font-semibold text-ink dark:text-ink-dark cursor-pointer"
             >
               Cập nhật trước Hồ sơ &amp; CV của tôi
             </button>
@@ -1377,18 +1377,15 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
              ==================================================================== */}
           {stage === 'ROUND_1_CV_SCREENING' && (
             <div className="space-y-6">
-              <section className="rounded-2xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-5 shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E2ECE7] dark:border-[#1E2D24]">
+              <section className="rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-6 space-y-5 shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-line dark:border-line-dark">
                   <div>
-                    <h2 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                      Thông tin vị trí ứng tuyển &amp; Bản mô tả công việc (JD)
+                    <h2 className="text-base sm:text-lg font-bold text-ink dark:text-ink-dark">
+                      Chọn vị trí muốn luyện
                     </h2>
-                    <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-0.5">
-                      Hồ sơ đang dùng để đối chiếu:{' '}
-                      <strong className="text-[#0F172A] dark:text-[#ECFDF5]">
-                        {cvDisplayLabel}
-                      </strong>
-                      {cvUpdatedLabel}
+                    <p className="text-xs text-muted dark:text-muted-dark mt-0.5">
+                      CV:{' '}
+                      <strong className="text-ink dark:text-ink-dark">{cvDisplayLabel}</strong>
                     </p>
                   </div>
                   <button
@@ -1397,7 +1394,7 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                       setStudentSidebarTab('PROFILE_CV');
                       navigate('/app/profile-cv');
                     }}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs font-semibold text-[#059669] dark:text-[#34D399] cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-brand text-xs font-semibold text-brand-hover dark:text-brand-bright cursor-pointer shrink-0"
                   >
                     <FileText className="w-3.5 h-3.5" />
                     <span>Thay đổi / Cập nhật CV</span>
@@ -1406,9 +1403,9 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                   {/* Cột chọn cấp bậc */}
-                  <div className="lg:col-span-4 space-y-3">
-                    <label className="block text-xs font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                      1. Cấp bậc ứng tuyển
+                  <div className="lg:col-span-4 space-y-2.5">
+                    <label className="block text-xs font-bold text-ink dark:text-ink-dark">
+                      Cấp bậc
                     </label>
                     <div className="grid grid-cols-2 gap-2">
                       {TARGET_LEVELS.map((lvl) => (
@@ -1421,8 +1418,8 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                           }}
                           className={`px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer text-left flex items-center justify-between ${
                             targetLevel === lvl.id
-                              ? 'bg-[#10B981] text-white border-[#10B981]'
-                              : 'bg-[#F7FBF9] dark:bg-[#090F0C] border-[#E2ECE7] dark:border-[#1E2D24] text-[#0F172A] dark:text-[#ECFDF5]'
+                              ? 'bg-brand text-white border-brand'
+                              : 'bg-canvas dark:bg-canvas-dark border-line dark:border-line-dark text-ink dark:text-ink-dark'
                           }`}
                         >
                           <span>{lvl.label}</span>
@@ -1430,21 +1427,15 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                         </button>
                       ))}
                     </div>
-                    <div className="p-3 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-                      <strong className="text-[#0F172A] dark:text-[#ECFDF5]">
-                        Trọng tâm cho {activeLevelObj.label}:
-                      </strong>{' '}
-                      {activeLevelObj.expectation}
-                    </div>
                   </div>
 
                   {/* Cột tải hoặc chọn JD */}
                   <div className="lg:col-span-8 space-y-3.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <label className="text-xs font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                        2. Tải tệp JD của bạn lên hoặc chọn nhanh một JD mẫu
+                      <label className="text-xs font-bold text-ink dark:text-ink-dark">
+                        Mô tả công việc (JD)
                       </label>
-                      <label className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#ECFDF5] dark:bg-emerald-950/60 border border-[#10B981] text-xs font-semibold text-[#065F46] dark:text-[#34D399] cursor-pointer hover:bg-[#D1FAE5]/70 transition-colors">
+                      <label className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-ink-dark dark:bg-brand-soft-dark border border-brand text-xs font-semibold text-brand-strong dark:text-brand-bright cursor-pointer hover:bg-brand-soft/70 transition-colors">
                         {isExtractingJdPdf ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         ) : (
@@ -1467,14 +1458,14 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                     </div>
 
                     {jdUploadNotice && (
-                      <div className="px-3 py-2 rounded-lg bg-[#ECFDF5] dark:bg-emerald-950/40 border border-[#10B981]/30 text-xs text-[#065F46] dark:text-[#34D399] font-medium">
+                      <div className="px-3 py-2 rounded-lg bg-ink-dark dark:bg-brand-soft-dark border border-brand/30 text-xs text-brand-strong dark:text-brand-bright font-medium">
                         {jdUploadNotice}
                       </div>
                     )}
 
                     {/* Các mẫu JD tham khảo nhanh (Tự động tắt sáng ngay khi người dùng tải file hoặc sửa văn bản JD) */}
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] text-[#64748B] mr-1">Mẫu tham khảo:</span>
+                      <span className="text-[11px] text-faint mr-1">Mẫu tham khảo:</span>
                       {COMPANY_JD_PRESETS.map((comp) => {
                         const isSelected = selectedPresetId === comp.id;
                         return (
@@ -1496,11 +1487,11 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                             }}
                             className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                               isSelected
-                                ? 'bg-[#10B981] text-white border-[#10B981]'
-                                : 'bg-[#F7FBF9] dark:bg-[#090F0C] border-[#E2ECE7] dark:border-[#1E2D24] text-[#475569] dark:text-[#94A3B8] hover:border-[#10B981]/50'
+                                ? 'bg-brand text-white border-brand'
+                                : 'bg-canvas dark:bg-canvas-dark border-line dark:border-line-dark text-muted dark:text-muted-dark hover:border-brand/50'
                             }`}
                           >
-                            {comp.companyName} · {comp.roleTitle}
+                            {comp.companyName} · {comp.roleTitle.split('(')[0].trim()}
                           </button>
                         );
                       })}
@@ -1509,8 +1500,8 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                     {/* Hiển thị & cho phép chỉnh trực tiếp Công ty + Vị trí đã nhận diện từ JD */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-0.5">
                       <div>
-                        <label className="block text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] mb-1">
-                          Đơn vị tuyển dụng (nhận diện từ JD)
+                        <label className="block text-[11px] font-semibold text-muted dark:text-muted-dark mb-1">
+                          Công ty
                         </label>
                         <input
                           type="text"
@@ -1521,12 +1512,12 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                             setHasScreenedCv(false);
                           }}
                           placeholder="Ví dụ: FPT Software, Viettel..."
-                          className="w-full px-3 py-2 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5] focus:outline-none focus:border-[#10B981]"
+                          className="w-full px-3 py-2 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs font-semibold text-ink dark:text-ink-dark focus:outline-none focus:border-brand"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] mb-1">
-                          Chức danh ứng tuyển
+                        <label className="block text-[11px] font-semibold text-muted dark:text-muted-dark mb-1">
+                          Vị trí
                         </label>
                         <input
                           type="text"
@@ -1537,7 +1528,7 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                             setHasScreenedCv(false);
                           }}
                           placeholder="Ví dụ: AI Engineer, Mobile Developer..."
-                          className="w-full px-3 py-2 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5] focus:outline-none focus:border-[#10B981]"
+                          className="w-full px-3 py-2 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs font-semibold text-ink dark:text-ink-dark focus:outline-none focus:border-brand"
                         />
                       </div>
                     </div>
@@ -1547,7 +1538,7 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                       value={jdText}
                       onChange={(e) => handleManualJdTextChange(e.target.value)}
                       placeholder="Dán nội dung mô tả công việc (JD) của vị trí bạn muốn ứng tuyển vào đây..."
-                      className="w-full p-3.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs text-[#0F172A] dark:text-[#ECFDF5] leading-relaxed focus:outline-none focus:border-[#10B981]"
+                      className="w-full p-3.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs text-ink dark:text-ink-dark leading-relaxed focus:outline-none focus:border-brand"
                     />
 
                     <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
@@ -1555,7 +1546,7 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                         type="button"
                         disabled={isScreeningCv || jdText.trim().length < 10}
                         onClick={handleRunRound1Screening}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-60 text-white text-xs sm:text-sm font-bold cursor-pointer transition-colors"
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-60 text-white text-xs sm:text-sm font-bold cursor-pointer transition-colors"
                       >
                         {isScreeningCv ? (
                           <Loader2 className="w-4 h-4 animate-spin" />
@@ -1577,132 +1568,128 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
               {hasScreenedCv && (
                 <section
                   aria-label="Kết quả rà soát hồ sơ ứng tuyển"
-                  className={`rounded-2xl bg-white dark:bg-[#111A15] border-2 p-6 sm:p-8 space-y-6 shadow-[0_1px_3px_rgba(15,23,42,0.03)] ${
+                  className={`rounded-2xl bg-white dark:bg-surface-dark border-2 p-6 sm:p-8 space-y-6 shadow-[0_1px_3px_rgba(15,23,42,0.03)] ${
                     isStrongMatch
-                      ? 'border-[#10B981]'
+                      ? 'border-brand'
                       : isStretchMatch
                       ? 'border-amber-400'
                       : 'border-rose-400/80'
                   }`}
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E2ECE7] dark:border-[#1E2D24] pb-4">
-                    <div className="space-y-1">
-                      <span
-                        className={`inline-block px-2.5 py-0.5 rounded-md text-[11px] font-semibold ${
-                          isStrongMatch
-                            ? 'bg-emerald-500/15 text-[#065F46] dark:text-[#34D399]'
-                            : isStretchMatch
-                            ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                            : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
-                        }`}
-                      >
-                        {isStrongMatch
-                          ? 'Đạt yêu cầu sàng lọc hồ sơ'
+                  <div className="flex items-center justify-between gap-3 border-b border-line dark:border-line-dark pb-4">
+                    <h2 className="text-lg sm:text-xl font-bold text-ink dark:text-ink-dark">
+                      Kết quả sàng lọc hồ sơ
+                    </h2>
+                    <span
+                      className={`inline-block px-2.5 py-1 rounded-md text-[11px] font-semibold shrink-0 ${
+                        isStrongMatch
+                          ? 'bg-brand/15 text-brand-strong dark:text-brand-bright'
                           : isStretchMatch
-                          ? 'Cần lưu ý — Có thể vào phỏng vấn thử sức'
-                          : 'Chưa phù hợp chuyên môn bắt buộc của vị trí'}
-                      </span>
-                      <h2 className="text-lg sm:text-xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                        Đánh giá hồ sơ: {targetRoleTitle} — {targetCompanyName} ({activeLevelObj.label})
-                      </h2>
-                    </div>
-
-                    <div className="inline-flex items-center gap-2 text-xs text-[#475569] dark:text-[#94A3B8]">
-                      <Building2 className="w-4 h-4 text-[#10B981]" />
-                      <span>
-                        Người phỏng vấn: <strong>{interviewerName}</strong> ({interviewerTitle})
-                      </span>
-                    </div>
+                          ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                          : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                      }`}
+                    >
+                      {isStrongMatch ? 'Hồ sơ phù hợp' : isStretchMatch ? 'Cần lưu ý' : 'Chưa phù hợp'}
+                    </span>
                   </div>
 
-                  {/* Khối 1: Điểm tổng quan + 3 chỉ số thành phần minh bạch */}
-                  <div className="p-5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                        1. Mức độ phù hợp giữa CV và yêu cầu tuyển dụng
-                      </h3>
-                      <span
-                        className={`text-sm font-bold ${
-                          isStrongMatch
-                            ? 'text-[#059669] dark:text-[#34D399]'
-                            : isStretchMatch
-                            ? 'text-amber-600 dark:text-amber-400'
-                            : 'text-rose-600 dark:text-rose-400'
-                        }`}
-                      >
-                        Độ phù hợp tổng thể: {matchPercent}%
-                      </span>
-                    </div>
-
-                    {/* 3 Thanh chỉ số thành phần rõ ràng */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                      {[
-                        {
-                          label: 'Kỹ năng chuyên môn bắt buộc',
-                          pct: corePct,
-                          desc: 'Đối chiếu trực tiếp mục yêu cầu cốt lõi của JD',
-                        },
-                        {
-                          label: 'Mức độ liên quan dự án',
-                          pct: projPct,
-                          desc: 'Độ sát thực tế của các dự án/kinh nghiệm trong CV',
-                        },
-                        {
-                          label: 'Nền tảng chung & Điểm cộng',
-                          pct: foundPct,
-                          desc: 'Kiến thức CS cơ bản, công cụ & điểm cộng ưu tiên',
-                        },
-                      ].map((bar) => (
-                        <div
-                          key={bar.label}
-                          className="p-3 rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-1.5"
-                        >
-                          <div className="flex items-center justify-between text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
-                            <span>{bar.label}</span>
-                            <span>{bar.pct}%</span>
-                          </div>
-                          <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-                            <div
-                              className={`h-full rounded-full ${
-                                bar.pct >= 65
-                                  ? 'bg-[#10B981]'
-                                  : bar.pct >= 40
-                                  ? 'bg-amber-500'
-                                  : 'bg-rose-500'
-                              }`}
-                              style={{ width: `${Math.max(4, Math.min(100, bar.pct))}%` }}
-                            />
-                          </div>
-                          <p className="text-[11px] text-[#64748B]">{bar.desc}</p>
-                        </div>
-                      ))}
-                    </div>
-
-                    <p className="text-xs text-[#334155] dark:text-[#CBD5E1] leading-relaxed">
-                      {screeningResult?.jdMatchEvaluation}
-                    </p>
-
-                    {screeningResult?.matchedSkills && screeningResult.matchedSkills.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                        <span className="text-[11px] font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                          Điểm mạnh đã có trong CV:
-                        </span>
-                        {screeningResult.matchedSkills.map((sk, idx) => (
-                          <span
-                            key={idx}
-                            className="px-2.5 py-0.5 rounded-md bg-emerald-500/15 text-[#065F46] dark:text-[#34D399] text-[11px] font-semibold"
-                          >
-                            ✓ {sk}
+                  {/* Khối 1: Vòng tròn độ phù hợp tổng thể + breakdown (chỉ khi có điểm thành phần thật) */}
+                  <div className="p-5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-5">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-5">
+                      {/* Vòng tròn phần trăm */}
+                      <div className="relative w-28 h-28 shrink-0 mx-auto sm:mx-0">
+                        <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90">
+                          <circle
+                            cx="60"
+                            cy="60"
+                            r="52"
+                            fill="none"
+                            strokeWidth="12"
+                            stroke="currentColor"
+                            className="text-slate-200 dark:text-slate-700"
+                          />
+                          <circle
+                            cx="60"
+                            cy="60"
+                            r="52"
+                            fill="none"
+                            strokeWidth="12"
+                            strokeLinecap="round"
+                            stroke="currentColor"
+                            className={
+                              isStrongMatch
+                                ? 'text-brand'
+                                : isStretchMatch
+                                ? 'text-amber-500'
+                                : 'text-rose-500'
+                            }
+                            strokeDasharray={2 * Math.PI * 52}
+                            strokeDashoffset={
+                              2 * Math.PI * 52 * (1 - Math.max(0, Math.min(100, matchPercent)) / 100)
+                            }
+                          />
+                        </svg>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center">
+                          <span className="text-2xl font-bold text-ink dark:text-ink-dark leading-none">
+                            {matchPercent}%
                           </span>
+                          <span className="text-[10px] text-faint mt-0.5">phù hợp JD</span>
+                        </div>
+                      </div>
+
+                      {/* Vị trí + điểm mạnh đã có trong CV */}
+                      <div className="flex-1 min-w-0 space-y-2">
+                        <div className="text-xs font-bold text-ink dark:text-ink-dark">
+                          {targetRoleTitle} · {targetCompanyName}
+                        </div>
+                        {screeningResult?.matchedSkills && screeningResult.matchedSkills.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {screeningResult.matchedSkills.slice(0, 8).map((sk, idx) => (
+                              <span
+                                key={idx}
+                                className="px-2.5 py-0.5 rounded-md bg-brand/15 text-brand-strong dark:text-brand-bright text-[11px] font-semibold"
+                              >
+                                ✓ {sk}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-xs text-muted dark:text-muted-dark">
+                            Chưa khớp được kỹ năng nổi bật nào với JD.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* 3 chỉ số thành phần — chỉ hiện khi dịch vụ chấm điểm trả về breakdown riêng từng nhóm */}
+                    {hasRealSectionScores && (
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        {[
+                          { label: 'Kỹ năng chuyên môn', pct: corePct },
+                          { label: 'Liên quan dự án', pct: projPct },
+                          { label: 'Nền tảng & Điểm cộng', pct: foundPct },
+                        ].map((bar) => (
+                          <div key={bar.label} className="space-y-1.5">
+                            <div className="flex items-center justify-between text-xs font-semibold text-ink dark:text-ink-dark">
+                              <span>{bar.label}</span>
+                              <span>{bar.pct}%</span>
+                            </div>
+                            <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                              <div
+                                className={`h-full rounded-full ${
+                                  bar.pct >= 65 ? 'bg-brand' : bar.pct >= 40 ? 'bg-amber-500' : 'bg-rose-500'
+                                }`}
+                                style={{ width: `${Math.max(4, Math.min(100, bar.pct))}%` }}
+                              />
+                            </div>
+                          </div>
                         ))}
                       </div>
                     )}
 
-                    <div className="p-3.5 rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-1.5 text-xs">
-                      <div className="font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                        Các yêu cầu còn thiếu hoặc nên chuẩn bị kỹ trước khi phỏng vấn:
-                      </div>
-                      <ul className="list-disc pl-4 space-y-1 text-[#475569] dark:text-[#94A3B8]">
+                    <div className="text-xs">
+                      <div className="font-bold text-ink dark:text-ink-dark mb-1.5">Cần chuẩn bị thêm</div>
+                      <ul className="list-disc pl-4 space-y-1 text-muted dark:text-muted-dark">
                         {(screeningResult?.missingKeywordsOrGaps ?? []).map((gap, gIdx) => (
                           <li key={gIdx}>{gap}</li>
                         ))}
@@ -1710,25 +1697,15 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Khối 2: Nhận xét trình bày CV */}
-                  <div className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-1.5">
-                    <h3 className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                      2. Góp ý cách trình bày &amp; dẫn chứng trong CV ({cvDisplayLabel})
-                    </h3>
-                    <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-                      {screeningResult?.layoutAndPresentationFeedback}
-                    </p>
-                  </div>
-
                   {isStretchMatch && (
                     <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/35 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
-                      <strong>Gợi ý thực tế:</strong> Hồ sơ của bạn đã có nền tảng liên quan nhưng còn thiếu một vài yêu cầu chính của JD. Bạn nên bổ sung thêm dự án/kỹ năng vào CV trước để tăng tỷ lệ đậu vòng hồ sơ thực tế, hoặc vẫn có thể bấm vào phỏng vấn ngay nếu muốn thử sức với vị trí này.
+                      Hồ sơ còn thiếu vài yêu cầu chính của JD. Nên bổ sung CV để tăng tỷ lệ đậu, hoặc vào phỏng vấn thử sức ngay.
                     </div>
                   )}
 
                   {!canEnterInterview && (
                     <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/35 text-xs text-rose-800 dark:text-rose-200 leading-relaxed">
-                      <strong>Chưa thể mở buổi phỏng vấn cho JD này:</strong> Hồ sơ hiện tại của bạn đang thuộc hướng chuyên môn khác với nhóm kỹ năng bắt buộc của vị trí <strong>{targetRoleTitle}</strong> (hoặc CV chưa có dữ liệu dự án). Việc vào phỏng vấn ngay sẽ làm bạn mất oan 1 lượt — hãy cập nhật bản CV phù hợp hoặc chọn đúng vị trí chuyên môn của bạn nhé.
+                      Hồ sơ đang lệch chuyên môn so với vị trí <strong>{targetRoleTitle}</strong> (hoặc chưa có dự án). Cập nhật CV đúng hướng trước khi phỏng vấn.
                     </div>
                   )}
 
@@ -1740,10 +1717,10 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                         setStudentSidebarTab('PROFILE_CV');
                         navigate('/app/profile-cv');
                       }}
-                      className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#ECFDF5] cursor-pointer transition-colors"
+                      className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-brand text-xs sm:text-sm font-semibold text-ink dark:text-ink-dark cursor-pointer transition-colors"
                     >
-                      <FileText className="w-4 h-4 text-[#10B981]" />
-                      <span>Qua trang Hồ sơ chỉnh sửa lại CV</span>
+                      <FileText className="w-4 h-4 text-brand" />
+                      <span>Chỉnh sửa CV</span>
                     </button>
 
                     <button
@@ -1752,25 +1729,23 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                       onClick={handleEnterRound2VoiceRoom}
                       className={`inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-bold transition-colors ${
                         isStrongMatch
-                          ? 'bg-[#10B981] hover:bg-[#059669] text-white cursor-pointer shadow-xs'
+                          ? 'bg-brand hover:bg-brand-hover text-white cursor-pointer shadow-card'
                           : isStretchMatch
-                          ? 'bg-amber-500 hover:bg-amber-600 text-white cursor-pointer shadow-xs'
+                          ? 'bg-amber-500 hover:bg-amber-600 text-white cursor-pointer shadow-card'
                           : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 cursor-not-allowed'
                       }`}
                     >
                       {canEnterInterview ? (
                         <>
                           <span>
-                            {isStretchMatch
-                              ? 'Vẫn vào phỏng vấn thử sức'
-                              : 'Bắt đầu buổi phỏng vấn trực tiếp'}
+                            {isStretchMatch ? 'Vào phỏng vấn thử sức' : 'Bắt đầu phỏng vấn'}
                           </span>
                           <ArrowRight className="w-4 h-4" />
                         </>
                       ) : (
                         <>
                           <Lock className="w-4 h-4" />
-                          <span>Cần cập nhật CV đúng chuyên môn trước khi phỏng vấn</span>
+                          <span>Cần cập nhật CV</span>
                         </>
                       )}
                     </button>
@@ -1784,34 +1759,34 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
               BƯỚC 2: PHÒNG PHỎNG VẤN TRỰC TUYẾN 1-1 (CHUẨN GOOGLE MEET + NHÂN VẬT 2D ĐỘNG)
              ==================================================================== */}
           {stage === 'ROUND_2_VOICE_INTERVIEW' && (
-            <section className="rounded-3xl bg-white dark:bg-[#111A15] border border-[#DCE8E2] dark:border-[#1E2D24] p-4 sm:p-6 space-y-5 shadow-md">
+            <section className="rounded-3xl bg-white dark:bg-surface-dark border border-line-wash dark:border-line-dark p-4 sm:p-6 space-y-5 shadow-raised">
               {/* Thanh tiêu đề cuộc gọi hài hòa với nền sáng chung của ứng dụng */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-[#E2ECE7] dark:border-[#1E2D24]">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-line dark:border-line-dark">
                 <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ECFDF5] dark:bg-emerald-950/70 border border-[#10B981]/40 text-[#065F46] dark:text-[#34D399] text-xs font-semibold">
-                    <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-ink-dark dark:bg-brand-soft-dark border border-brand/40 text-brand-strong dark:text-brand-bright text-xs font-semibold">
+                    <span className="w-2 h-2 rounded-full bg-brand animate-pulse" />
                     <span>Phỏng vấn trực tiếp</span>
                   </span>
-                  <div className="text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#ECFDF5] truncate">
-                    {targetCompanyName} · <span className="text-[#059669] dark:text-[#34D399]">{targetRoleTitle}</span> ({activeLevelObj.label})
+                  <div className="text-xs sm:text-sm font-semibold text-ink dark:text-ink-dark truncate">
+                    {targetCompanyName} · <span className="text-brand-hover dark:text-brand-bright">{targetRoleTitle}</span> ({activeLevelObj.label})
                   </div>
                   {currentStageTag && (
-                    <span className="hidden xl:inline-block px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                    <span className="hidden xl:inline-block px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] text-muted dark:text-muted-dark">
                       {currentStageTag}
                     </span>
                   )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
-                    <Clock className="w-3.5 h-3.5 text-[#10B981]" />
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs font-medium text-prose dark:text-line-strong">
+                    <Clock className="w-3.5 h-3.5 text-brand" />
                     <span>{formatCallTimer(callSeconds)}</span>
                   </div>
 
                   <button
                     type="button"
                     onClick={handleCancelRound2DraftInterview}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#090F0C] hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-semibold text-[#475569] hover:text-rose-600 dark:text-[#94A3B8] cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-canvas-dark hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-line dark:border-line-dark text-xs font-semibold text-muted hover:text-rose-600 dark:text-muted-dark cursor-pointer transition-colors"
                     title="Rời buổi phỏng vấn ngay bây giờ sẽ hủy nháp và không trừ lượt của bạn"
                   >
                     <PhoneOff className="w-3.5 h-3.5" />
@@ -1822,7 +1797,7 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                     type="button"
                     disabled={isCompletingSession}
                     onClick={handleCompleteRound2AndOpenReport}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0F172A] dark:bg-[#10B981] hover:opacity-90 disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-ink dark:bg-brand hover:opacity-90 disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
                   >
                     {isCompletingSession && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     <span>Kết thúc &amp; Xem đánh giá</span>
@@ -1848,9 +1823,9 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                   />
 
                   {/* Hộp phụ đề câu hỏi hiện tại (Live Caption) */}
-                  <div className="p-4 rounded-2xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-2.5">
+                  <div className="p-4 rounded-2xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#059669] dark:text-[#34D399]">
+                      <span className="text-xs font-bold text-brand-hover dark:text-brand-bright">
                         {interviewerName} đang trao đổi:
                       </span>
                       <div className="flex items-center gap-2">
@@ -1858,16 +1833,16 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                           type="button"
                           disabled={isSynthesizingTts || !activeQuestionText}
                           onClick={() => void triggerAiVoiceSpeech(activeQuestionText)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-[11px] font-semibold text-[#334155] dark:text-[#CBD5E1] cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand text-[11px] font-semibold text-prose dark:text-line-strong cursor-pointer"
                         >
-                          <Play className="w-3 h-3 text-[#10B981]" />
+                          <Play className="w-3 h-3 text-brand" />
                           <span>Nghe lại</span>
                         </button>
                         {isAiSpeaking && (
                           <button
                             type="button"
                             onClick={stopAiVoicePlayback}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] text-[11px] font-medium text-[#64748B] cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card text-[11px] font-medium text-faint cursor-pointer"
                           >
                             <VolumeX className="w-3 h-3" />
                             <span>Trả lời ngay</span>
@@ -1875,7 +1850,7 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                         )}
                       </div>
                     </div>
-                    <p className="text-xs sm:text-sm text-[#0F172A] dark:text-[#ECFDF5] leading-relaxed">
+                    <p className="text-xs sm:text-sm text-ink dark:text-ink-dark leading-relaxed">
                       “{activeQuestionText}”
                     </p>
                   </div>
@@ -1899,7 +1874,7 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                           type="button"
                           disabled={isSubmittingTurn}
                           onClick={() => void submitTurnWithAction('ASK_CLARIFICATION')}
-                          className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#111A15] border border-amber-500/40 font-semibold text-amber-900 dark:text-amber-200 cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-white dark:bg-surface-dark border border-amber-500/40 font-semibold text-amber-900 dark:text-amber-200 cursor-pointer"
                         >
                           Nhờ giải thích lại
                         </button>
@@ -1909,7 +1884,7 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                           onClick={() => void submitTurnWithAction('SKIP_QUESTION')}
                           className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold cursor-pointer"
                         >
-                          Chuyển câu tiếp →
+                          Chuyển câu tiếp
                         </button>
                       </div>
                     </div>
@@ -1917,25 +1892,25 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
 
                   {/* Khu vực Micro & Trả lời của Ứng viên */}
                   {isAllTurnsCompleted ? (
-                    <div className="p-5 rounded-2xl bg-[#ECFDF5] dark:bg-emerald-950/50 border border-[#10B981] space-y-3 text-center">
-                      <div className="text-sm font-bold text-[#065F46] dark:text-[#34D399]">
+                    <div className="p-5 rounded-2xl bg-ink-dark dark:bg-brand-soft-dark border border-brand space-y-3 text-center">
+                      <div className="text-sm font-bold text-brand-strong dark:text-brand-bright">
                         Buổi phỏng vấn đã hoàn tất!
                       </div>
-                      <p className="text-xs text-[#334155] dark:text-[#CBD5E1] leading-relaxed">
+                      <p className="text-xs text-prose dark:text-line-strong leading-relaxed">
                         Người phỏng vấn đã ghi nhận đầy đủ phần trao đổi của bạn. Nhấn nút bên dưới để xem nhận xét chi tiết cho từng câu hỏi.
                       </p>
                       <button
                         type="button"
                         disabled={isCompletingSession}
                         onClick={handleCompleteRound2AndOpenReport}
-                        className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-bold cursor-pointer inline-flex items-center justify-center gap-2"
+                        className="w-full sm:w-auto px-6 py-3 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-bold cursor-pointer inline-flex items-center justify-center gap-2"
                       >
                         {isCompletingSession && <Loader2 className="w-4 h-4 animate-spin" />}
-                        <span>Xem kết quả &amp; nhận xét chi tiết →</span>
+                        <span>Xem kết quả &amp; nhận xét chi tiết</span>
                       </button>
                     </div>
                   ) : (
-                    <div className="p-4 rounded-2xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-3.5">
+                    <div className="p-4 rounded-2xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-3.5">
                       {micNotice && (
                         <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/35 text-amber-900 dark:text-amber-200 text-xs leading-relaxed">
                           {micNotice}
@@ -1945,7 +1920,7 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                       {(liveSpokenDraft || showKeyboardInput) && (
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
-                            <label className="block text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
+                            <label className="block text-[11px] font-semibold text-muted dark:text-muted-dark">
                               Nội dung câu trả lời của bạn (có thể chỉnh lại thuật ngữ nếu cần trước khi gửi):
                             </label>
                             {liveSpokenDraft.trim().length > 0 && (
@@ -1971,7 +1946,7 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                               resetSilenceWatcher();
                             }}
                             placeholder="Nhập hoặc kiểm tra lại nội dung câu trả lời của bạn tại đây..."
-                            className="w-full p-3 rounded-xl bg-white dark:bg-[#111A15] border border-[#DCE8E2] dark:border-[#1E2D24] focus:border-[#10B981] text-xs sm:text-sm text-[#0F172A] dark:text-[#ECFDF5] leading-relaxed focus:outline-none"
+                            className="w-full p-3 rounded-xl bg-white dark:bg-surface-dark border border-line-wash dark:border-line-dark focus:border-brand text-xs sm:text-sm text-ink dark:text-ink-dark leading-relaxed focus:outline-none"
                           />
                         </div>
                       )}
@@ -1986,7 +1961,7 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                             className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer disabled:opacity-50 ${
                               isStudentRecording
                                 ? 'bg-rose-600 hover:bg-rose-700 text-white ring-4 ring-rose-500/25'
-                                : 'bg-[#10B981] hover:bg-[#059669] text-white'
+                                : 'bg-brand hover:bg-brand-hover text-white'
                             }`}
                           >
                             {isTranscribingAudio ? (
@@ -2010,7 +1985,7 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setShowKeyboardInput((v) => !v)}
-                            className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs font-medium text-[#475569] dark:text-[#94A3B8] cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand text-xs font-medium text-muted dark:text-muted-dark cursor-pointer"
                             title="Nhập câu trả lời bằng bàn phím"
                           >
                             <Keyboard className="w-3.5 h-3.5" />
@@ -2023,9 +1998,9 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                             type="button"
                             disabled={isStudentRecording || isTranscribingAudio || isSubmittingTurn}
                             onClick={() => void submitTurnWithAction('ASK_CLARIFICATION')}
-                            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs font-medium text-[#475569] dark:text-[#94A3B8] cursor-pointer disabled:opacity-50"
+                            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand text-xs font-medium text-muted dark:text-muted-dark cursor-pointer disabled:opacity-50"
                           >
-                            <HelpCircle className="w-3.5 h-3.5 text-[#10B981]" />
+                            <HelpCircle className="w-3.5 h-3.5 text-brand" />
                             <span>Chưa rõ câu hỏi</span>
                           </button>
 
@@ -2033,7 +2008,7 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                             type="button"
                             disabled={isStudentRecording || isTranscribingAudio || isSubmittingTurn}
                             onClick={() => void submitTurnWithAction('SKIP_QUESTION')}
-                            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-amber-500 text-xs font-medium text-[#475569] dark:text-[#94A3B8] cursor-pointer disabled:opacity-50"
+                            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-amber-500 text-xs font-medium text-muted dark:text-muted-dark cursor-pointer disabled:opacity-50"
                           >
                             <SkipForward className="w-3.5 h-3.5 text-amber-500" />
                             <span>Xin qua câu này</span>
@@ -2046,7 +2021,7 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                                 isStudentRecording || isTranscribingAudio || isSubmittingTurn
                               }
                               onClick={() => void submitTurnWithAction('ANSWER')}
-                              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0F172A] dark:bg-[#10B981] hover:opacity-90 disabled:opacity-40 text-white text-xs sm:text-sm font-bold cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-ink dark:bg-brand hover:opacity-90 disabled:opacity-40 text-white text-xs sm:text-sm font-bold cursor-pointer"
                             >
                               {isSubmittingTurn ? (
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -2065,18 +2040,13 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                 </div>
 
                 {/* Cột phải (5/12): Khung Nội dung cuộc trò chuyện (giống khung hội thoại bên phải của Google Meet) */}
-                <div className="lg:col-span-5 rounded-2xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] p-4 sm:p-5 flex flex-col justify-between space-y-4">
+                <div className="lg:col-span-5 rounded-2xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark p-4 sm:p-5 flex flex-col justify-between space-y-4">
                   <div className="space-y-3 flex-1 min-h-0 flex flex-col">
-                    <div className="flex items-center justify-between border-b border-[#E2ECE7] dark:border-[#1E2D24] pb-3">
+                    <div className="flex items-center justify-between border-b border-line dark:border-line-dark pb-3">
                       <div className="flex items-center gap-2">
-                        <MessageSquare className="w-4 h-4 text-[#10B981]" />
-                        <div>
-                          <div className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                            Nội dung buổi trao đổi
-                          </div>
-                          <div className="text-[11px] text-[#64748B]">
-                            Nhận xét chi tiết sẽ mở sau khi kết thúc cuộc gọi
-                          </div>
+                        <MessageSquare className="w-4 h-4 text-brand" />
+                        <div className="text-xs sm:text-sm font-bold text-ink dark:text-ink-dark">
+                          Nội dung buổi trao đổi
                         </div>
                       </div>
                     </div>
@@ -2090,16 +2060,16 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                           key={index}
                           className={`p-3.5 rounded-2xl text-xs leading-relaxed space-y-1 ${
                             item.speaker === 'SENIOR_AI'
-                              ? 'bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] text-[#0F172A] dark:text-[#ECFDF5] mr-3'
-                              : 'bg-[#ECFDF5] dark:bg-emerald-950/60 border border-[#10B981]/35 text-[#064E3B] dark:text-emerald-100 ml-5'
+                              ? 'bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card text-ink dark:text-ink-dark mr-3'
+                              : 'bg-ink-dark dark:bg-brand-soft-dark border border-brand/35 text-brand-forest dark:text-brand-bright ml-5'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-bold text-[11px] text-[#059669] dark:text-[#34D399]">
+                            <span className="font-bold text-[11px] text-brand-hover dark:text-brand-bright">
                               {item.speakerLabel}
                             </span>
                             {item.stageTag && item.speaker === 'SENIOR_AI' && (
-                              <span className="text-[10px] text-[#64748B]">
+                              <span className="text-[10px] text-faint">
                                 {item.stageTag}
                               </span>
                             )}
@@ -2108,18 +2078,6 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                         </div>
                       ))}
                     </div>
-                  </div>
-
-                  <div className="pt-3 border-t border-[#E2ECE7] dark:border-[#1E2D24] flex items-center justify-between gap-3 text-[11px] text-[#64748B]">
-                    <span>Hoàn tất buổi phỏng vấn sẽ dùng 1 lượt khả dụng.</span>
-                    <button
-                      type="button"
-                      disabled={isCompletingSession}
-                      onClick={handleCompleteRound2AndOpenReport}
-                      className="px-3.5 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-50 text-white text-xs font-bold shrink-0 cursor-pointer"
-                    >
-                      Xem đánh giá →
-                    </button>
                   </div>
                 </div>
               </div>
@@ -2130,18 +2088,48 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
               BƯỚC 3: BÁO CÁO ĐÁNH GIÁ & NHẬN XÉT SAU PHỎNG VẤN
              ==================================================================== */}
           {stage === 'STAGE_3_REPORT' && (
-            <section className="rounded-2xl bg-white dark:bg-[#111A15] border-2 border-[#10B981] p-6 sm:p-8 space-y-6">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-[#E2ECE7] dark:border-[#1E2D24]">
-                <div className="space-y-1.5">
+            <section className="rounded-2xl bg-white dark:bg-surface-dark border-2 border-brand p-6 sm:p-8 space-y-6">
+              <div className="flex flex-col md:flex-row md:items-center gap-5 pb-5 border-b border-line dark:border-line-dark">
+                {/* Vòng tròn điểm tổng kết buổi phỏng vấn */}
+                {(() => {
+                  const overall = Math.max(0, Math.min(100, completedReport?.overallScore ?? 0));
+                  const ringColor =
+                    overall >= 75 ? 'text-brand' : overall >= 50 ? 'text-sky-500' : 'text-amber-500';
+                  return (
+                    <div className="relative w-24 h-24 shrink-0 mx-auto md:mx-0">
+                      <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90">
+                        <circle cx="60" cy="60" r="52" fill="none" strokeWidth="12" stroke="currentColor" className="text-slate-200 dark:text-slate-700" />
+                        <circle
+                          cx="60"
+                          cy="60"
+                          r="52"
+                          fill="none"
+                          strokeWidth="12"
+                          strokeLinecap="round"
+                          stroke="currentColor"
+                          className={ringColor}
+                          strokeDasharray={2 * Math.PI * 52}
+                          strokeDashoffset={2 * Math.PI * 52 * (1 - overall / 100)}
+                        />
+                      </svg>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center">
+                        <span className="text-xl font-bold text-ink dark:text-ink-dark leading-none">{overall}</span>
+                        <span className="text-[10px] text-faint">/ 100</span>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                <div className="flex-1 space-y-1.5 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold text-[#059669] dark:text-[#34D399]">
-                      Kết quả đánh giá sau phỏng vấn · Còn {interviewCredits} lượt
+                    <span className="text-xs font-semibold text-brand-hover dark:text-brand-bright">
+                      Kết quả buổi phỏng vấn
                     </span>
                     {completedReport?.verdict && (
                       <span
                         className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold ${
                           completedReport.verdict === 'STRONG_FIT'
-                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            ? 'bg-brand/15 text-brand-strong dark:text-brand-bright'
                             : completedReport.verdict === 'POTENTIAL_FIT'
                             ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
                             : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
@@ -2155,10 +2143,10 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                       </span>
                     )}
                   </div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                  <h2 className="text-xl sm:text-2xl font-bold text-ink dark:text-ink-dark">
                     {targetRoleTitle} — {targetCompanyName} ({activeLevelObj.label})
                   </h2>
-                  <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                  <p className="text-xs text-muted dark:text-muted-dark">
                     Người phỏng vấn: <strong>{interviewerName}</strong> ({interviewerTitle}) · Hồ sơ:{' '}
                     <strong>{cvDisplayLabel}</strong>
                   </p>
@@ -2167,15 +2155,15 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setStage('ROUND_1_CV_SCREENING')}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs font-bold text-[#0F172A] dark:text-[#ECFDF5] cursor-pointer shrink-0"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-brand text-xs font-bold text-ink dark:text-ink-dark cursor-pointer shrink-0"
                 >
-                  <RotateCcw className="w-3.5 h-3.5 text-[#10B981]" />
-                  <span>Luyện tập với vị trí / JD khác</span>
+                  <RotateCcw className="w-3.5 h-3.5 text-brand" />
+                  <span>Luyện vị trí / JD khác</span>
                 </button>
               </div>
 
               {completedReport?.summaryFeedback && (
-                <div className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs sm:text-sm text-[#0F172A] dark:text-[#ECFDF5] leading-relaxed">
+                <div className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs sm:text-sm text-ink dark:text-ink-dark leading-relaxed">
                   <strong>Nhận xét tổng quát của {interviewerName}:</strong>{' '}
                   {completedReport.summaryFeedback}
                 </div>
@@ -2185,8 +2173,7 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                 <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/40 flex items-start gap-3 text-xs text-rose-800 dark:text-rose-200">
                   <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
                   <div>
-                    <strong>Lưu ý về độ nhất quán của CV:</strong> Có{' '}
-                    {completedReport?.cvClaimMismatchCount} nội dung kỹ thuật bạn chia sẻ chưa nắm rõ nhưng lại đang liệt kê trong CV. Khi đi phỏng vấn thực tế, bạn nên chỉ giữ lại trên CV những công nghệ mình đã trực tiếp làm và hiểu rõ bản chất.
+                    <strong>{completedReport?.cvClaimMismatchCount} kỹ năng trên CV chưa vững.</strong> Chỉ nên để lại trên CV công nghệ bạn đã trực tiếp làm và hiểu rõ.
                   </div>
                 </div>
               )}
@@ -2196,44 +2183,26 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                   <div className="p-4 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-start gap-3 text-xs text-sky-900 dark:text-sky-200">
                     <ShieldCheck className="w-5 h-5 text-sky-500 shrink-0 mt-0.5" />
                     <div>
-                      <strong>Điểm cộng thái độ chuyên nghiệp:</strong> Bạn đã thẳng thắn chia sẻ những mảng công nghệ chưa từng làm thực tế thay vì trả lời vòng vo đoán mò — đây là thái độ được các Tech Lead đánh giá rất tích cực.
+                      <strong>Điểm cộng thái độ:</strong> Bạn thẳng thắn nhận phần chưa làm qua thay vì đoán mò — điều Tech Lead đánh giá cao.
                     </div>
                   </div>
                 )}
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-3 gap-3">
                 {[
-                  {
-                    label: `Năng lực chuyên môn (${activeLevelObj.label})`,
-                    score: `${completedReport?.overallScore ?? 0} / 100`,
-                    note:
-                      completedReport?.strengths?.[0] ??
-                      `Mức độ nắm vững kiến thức kỹ thuật của vị trí ${targetRoleTitle}.`,
-                  },
-                  {
-                    label: 'Mức độ hiểu sâu dự án trong CV',
-                    score: `${completedReport?.projectDepthScore ?? 0} / 100`,
-                    note:
-                      'Khả năng giải thích rõ luồng xử lý, kiến trúc và cách gỡ lỗi trên chính đồ án đã làm.',
-                  },
-                  {
-                    label: 'Cách diễn đạt & mạch lập luận',
-                    score: `${completedReport?.communicationScore ?? 0} / 100`,
-                    note:
-                      'Sự rõ ràng khi trình bày vấn đề, giải pháp và kết quả thực tế.',
-                  },
+                  { label: 'Chuyên môn', score: completedReport?.overallScore ?? 0 },
+                  { label: 'Hiểu sâu dự án', score: completedReport?.projectDepthScore ?? 0 },
+                  { label: 'Diễn đạt', score: completedReport?.communicationScore ?? 0 },
                 ].map((metric) => (
                   <div
                     key={metric.label}
-                    className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-1.5"
+                    className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
                   >
-                    <div className="text-xs text-[#475569] dark:text-[#94A3B8]">{metric.label}</div>
-                    <div className="text-2xl font-bold text-[#059669] dark:text-[#34D399]">
+                    <div className="text-xs text-muted dark:text-muted-dark">{metric.label}</div>
+                    <div className="text-2xl font-bold text-brand-hover dark:text-brand-bright">
                       {metric.score}
+                      <span className="text-sm text-faint font-semibold"> / 100</span>
                     </div>
-                    <p className="text-xs text-[#0F172A] dark:text-[#ECFDF5] leading-relaxed">
-                      {metric.note}
-                    </p>
                   </div>
                 ))}
               </div>
@@ -2241,11 +2210,11 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
               {(Boolean(completedReport?.strengths?.length) ||
                 Boolean(completedReport?.improvements?.length)) && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                  <div className="p-4 rounded-xl bg-emerald-500/5 border border-[#10B981]/30 space-y-2">
-                    <div className="font-bold text-[#065F46] dark:text-[#34D399]">
-                      Điểm mạnh ghi nhận trong buổi phỏng vấn
+                  <div className="p-4 rounded-xl bg-brand/5 border border-brand/30 space-y-2">
+                    <div className="font-bold text-brand-strong dark:text-brand-bright">
+                      Điểm mạnh
                     </div>
-                    <ul className="list-disc pl-4 space-y-1 text-[#0F172A] dark:text-[#ECFDF5]">
+                    <ul className="list-disc pl-4 space-y-1 text-ink dark:text-ink-dark">
                       {(completedReport?.strengths || []).map((item, idx) => (
                         <li key={idx}>{item}</li>
                       ))}
@@ -2253,9 +2222,9 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                   </div>
                   <div className="p-4 rounded-xl bg-amber-500/5 border border-amber-500/30 space-y-2">
                     <div className="font-bold text-amber-800 dark:text-amber-300">
-                      Những điểm nên ôn kỹ hơn trước khi phỏng vấn thật
+                      Cần ôn thêm
                     </div>
-                    <ul className="list-disc pl-4 space-y-1 text-[#0F172A] dark:text-[#ECFDF5]">
+                    <ul className="list-disc pl-4 space-y-1 text-ink dark:text-ink-dark">
                       {(completedReport?.improvements || []).map((item, idx) => (
                         <li key={idx}>{item}</li>
                       ))}
@@ -2265,8 +2234,8 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
               )}
 
               <div className="space-y-3">
-                <h3 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                  Nhận xét chi tiết từng câu trao đổi
+                <h3 className="text-sm sm:text-base font-bold text-ink dark:text-ink-dark">
+                  Nhận xét từng câu
                 </h3>
                 {completedReport?.turnReviews && completedReport.turnReviews.length > 0 ? (
                   <div className="space-y-3">
@@ -2278,37 +2247,37 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                       return (
                         <div
                           key={`${turn.turnNumber}-${idx}`}
-                          className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-2.5 text-xs"
+                          className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-2.5 text-xs"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-bold text-[#059669] dark:text-[#34D399]">
+                              <span className="font-bold text-brand-hover dark:text-brand-bright">
                                 Câu {turn.turnNumber} · {turn.stageTag}
                               </span>
                               <span className={`px-2 py-0.5 rounded text-[11px] font-semibold ${catBadge.className}`}>
                                 {catBadge.label}
                               </span>
                             </div>
-                            <span className="px-2.5 py-0.5 rounded bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 font-bold">
+                            <span className="px-2.5 py-0.5 rounded bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright font-bold">
                               {turn.score}/100
                             </span>
                           </div>
 
-                          <div className="font-bold text-sm text-[#0F172A] dark:text-[#ECFDF5]">
-                            Câu hỏi: {turn.question}
+                          <div className="font-bold text-sm text-ink dark:text-ink-dark">
+                            {turn.question}
                           </div>
 
-                          <p className="text-[#475569] dark:text-[#94A3B8] italic">
-                            Câu trả lời của bạn: “{turn.candidateAnswer || 'Chưa ghi nhận câu trả lời'}”
+                          <p className="text-muted dark:text-muted-dark italic">
+                            Bạn: “{turn.candidateAnswer || 'Chưa ghi nhận câu trả lời'}”
                           </p>
 
-                          <div className="pt-2 border-t border-[#E2ECE7] dark:border-[#1E2D24] space-y-1.5 text-[#0F172A] dark:text-[#ECFDF5] leading-relaxed">
+                          <div className="pt-2 border-t border-line dark:border-line-dark space-y-1.5 text-ink dark:text-ink-dark leading-relaxed">
                             <div>
-                              <strong>Góp ý chuyên môn:</strong> {turn.feedback}
+                              <strong>Góp ý:</strong> {turn.feedback}
                             </div>
                             {turn.idealAnswerGuide && (
-                              <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-[#065F46] dark:text-emerald-200">
-                                <strong>Gợi ý hướng trả lời tốt hơn:</strong> {turn.idealAnswerGuide}
+                              <div className="p-2.5 rounded-lg bg-brand/10 border border-brand/25 text-brand-strong dark:text-brand-bright">
+                                <strong>Nên trả lời:</strong> {turn.idealAnswerGuide}
                               </div>
                             )}
                           </div>
@@ -2317,8 +2286,8 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                     })}
                   </div>
                 ) : (
-                  <div className="p-5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-dashed border-[#E2ECE7] dark:border-[#1E2D24] text-xs text-[#475569] dark:text-[#94A3B8] text-center">
-                    Buổi phỏng vấn đã kết thúc sớm trước khi có câu trả lời hoàn chỉnh nên chưa có phân tích từng câu.
+                  <div className="p-5 rounded-xl bg-canvas dark:bg-canvas-dark border border-dashed border-line dark:border-line-dark text-xs text-muted dark:text-muted-dark text-center">
+                    Buổi phỏng vấn kết thúc sớm nên chưa có phân tích từng câu.
                   </div>
                 )}
               </div>

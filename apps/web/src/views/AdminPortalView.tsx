@@ -743,16 +743,16 @@ export const AdminPortalView: React.FC = () => {
   const pendingGraduateCount = eligibleGraduates.filter((g) => !g.issuedCertCode).length;
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-[#F7FBF9] dark:bg-[#090F0C] text-[#0F172A] dark:text-[#ECFDF5]">
+    <div className="min-h-screen flex flex-col lg:flex-row bg-canvas dark:bg-canvas-dark text-ink dark:text-ink-dark">
       {/* FIXED LEFT SIDEBAR ONLY — KHÓA CHẶT TRONG CỔNG QUẢN TRỊ (/admin) */}
-      <aside className="w-full lg:w-[272px] shrink-0 lg:h-screen lg:sticky lg:top-0 bg-white dark:bg-[#111A15] border-b lg:border-b-0 lg:border-r border-[#E2ECE7] dark:border-[#1E2D24] p-5 flex flex-col justify-between gap-6">
+      <aside className="w-full lg:w-[272px] shrink-0 lg:h-screen lg:sticky lg:top-0 bg-white dark:bg-surface-dark border-b lg:border-b-0 lg:border-r border-line dark:border-line-dark p-5 flex flex-col justify-between gap-6">
         <div className="space-y-6">
           {/* Brand (Không có nút Trang chủ dẫn sang giao diện Học viên) */}
-          <div className="pb-4 border-b border-[#E2ECE7] dark:border-[#1E2D24]">
-            <div className="text-lg font-bold tracking-tight text-[#0F172A] dark:text-[#ECFDF5]">
+          <div className="pb-4 border-b border-line dark:border-line-dark">
+            <div className="text-lg font-bold tracking-tight text-ink dark:text-ink-dark">
               3T Academy
             </div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#10B981] mt-0.5">
+            <div className="text-[11px] font-bold text-brand mt-0.5">
               Cổng Quản Trị Học Viện
             </div>
           </div>
@@ -775,8 +775,8 @@ export const AdminPortalView: React.FC = () => {
                   }}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                     active
-                      ? 'bg-[#10B981] text-white shadow-xs'
-                      : 'text-[#475569] dark:text-[#94A3B8] hover:bg-[#F7FBF9] dark:hover:bg-[#090F0C] hover:text-[#0F172A] dark:hover:text-white'
+                      ? 'bg-brand text-white shadow-card'
+                      : 'text-muted dark:text-muted-dark hover:bg-canvas dark:hover:bg-canvas-dark hover:text-ink dark:hover:text-white'
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
@@ -788,16 +788,16 @@ export const AdminPortalView: React.FC = () => {
         </div>
 
         {/* Bottom Admin Info & Logout */}
-        <div className="pt-4 border-t border-[#E2ECE7] dark:border-[#1E2D24] space-y-3">
+        <div className="pt-4 border-t border-line dark:border-line-dark space-y-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-full bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright flex items-center justify-center shrink-0">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-bold truncate">
                 {currentUser?.fullName || 'Quản trị viên'}
               </p>
-              <p className="text-[11px] text-[#059669] dark:text-[#34D399] font-semibold truncate">
+              <p className="text-[11px] text-brand-hover dark:text-brand-bright font-semibold truncate">
                 Quản lý Đào tạo &amp; Giáo vụ
               </p>
             </div>
@@ -810,7 +810,7 @@ export const AdminPortalView: React.FC = () => {
               setRole('GUEST');
               navigate('/login');
             }}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#EF4444] text-xs font-semibold text-[#475569] dark:text-[#94A3B8] hover:text-[#EF4444] transition-colors cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-danger text-xs font-semibold text-muted dark:text-muted-dark hover:text-danger transition-colors cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Đăng xuất quyền quản trị</span>
@@ -1005,23 +1005,23 @@ export const AdminPortalView: React.FC = () => {
           return (
             <div className="space-y-6">
               {/* Header + 2 Sub-tabs chuyển đổi chế độ xem */}
-              <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
                   <h1 className="text-2xl font-bold tracking-tight">Tổng quan học viện</h1>
-                  <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] mt-1">
-                    Phân tích tăng trưởng học phí VietQR, tỷ lệ giữ chân học viên giữa các đợt khai giảng và hiệu năng hệ thống AI.
+                  <p className="text-xs sm:text-sm text-muted dark:text-muted-dark mt-1">
+                    Thống kê vận hành học viện.
                   </p>
                 </div>
 
                 {/* 3 Sub-tabs tách biệt bao phủ toàn diện 9/9 chỉ tiêu thống kê Mục 3.6 */}
-                <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] shrink-0">
+                <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark shrink-0">
                   <button
                     type="button"
                     onClick={() => setOverviewSubTab('GROWTH_TUITION')}
                     className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                       overviewSubTab === 'GROWTH_TUITION'
-                        ? 'bg-[#10B981] text-white shadow-xs'
-                        : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
+                        ? 'bg-brand text-white shadow-card'
+                        : 'text-muted dark:text-muted-dark hover:text-ink dark:hover:text-white'
                     }`}
                   >
                     1. Tăng trưởng &amp; Học phí
@@ -1031,8 +1031,8 @@ export const AdminPortalView: React.FC = () => {
                     onClick={() => setOverviewSubTab('COURSE_EFFECTIVENESS')}
                     className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                       overviewSubTab === 'COURSE_EFFECTIVENESS'
-                        ? 'bg-[#10B981] text-white shadow-xs'
-                        : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
+                        ? 'bg-brand text-white shadow-card'
+                        : 'text-muted dark:text-muted-dark hover:text-ink dark:hover:text-white'
                     }`}
                   >
                     2. Chất lượng &amp; Hiệu quả Khóa học
@@ -1042,8 +1042,8 @@ export const AdminPortalView: React.FC = () => {
                     onClick={() => setOverviewSubTab('TRAINING_AI_ANALYTICS')}
                     className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                       overviewSubTab === 'TRAINING_AI_ANALYTICS'
-                        ? 'bg-[#10B981] text-white shadow-xs'
-                        : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
+                        ? 'bg-brand text-white shadow-card'
+                        : 'text-muted dark:text-muted-dark hover:text-ink dark:hover:text-white'
                     }`}
                   >
                     3. Phân tích Trợ lý AI &amp; Nhắc học
@@ -1056,70 +1056,75 @@ export const AdminPortalView: React.FC = () => {
                 <div className="space-y-6">
                   {/* 4 thẻ chỉ số KPI chính */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-5">
-                      <p className="text-xs text-[#475569] dark:text-[#94A3B8] font-medium">
-                        Tổng số học viên đang học
-                      </p>
-                      <p className="text-2xl font-bold font-mono tabular-nums mt-1.5 text-[#0F172A] dark:text-white">
+                    <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-5">
+                      <div className="flex items-center gap-3 mb-3">
+                        <span className="w-10 h-10 rounded-xl bg-brand-soft dark:bg-brand-soft-dark flex items-center justify-center shrink-0">
+                          <Users className="w-5 h-5 text-brand" />
+                        </span>
+                        <p className="text-xs text-muted dark:text-muted-dark font-medium">
+                          Tổng số học viên đang học
+                        </p>
+                      </div>
+                      <p className="text-2xl font-bold tabular-nums text-ink dark:text-white">
                         {(overviewData?.totalStudentsCount ?? 0).toLocaleString('vi-VN')} học viên
-                      </p>
-                      <p className="text-xs text-[#10B981] font-semibold mt-1">
-                        Dữ liệu đồng bộ từ hệ thống
                       </p>
                     </div>
 
-                    <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-5">
-                      <p className="text-xs text-[#475569] dark:text-[#94A3B8] font-medium">
-                        Học phí VietQR thu trong tháng
-                      </p>
-                      <p className="text-2xl font-bold font-mono tabular-nums mt-1.5 text-[#10B981]">
+                    <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-5">
+                      <div className="flex items-center gap-3 mb-3">
+                        <span className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950/40 flex items-center justify-center shrink-0">
+                          <Receipt className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+                        </span>
+                        <p className="text-xs text-muted dark:text-muted-dark font-medium">
+                          Học phí VietQR thu trong tháng
+                        </p>
+                      </div>
+                      <p className="text-2xl font-bold tabular-nums text-brand">
                         {formatCurrencyVnd(overviewData?.totalRevenueVnd ?? 0)}
                       </p>
-                      <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-1">
+                      <p className="text-xs text-muted dark:text-muted-dark mt-1">
                         Đối soát tự động qua SePay Webhook
                       </p>
                     </div>
 
-                    <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-5">
-                      <p className="text-xs text-[#475569] dark:text-[#94A3B8] font-medium">
-                        Số lớp đang vận hành
-                      </p>
-                      <p className="text-2xl font-bold font-mono tabular-nums mt-1.5">
+                    <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-5">
+                      <div className="flex items-center gap-3 mb-3">
+                        <span className="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-950/40 flex items-center justify-center shrink-0">
+                          <GraduationCap className="w-5 h-5 text-sky-600 dark:text-sky-400" />
+                        </span>
+                        <p className="text-xs text-muted dark:text-muted-dark font-medium">
+                          Số lớp đang vận hành
+                        </p>
+                      </div>
+                      <p className="text-2xl font-bold tabular-nums text-ink dark:text-white">
                         {overviewData?.activeCohortsCount ?? cohorts.length} lớp học
-                      </p>
-                      <p className="text-xs text-[#10B981] font-semibold mt-1">
-                        Theo dõi thời gian thực
                       </p>
                     </div>
 
-                    <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-5">
-                      <p className="text-xs text-[#475569] dark:text-[#94A3B8] font-medium">
-                        Số chứng chỉ số đã cấp
-                      </p>
-                      <p className="text-2xl font-bold font-mono tabular-nums mt-1.5 text-[#0F172A] dark:text-white">
+                    <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-5">
+                      <div className="flex items-center gap-3 mb-3">
+                        <span className="w-10 h-10 rounded-xl bg-violet-100 dark:bg-violet-950/40 flex items-center justify-center shrink-0">
+                          <Award className="w-5 h-5 text-violet-600 dark:text-violet-400" />
+                        </span>
+                        <p className="text-xs text-muted dark:text-muted-dark font-medium">
+                          Số chứng chỉ số đã cấp
+                        </p>
+                      </div>
+                      <p className="text-2xl font-bold tabular-nums text-ink dark:text-white">
                         {(overviewData?.issuedCertificatesCount ?? Object.keys(certificates).length).toLocaleString('vi-VN')} chứng chỉ
-                      </p>
-                      <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-1">
-                        Đạt chuẩn đầu ra của học viện
                       </p>
                     </div>
                   </div>
 
                   {/* Biểu đồ Tăng trưởng Doanh thu & Ghi danh mới */}
-                  <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-4">
+                  <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <div className="text-xs font-mono font-bold text-[#059669] dark:text-[#34D399]">
-                          TĂNG TRƯỞNG DOANH THU &amp; GHI DANH MỚI
-                        </div>
-                        <h2 className="text-base sm:text-lg font-bold mt-0.5">
+                        <h2 className="text-base sm:text-lg font-bold">
                           Doanh thu học phí VietQR &amp; Học viên ghi danh mới theo tháng
                         </h2>
-                        <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                          Di chuột vào từng tháng để xem chi tiết doanh thu học phí, số lượng học viên mới và tỷ lệ đối soát tự động.
-                        </p>
                       </div>
-                      <span className="text-xs font-mono font-semibold text-[#059669] dark:text-[#34D399]">
+                      <span className="text-xs tabular-nums font-semibold text-brand-hover dark:text-brand-bright">
                         6 tháng gần nhất · Năm 2026
                       </span>
                     </div>
@@ -1128,23 +1133,20 @@ export const AdminPortalView: React.FC = () => {
                   </div>
 
                   {/* Danh sách các lớp có buổi học trực tuyến trong ngày */}
-                  <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-4">
+                  <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h2 className="text-base font-bold">
                           Các lớp có buổi học trực tuyến hôm nay
                         </h2>
-                        <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                          Cập nhật trực tiếp theo lịch giảng dạy trực tuyến trong ngày
-                        </p>
                       </div>
-                      <span className="text-xs font-mono font-semibold text-[#10B981]">
+                      <span className="text-xs tabular-nums font-semibold text-brand">
                         {todaySessionsList.length} ca học hôm nay
                       </span>
                     </div>
 
                     {todaySessionsList.length === 0 ? (
-                      <div className="p-5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-dashed border-[#E2ECE7] dark:border-[#1E2D24] text-center text-xs text-[#475569] dark:text-[#94A3B8]">
+                      <div className="p-5 rounded-xl bg-canvas dark:bg-canvas-dark border border-dashed border-line dark:border-line-dark text-center text-xs text-muted dark:text-muted-dark">
                         Hôm nay không có ca dạy trực tuyến nào đang mở hoặc lên lịch diễn ra.
                       </div>
                     ) : (
@@ -1156,28 +1158,28 @@ export const AdminPortalView: React.FC = () => {
                           return (
                             <div
                               key={sess.id}
-                              className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] flex flex-wrap items-center justify-between gap-4"
+                              className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex flex-wrap items-center justify-between gap-4"
                             >
                               <div className="space-y-1">
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <span className="text-xs font-mono font-bold text-[#059669] dark:text-[#34D399]">
+                                  <span className="text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">
                                     {sessCohort?.code || 'LỚP HỌC'}
                                   </span>
-                                  <span className="text-xs text-[#475569] dark:text-[#94A3B8]">·</span>
+                                  <span className="text-xs text-muted dark:text-muted-dark">·</span>
                                   <span className="text-sm font-bold">
                                     {sessCohort?.name || 'Đợt học đang vận hành'}
                                   </span>
                                 </div>
-                                <p className="text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+                                <p className="text-xs font-semibold text-ink dark:text-ink-dark">
                                   Buổi {sess.sessionOrder}: {sess.title}
                                 </p>
-                                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                                <p className="text-xs text-muted dark:text-muted-dark">
                                   Giảng viên: {sess.hostInstructorName} · Sĩ số:{' '}
                                   {sessCohort?.enrolledCount ?? 0} học viên
                                 </p>
                               </div>
 
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#D1FAE5] dark:bg-[#065F46]/40 text-[#065F46] dark:text-[#34D399] text-xs font-bold">
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-soft dark:bg-brand-strong/40 text-brand-strong dark:text-brand-bright text-xs font-bold">
                                 <CheckCircle2 className="w-3.5 h-3.5" />
                                 {sess.status === 'LIVE'
                                   ? 'Đang phát trực tuyến (LIVE)'
@@ -1220,37 +1222,34 @@ export const AdminPortalView: React.FC = () => {
                 <div className="space-y-6">
                   {/* 3 Thẻ thống kê nhanh */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-5 space-y-1">
-                      <span className="text-[11px] font-mono font-bold text-[#059669] dark:text-[#34D399]">
+                    <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-5 space-y-1">
+                      <span className="text-[11px] tabular-nums font-bold text-brand-hover dark:text-brand-bright">
                         MỨC ĐỘ CHUYÊN CẦN CỦA HỌC VIÊN
                       </span>
-                      <div className="text-lg font-bold font-mono">
+                      <div className="text-lg font-bold tabular-nums">
                         Đúng hạn: {enrollmentsList.filter((e) => e.riskLevel === 'LOW').length} · Lưu ý:{' '}
                         {enrollmentsList.filter((e) => e.riskLevel === 'MEDIUM').length} · Cần hỗ trợ:{' '}
                         {enrollmentsList.filter((e) => e.riskLevel === 'HIGH').length}
                       </div>
-                      <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                        Phân loại mức độ chuyên cần và tiến độ học tập của học viên trên toàn hệ thống.
-                      </p>
                     </div>
 
-                    <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-5 space-y-1">
-                      <span className="text-[11px] font-mono font-bold text-[#059669] dark:text-[#34D399]">
+                    <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-5 space-y-1">
+                      <span className="text-[11px] tabular-nums font-bold text-brand-hover dark:text-brand-bright">
                         CHỦ ĐỀ THẮC MẮC NHIỀU NHẤT
                       </span>
                       <div className="text-lg font-bold">
                         {topDetectedTopicsText}
                       </div>
-                      <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                      <p className="text-xs text-muted dark:text-muted-dark">
                         {chatMessagesList.filter((m) => m.detectedTopic !== null).length} lượt câu hỏi được gắn nhãn chủ đề kỹ thuật từ cơ sở dữ liệu.
                       </p>
                     </div>
 
-                    <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-5 space-y-1">
-                      <span className="text-[11px] font-mono font-bold text-[#059669] dark:text-[#34D399]">
+                    <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-5 space-y-1">
+                      <span className="text-[11px] tabular-nums font-bold text-brand-hover dark:text-brand-bright">
                         HIỆU QUẢ LỜI NHẮC ÔN TẬP
                       </span>
-                      <div className="text-lg font-bold font-mono text-[#10B981]">
+                      <div className="text-lg font-bold tabular-nums text-brand">
                         {notificationsList.filter((n) => n.actedAt !== null).length}/
                         {notificationsList.length} HV quay lại học (
                         {notificationsList.length > 0
@@ -1262,7 +1261,7 @@ export const AdminPortalView: React.FC = () => {
                           : 0}
                         %)
                       </div>
-                      <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                      <p className="text-xs text-muted dark:text-muted-dark">
                         Đã xem thông báo: {notificationsList.filter((n) => n.isRead).length}/
                         {notificationsList.length} lượt nhắc.
                       </p>
@@ -1272,20 +1271,20 @@ export const AdminPortalView: React.FC = () => {
                   {/* Hàng 1: Biểu đồ 1 (Cohort Retention & Dropout) & Biểu đồ 2 (AI Token, Questions & Latency) */}
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
                     {/* Biểu đồ 1: Tỷ lệ Hoàn thành, Giữ chân & Tỷ lệ Bỏ học giữa các Đợt khai giảng */}
-                    <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 flex flex-col justify-between space-y-4">
+                    <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 flex flex-col justify-between space-y-4">
                       <div className="space-y-1">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-mono font-bold text-[#059669] dark:text-[#34D399]">
+                          <span className="text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">
                             1. TỶ LỆ GIỮ CHÂN &amp; TỐT NGHIỆP GIỮA CÁC ĐỢT KHAI GIẢNG
                           </span>
-                          <span className="text-[11px] font-mono text-[#059669] dark:text-[#34D399] font-bold">
+                          <span className="text-[11px] tabular-nums text-brand-hover dark:text-brand-bright font-bold">
                             Tỷ lệ giữ chân: {retentionRatePct}%
                           </span>
                         </div>
                         <h2 className="text-base sm:text-lg font-bold">
                           So sánh Đang theo học, Đã tốt nghiệp &amp; Bảo lưu / Rút hồ sơ
                         </h2>
-                        <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                        <p className="text-xs text-muted dark:text-muted-dark">
                           Đối chiếu chất lượng hoàn thành khóa học giữa các đợt mở lớp K01, K02, K04.
                         </p>
                       </div>
@@ -1314,22 +1313,19 @@ export const AdminPortalView: React.FC = () => {
                     </div>
 
                     {/* Biểu đồ 2: Hoạt động & Hiệu năng Hệ thống AI */}
-                    <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 flex flex-col justify-between space-y-4">
+                    <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 flex flex-col justify-between space-y-4">
                       <div className="space-y-1">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-mono font-bold text-[#059669] dark:text-[#34D399]">
+                          <span className="text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">
                             2. HOẠT ĐỘNG &amp; HIỆU NĂNG HỆ THỐNG AI THEO TUẦN
                           </span>
-                          <span className="text-[11px] font-mono text-sky-600 dark:text-sky-400 font-bold">
+                          <span className="text-[11px] tabular-nums text-sky-600 dark:text-sky-400 font-bold">
                             Độ trễ TB: {avgLatencyMs} ms
                           </span>
                         </div>
                         <h2 className="text-base sm:text-lg font-bold">
                           Số câu hỏi giải đáp &amp; Tốc độ phản hồi Trợ giảng AI
                         </h2>
-                        <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                          Thống kê lưu lượng câu hỏi được giải đáp theo tuần và tốc độ phản hồi thực tế của hệ thống.
-                        </p>
                       </div>
 
                       <SmoothAreaLineChart
@@ -1343,9 +1339,9 @@ export const AdminPortalView: React.FC = () => {
                         secondarySeriesLabel="Độ trễ phản hồi (ms)"
                       />
 
-                      <div className="pt-2 border-t border-[#E2ECE7] dark:border-[#1E2D24] flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569] dark:text-[#94A3B8]">
+                      <div className="pt-2 border-t border-line dark:border-line-dark flex flex-wrap items-center justify-between gap-2 text-xs text-muted dark:text-muted-dark">
                         <span>Tổng cộng {studentMsgs.length} câu hỏi học viên đã được Trợ giảng AI giải đáp.</span>
-                        <span className="font-mono font-bold text-[#059669] dark:text-[#34D399] tabular-nums">
+                        <span className="tabular-nums font-bold text-brand-hover dark:text-brand-bright ">
                           {fastLatencyPct}% phản hồi &lt; 800ms
                         </span>
                       </div>
@@ -1353,20 +1349,17 @@ export const AdminPortalView: React.FC = () => {
                   </div>
 
                   {/* Hàng 2: Biểu đồ 3 — Đánh giá Khóa học */}
-                  <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-5">
+                  <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <div className="text-xs font-mono font-bold text-[#059669] dark:text-[#34D399]">
+                        <div className="text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">
                           3. PHÂN BỔ ĐÁNH GIÁ KHÓA HỌC (1 – 5 SAO)
                         </div>
                         <h2 className="text-base sm:text-lg font-bold mt-0.5">
                           Mức độ hài lòng của học viên thực tế trên hệ thống
                         </h2>
-                        <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                          Tổng hợp từ đánh giá thực tế của học viên đã theo học tại học viện.
-                        </p>
                       </div>
-                      <span className="text-xs font-mono font-bold text-[#059669] dark:text-[#34D399]">
+                      <span className="text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">
                         {totalReviewsCount > 0
                           ? `${highRatingPct}% đánh giá 4 – 5 sao (${totalReviewsCount} đánh giá)`
                           : 'Chưa có đánh giá'}
@@ -1395,14 +1388,14 @@ export const AdminPortalView: React.FC = () => {
                 <h1 className="text-2xl font-bold tracking-tight">
                   Chương trình đào tạo &amp; Phiên bản Đề cương theo Năm học
                 </h1>
-                <p className="text-sm text-[#475569] dark:text-[#94A3B8] mt-1">
-                  Admin là người duy nhất thiết lập tên các buổi học, thứ tự buổi học và quản lý phiên bản đề cương riêng cho từng đợt mở lớp (Phiên bản 2025 vs Phiên bản 2026 mới).
+                <p className="text-sm text-muted dark:text-muted-dark mt-1">
+                  Quản lý đề cương theo phiên bản năm học cho từng đợt mở lớp.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowCreateCourseForm((prev) => !prev)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Tạo chương trình đào tạo gốc mới
@@ -1410,7 +1403,7 @@ export const AdminPortalView: React.FC = () => {
             </div>
 
             {courseSavedNotice && (
-              <div className="p-4 rounded-xl bg-[#D1FAE5] dark:bg-[#065F46]/40 text-[#065F46] dark:text-[#34D399] text-xs font-bold flex items-center gap-2">
+              <div className="p-4 rounded-xl bg-brand-soft dark:bg-brand-strong/40 text-brand-strong dark:text-brand-bright text-xs font-bold flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>{courseSavedNotice}</span>
               </div>
@@ -1420,7 +1413,7 @@ export const AdminPortalView: React.FC = () => {
             {showCreateCourseForm && (
               <form
                 onSubmit={handleSaveNewCourse}
-                className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#10B981] p-6 space-y-4"
+                className="bg-white dark:bg-surface-dark rounded-2xl border border-brand p-6 space-y-4"
               >
                 <h2 className="text-base font-bold">Tạo chương trình đào tạo gốc mới</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1432,7 +1425,7 @@ export const AdminPortalView: React.FC = () => {
                       value={courseFormTitle}
                       onChange={(e) => setCourseFormTitle(e.target.value)}
                       placeholder="VD: Kỹ Sư Dữ Liệu Lớn & Tự Động Hóa"
-                      className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm"
+                      className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm"
                     />
                   </div>
                   <div>
@@ -1440,7 +1433,7 @@ export const AdminPortalView: React.FC = () => {
                     <select
                       value={courseFormCategory}
                       onChange={(e) => setCourseFormCategory(e.target.value as CourseCategory)}
-                      className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm"
+                      className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm"
                     >
                       <option value="Trí tuệ nhân tạo & AI">Trí tuệ nhân tạo &amp; AI</option>
                       <option value="Lập trình Backend & Hệ thống">
@@ -1458,7 +1451,7 @@ export const AdminPortalView: React.FC = () => {
                     value={courseFormDesc}
                     onChange={(e) => setCourseFormDesc(e.target.value)}
                     placeholder="Tóm tắt mục tiêu đào tạo..."
-                    className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm"
+                    className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm"
                   />
                 </div>
                 <div>
@@ -1469,20 +1462,20 @@ export const AdminPortalView: React.FC = () => {
                     type="text"
                     value={courseFormSkills}
                     onChange={(e) => setCourseFormSkills(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm"
+                    className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm"
                   />
                 </div>
                 <div className="flex justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setShowCreateCourseForm(false)}
-                    className="px-4 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-semibold cursor-pointer"
+                    className="px-4 py-2 rounded-xl border border-line dark:border-line-dark text-xs font-semibold cursor-pointer"
                   >
                     Hủy
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl bg-[#10B981] text-white text-xs font-bold cursor-pointer"
+                    className="px-5 py-2 rounded-xl bg-brand text-white text-xs font-bold cursor-pointer"
                   >
                     Lưu khóa học gốc
                   </button>
@@ -1502,8 +1495,8 @@ export const AdminPortalView: React.FC = () => {
                   }}
                   className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     selectedCourseForVersionId === course.id
-                      ? 'bg-[#10B981] text-white shadow-xs'
-                      : 'bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24]'
+                      ? 'bg-brand text-white shadow-card'
+                      : 'bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card'
                   }`}
                 >
                   {course.title}
@@ -1512,14 +1505,14 @@ export const AdminPortalView: React.FC = () => {
             </div>
 
             {/* Khung Quản lý Phiên bản Đề cương theo Năm học (Phiên bản 2025 vs Phiên bản 2026 mới) */}
-            <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-6">
-              <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#E2ECE7] dark:border-[#1E2D24]">
+            <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-6">
+              <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-line dark:border-line-dark">
                 <div className="space-y-1">
-                  <span className="text-xs font-bold px-2.5 py-0.5 rounded bg-[#D1FAE5] dark:bg-[#065F46]/40 text-[#065F46] dark:text-[#34D399]">
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded bg-brand-soft dark:bg-brand-strong/40 text-brand-strong dark:text-brand-bright">
                     {currentCourseobj.category}
                   </span>
                   <h2 className="text-xl font-bold mt-1">{currentCourseobj.title}</h2>
-                  <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                  <p className="text-xs text-muted dark:text-muted-dark">
                     {currentCourseobj.shortDescription}
                   </p>
                 </div>
@@ -1527,7 +1520,7 @@ export const AdminPortalView: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleCloneNewVersion}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#10B981] text-[#059669] dark:text-[#34D399] hover:bg-[#D1FAE5]/30 text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-brand text-brand-hover dark:text-brand-bright hover:bg-brand-soft/30 text-xs font-bold cursor-pointer"
                 >
                   <GitBranch className="w-4 h-4" />
                   <span>Nhân bản tạo Phiên bản Đề cương năm mới</span>
@@ -1536,7 +1529,7 @@ export const AdminPortalView: React.FC = () => {
 
               {/* Bộ chuyển đổi giữa Phiên bản 2025 (Đợt K01) và Phiên bản 2026 mới (Đợt K02, K03) */}
               <div className="space-y-3">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
+                <label className="block text-xs font-bold text-muted dark:text-muted-dark">
                   Chọn Phiên bản Đề cương theo Đợt mở lớp / Năm học:
                 </label>
 
@@ -1553,30 +1546,30 @@ export const AdminPortalView: React.FC = () => {
                         }}
                         className={`text-left p-4 rounded-2xl border transition-all cursor-pointer space-y-1.5 ${
                           isSelected
-                            ? 'bg-[#D1FAE5]/50 dark:bg-emerald-950/60 border-2 border-[#10B981]'
-                            : 'bg-[#F7FBF9] dark:bg-[#090F0C] border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981]'
+                            ? 'bg-brand-soft/50 dark:bg-brand-soft-dark border-2 border-brand'
+                            : 'bg-canvas dark:bg-canvas-dark border-line dark:border-line-dark hover:border-brand'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-xs font-bold text-[#059669] dark:text-[#34D399]">
+                          <span className="tabular-nums text-xs font-bold text-brand-hover dark:text-brand-bright">
                             {ver.yearTag} · {ver.sessions.length} buổi học
                           </span>
                           {ver.isLockedHistorical ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-[#475569] dark:text-[#94A3B8]">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-muted dark:text-muted-dark">
                               <Lock className="w-3 h-3" />
                               Bảo toàn cho Khóa K01 cũ
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded bg-[#10B981] text-white">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded bg-brand text-white">
                               <Edit3 className="w-3 h-3" />
                               Cho phép sửa &amp; thêm buổi mới
                             </span>
                           )}
                         </div>
-                        <div className="text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                        <div className="text-sm font-bold text-ink dark:text-ink-dark">
                           {ver.versionLabel}
                         </div>
-                        <div className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                        <div className="text-xs text-muted dark:text-muted-dark">
                           {ver.appliedCohortsText}
                         </div>
                       </button>
@@ -1592,7 +1585,7 @@ export const AdminPortalView: React.FC = () => {
                     <h3 className="text-base font-bold">
                       Chi tiết Đề cương: {activeVersionObj.versionLabel} ({activeVersionObj.sessions.length} buổi)
                     </h3>
-                    <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                    <p className="text-xs text-muted dark:text-muted-dark">
                       {activeVersionObj.isLockedHistorical
                         ? 'Phiên bản năm 2025 của Đợt K01 được khóa cố định để học viên cũ xem lại lịch sử học tập không bị xáo trộn.'
                         : 'Bạn đang ở Phiên bản 2026 mới (Áp dụng cho Đợt K02, K03): Có thể sửa tên buổi học, đổi thứ tự buổi hoặc thêm buổi học mới hoàn toàn độc lập với Đợt K01.'}
@@ -1604,11 +1597,11 @@ export const AdminPortalView: React.FC = () => {
                   {activeVersionObj.sessions.map((item, idx) => (
                     <div
                       key={item.order}
-                      className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
                       <div className="space-y-1 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[#D1FAE5] dark:bg-[#065F46]/40 text-[#065F46] dark:text-[#34D399]">
+                          <span className="text-xs tabular-nums font-bold px-2 py-0.5 rounded bg-brand-soft dark:bg-brand-strong/40 text-brand-strong dark:text-brand-bright">
                             Buổi {item.order}
                           </span>
                           {editingSessionOrder === item.order ? (
@@ -1617,30 +1610,30 @@ export const AdminPortalView: React.FC = () => {
                                 type="text"
                                 value={editingSessionTitleVal}
                                 onChange={(e) => setEditingSessionTitleVal(e.target.value)}
-                                className="flex-1 px-3 py-1.5 rounded-lg bg-white dark:bg-[#111A15] border border-[#10B981] text-xs sm:text-sm font-bold"
+                                className="flex-1 px-3 py-1.5 rounded-lg bg-white dark:bg-surface-dark border border-brand text-xs sm:text-sm font-bold"
                               />
                               <button
                                 type="button"
                                 onClick={() => handleSaveEditedSessionTitle(item.order)}
-                                className="px-3 py-1.5 rounded-lg bg-[#10B981] text-white text-xs font-bold cursor-pointer"
+                                className="px-3 py-1.5 rounded-lg bg-brand text-white text-xs font-bold cursor-pointer"
                               >
                                 Lưu tên buổi
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setEditingSessionOrder(null)}
-                                className="px-2.5 py-1.5 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] text-xs cursor-pointer"
+                                className="px-2.5 py-1.5 rounded-lg border border-line dark:border-line-dark text-xs cursor-pointer"
                               >
                                 Hủy
                               </button>
                             </div>
                           ) : (
-                            <span className="text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                            <span className="text-sm font-bold text-ink dark:text-ink-dark">
                               {item.title}
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                        <p className="text-xs text-muted dark:text-muted-dark">
                           {item.summary}
                         </p>
                       </div>
@@ -1653,9 +1646,9 @@ export const AdminPortalView: React.FC = () => {
                               setEditingSessionOrder(item.order);
                               setEditingSessionTitleVal(item.title);
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs font-semibold cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand text-xs font-semibold cursor-pointer"
                           >
-                            <Edit3 className="w-3.5 h-3.5 text-[#10B981]" />
+                            <Edit3 className="w-3.5 h-3.5 text-brand" />
                             <span>Sửa tên buổi</span>
                           </button>
 
@@ -1664,7 +1657,7 @@ export const AdminPortalView: React.FC = () => {
                             disabled={idx === 0}
                             onClick={() => handleMoveSessionOrder(idx, 'UP')}
                             title="Đẩy thứ tự buổi học lên"
-                            className="p-1.5 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] disabled:opacity-40 cursor-pointer"
+                            className="p-1.5 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand disabled:opacity-40 cursor-pointer"
                           >
                             <ArrowUp className="w-3.5 h-3.5" />
                           </button>
@@ -1674,7 +1667,7 @@ export const AdminPortalView: React.FC = () => {
                             disabled={idx === activeVersionObj.sessions.length - 1}
                             onClick={() => handleMoveSessionOrder(idx, 'DOWN')}
                             title="Hạ thứ tự buổi học xuống"
-                            className="p-1.5 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] disabled:opacity-40 cursor-pointer"
+                            className="p-1.5 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand disabled:opacity-40 cursor-pointer"
                           >
                             <ArrowDown className="w-3.5 h-3.5" />
                           </button>
@@ -1688,9 +1681,9 @@ export const AdminPortalView: React.FC = () => {
                 {!activeVersionObj.isLockedHistorical && (
                   <form
                     onSubmit={handleAddSessionToVersion}
-                    className="p-5 rounded-2xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#10B981]/60 space-y-3"
+                    className="p-5 rounded-2xl bg-canvas dark:bg-canvas-dark border border-brand/60 space-y-3"
                   >
-                    <div className="flex items-center gap-2 text-xs font-bold text-[#059669] dark:text-[#34D399]">
+                    <div className="flex items-center gap-2 text-xs font-bold text-brand-hover dark:text-brand-bright">
                       <Plus className="w-4 h-4" />
                       <span>
                         Thêm buổi học mới vào {activeVersionObj.versionLabel} (Độc lập với Đợt K01 năm 2025)
@@ -1704,7 +1697,7 @@ export const AdminPortalView: React.FC = () => {
                         value={newSessionTitleInput}
                         onChange={(e) => setNewSessionTitleInput(e.target.value)}
                         placeholder={`Tên Buổi ${activeVersionObj.sessions.length + 1} mới (VD: Tích hợp công cụ tự động hóa mới 2026)...`}
-                        className="sm:col-span-2 px-3.5 py-2 rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs"
+                        className="sm:col-span-2 px-3.5 py-2 rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card text-xs"
                       />
                       <div className="flex gap-2">
                         <input
@@ -1712,11 +1705,11 @@ export const AdminPortalView: React.FC = () => {
                           value={newSessionSummaryInput}
                           onChange={(e) => setNewSessionSummaryInput(e.target.value)}
                           placeholder="Tóm tắt trọng tâm buổi học..."
-                          className="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs"
+                          className="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card text-xs"
                         />
                         <button
                           type="submit"
-                          className="px-4 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold shrink-0 cursor-pointer"
+                          className="px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold shrink-0 cursor-pointer"
                         >
                           Thêm buổi học
                         </button>
@@ -1736,17 +1729,17 @@ export const AdminPortalView: React.FC = () => {
           <div className="space-y-6">
             <div>
               <h1 className="text-2xl font-bold tracking-tight">Mở lớp khai giảng theo Phiên bản Đề cương</h1>
-              <p className="text-sm text-[#475569] dark:text-[#94A3B8] mt-1">
-                Tạo các đợt mở lớp mới (Khóa K01, Khóa K02...) và chọn Phiên bản Đề cương năm học áp dụng riêng cho từng đợt mở lớp.
+              <p className="text-sm text-muted dark:text-muted-dark mt-1">
+                Chọn phiên bản đề cương áp dụng cho mỗi đợt.
               </p>
             </div>
 
             <form
               onSubmit={handleCreateCohort}
-              className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-4"
+              className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-4"
             >
               <div className="flex items-center gap-2">
-                <Layers className="w-5 h-5 text-[#10B981]" />
+                <Layers className="w-5 h-5 text-brand" />
                 <h2 className="text-base font-bold">
                   Tạo đợt mở lớp mới &amp; Chọn Phiên bản Đề cương áp dụng
                 </h2>
@@ -1760,7 +1753,7 @@ export const AdminPortalView: React.FC = () => {
                   <select
                     value={newCohortCourseId}
                     onChange={(e) => setNewCohortCourseId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm"
+                    className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm"
                   >
                     {courseCatalog.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -1777,7 +1770,7 @@ export const AdminPortalView: React.FC = () => {
                   <select
                     value={newCohortCurriculumVersion}
                     onChange={(e) => setNewCohortCurriculumVersion(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-[#10B981] bg-[#D1FAE5]/30 dark:bg-emerald-950/40 text-xs sm:text-sm font-bold text-[#065F46] dark:text-[#34D399]"
+                    className="w-full px-3 py-2 rounded-xl border border-brand bg-brand-soft/30 dark:bg-brand-soft-dark text-xs sm:text-sm font-bold text-brand-strong dark:text-brand-bright"
                   >
                     <option value="v2026">
                       Phiên bản 2026 mới (v2026 — Cập nhật công nghệ mới)
@@ -1794,7 +1787,7 @@ export const AdminPortalView: React.FC = () => {
                     type="text"
                     value={newCohortCode}
                     onChange={(e) => setNewCohortCode(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm font-mono"
+                    className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm font-mono"
                   />
                 </div>
 
@@ -1804,7 +1797,7 @@ export const AdminPortalView: React.FC = () => {
                     type="text"
                     value={newCohortName}
                     onChange={(e) => setNewCohortName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm"
+                    className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm"
                   />
                 </div>
 
@@ -1815,7 +1808,7 @@ export const AdminPortalView: React.FC = () => {
                     min={0}
                     value={newCohortTuition}
                     onChange={(e) => setNewCohortTuition(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm font-mono"
+                    className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm font-mono"
                   />
                 </div>
 
@@ -1827,7 +1820,7 @@ export const AdminPortalView: React.FC = () => {
                     max={500}
                     value={newCohortMaxSeats}
                     onChange={(e) => setNewCohortMaxSeats(Math.max(1, Number(e.target.value) || 35))}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm font-mono"
+                    className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm font-mono"
                   />
                 </div>
 
@@ -1837,7 +1830,7 @@ export const AdminPortalView: React.FC = () => {
                     type="date"
                     value={newCohortOpenRegDate}
                     onChange={(e) => setNewCohortOpenRegDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm font-mono"
+                    className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm font-mono"
                   />
                 </div>
 
@@ -1847,7 +1840,7 @@ export const AdminPortalView: React.FC = () => {
                     type="date"
                     value={newCohortStart}
                     onChange={(e) => setNewCohortStart(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm font-mono"
+                    className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm font-mono"
                   />
                 </div>
 
@@ -1856,7 +1849,7 @@ export const AdminPortalView: React.FC = () => {
                   <select
                     value={newCohortInstructor}
                     onChange={(e) => setNewCohortInstructor(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm"
+                    className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm"
                   >
                     {instructorAccounts.length > 0 ? (
                       instructorAccounts.map((inst) => (
@@ -1875,24 +1868,18 @@ export const AdminPortalView: React.FC = () => {
               </div>
 
               {/* BỘ THIẾT LẬP CA HỌC TRONG TUẦN (SCHEDULE SLOTS BUILDER — POSTGRESQL JSONB) */}
-              <div className="p-5 rounded-2xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#10B981]/40 space-y-4">
+              <div className="p-5 rounded-2xl bg-canvas dark:bg-canvas-dark border border-brand/40 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div className="text-xs font-mono font-bold text-[#059669] dark:text-[#34D399]">
-                      THIẾT LẬP LỊCH HỌC TRONG TUẦN
-                    </div>
-                    <h3 className="text-sm sm:text-base font-bold mt-0.5">
+                    <h3 className="text-sm sm:text-base font-bold">
                       Thiết lập các Ca học trong tuần (Hỗ trợ khung giờ khác nhau cho từng Thứ)
                     </h3>
-                    <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                      Chọn Thứ trong tuần, Giờ bắt đầu và Giờ kết thúc riêng biệt cho từng buổi học.
-                    </p>
                   </div>
 
                   <button
                     type="button"
                     onClick={handleAddScheduleSlot}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Thêm buổi học trong tuần</span>
@@ -1901,7 +1888,7 @@ export const AdminPortalView: React.FC = () => {
 
                 {/* Các mẫu chọn nhanh (Presets) */}
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
+                  <span className="text-[11px] font-semibold text-muted dark:text-muted-dark">
                     Mẫu nhanh:
                   </span>
                   <button
@@ -1912,7 +1899,7 @@ export const AdminPortalView: React.FC = () => {
                         { dayOfWeek: 5, startTime: '16:30', endTime: '18:30' },
                       ])
                     }
-                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-[11px] font-semibold cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand text-[11px] font-semibold cursor-pointer"
                   >
                     Khác giờ: Thứ 2 (19:30 - 21:30) · Thứ 6 (16:30 - 18:30)
                   </button>
@@ -1924,7 +1911,7 @@ export const AdminPortalView: React.FC = () => {
                         { dayOfWeek: 6, startTime: '19:30', endTime: '21:30' },
                       ])
                     }
-                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-[11px] font-semibold cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand text-[11px] font-semibold cursor-pointer"
                   >
                     Cùng giờ: Thứ 3 &amp; Thứ 7 (19:30 - 21:30)
                   </button>
@@ -1936,7 +1923,7 @@ export const AdminPortalView: React.FC = () => {
                         { dayOfWeek: 0, startTime: '15:00', endTime: '17:00' },
                       ])
                     }
-                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-[11px] font-semibold cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand text-[11px] font-semibold cursor-pointer"
                   >
                     Cuối tuần: Thứ 4 (19:30 - 21:30) · Chủ Nhật (15:00 - 17:00)
                   </button>
@@ -1947,10 +1934,10 @@ export const AdminPortalView: React.FC = () => {
                   {newCohortScheduleSlots.map((slot, idx) => (
                     <div
                       key={`${slot.dayOfWeek}-${idx}`}
-                      className="p-3 rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] grid grid-cols-1 sm:grid-cols-12 gap-3 items-center"
+                      className="p-3 rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card grid grid-cols-1 sm:grid-cols-12 gap-3 items-center"
                     >
                       <div className="sm:col-span-4">
-                        <label className="block text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] mb-1">
+                        <label className="block text-[11px] font-semibold text-muted dark:text-muted-dark mb-1">
                           Buổi {idx + 1} · Thứ trong tuần
                         </label>
                         <select
@@ -1963,7 +1950,7 @@ export const AdminPortalView: React.FC = () => {
                               ) as CohortScheduleSlot['dayOfWeek'],
                             })
                           }
-                          className="w-full px-3 py-2 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-xs font-bold"
+                          className="w-full px-3 py-2 rounded-lg border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-xs font-bold"
                         >
                           <option value={1}>Thứ 2</option>
                           <option value={2}>Thứ 3</option>
@@ -1976,7 +1963,7 @@ export const AdminPortalView: React.FC = () => {
                       </div>
 
                       <div className="sm:col-span-3">
-                        <label className="block text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] mb-1">
+                        <label className="block text-[11px] font-semibold text-muted dark:text-muted-dark mb-1">
                           Giờ bắt đầu
                         </label>
                         <input
@@ -1986,12 +1973,12 @@ export const AdminPortalView: React.FC = () => {
                           onChange={(e) =>
                             handleUpdateScheduleSlot(idx, { startTime: e.target.value })
                           }
-                          className="w-full px-3 py-2 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-xs font-mono font-bold"
+                          className="w-full px-3 py-2 rounded-lg border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-xs font-mono font-bold"
                         />
                       </div>
 
                       <div className="sm:col-span-3">
-                        <label className="block text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] mb-1">
+                        <label className="block text-[11px] font-semibold text-muted dark:text-muted-dark mb-1">
                           Giờ kết thúc
                         </label>
                         <input
@@ -2001,7 +1988,7 @@ export const AdminPortalView: React.FC = () => {
                           onChange={(e) =>
                             handleUpdateScheduleSlot(idx, { endTime: e.target.value })
                           }
-                          className="w-full px-3 py-2 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-xs font-mono font-bold"
+                          className="w-full px-3 py-2 rounded-lg border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-xs font-mono font-bold"
                         />
                       </div>
 
@@ -2012,8 +1999,8 @@ export const AdminPortalView: React.FC = () => {
                           onClick={() => handleRemoveScheduleSlot(idx)}
                           className={`inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-bold transition-colors ${
                             newCohortScheduleSlots.length <= 1
-                              ? 'opacity-40 cursor-not-allowed text-[#475569]'
-                              : 'bg-[#EF4444]/10 hover:bg-[#EF4444]/20 text-[#EF4444] cursor-pointer'
+                              ? 'opacity-40 cursor-not-allowed text-muted'
+                              : 'bg-danger/10 hover:bg-danger/20 text-danger cursor-pointer'
                           }`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -2025,13 +2012,13 @@ export const AdminPortalView: React.FC = () => {
                 </div>
 
                 {/* Dòng xem trước kết quả từ formatScheduleSlots(scheduleSlots) */}
-                <div className="p-3.5 rounded-xl bg-[#D1FAE5]/40 dark:bg-emerald-950/40 border border-[#10B981]/40 flex flex-wrap items-center justify-between gap-3">
+                <div className="p-3.5 rounded-xl bg-brand-soft/40 dark:bg-brand-soft-dark border border-brand/40 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2 text-xs">
-                    <Clock className="w-4 h-4 text-[#059669] dark:text-[#34D399] shrink-0" />
-                    <span className="text-[#475569] dark:text-[#94A3B8]">
+                    <Clock className="w-4 h-4 text-brand-hover dark:text-brand-bright shrink-0" />
+                    <span className="text-muted dark:text-muted-dark">
                       Xem trước lịch học hiển thị:
                     </span>
-                    <strong className="text-[#065F46] dark:text-[#34D399] font-bold">
+                    <strong className="text-brand-strong dark:text-brand-bright font-bold">
                       {formatScheduleSlots(newCohortScheduleSlots)}
                     </strong>
                   </div>
@@ -2040,7 +2027,7 @@ export const AdminPortalView: React.FC = () => {
                     {newCohortScheduleSlots.map((s, i) => (
                       <span
                         key={`${s.dayOfWeek}-${i}`}
-                        className="px-2 py-0.5 rounded bg-white dark:bg-[#111A15] border border-[#10B981]/40 text-[11px] font-mono font-semibold text-[#065F46] dark:text-[#34D399]"
+                        className="px-2 py-0.5 rounded bg-white dark:bg-surface-dark border border-brand/40 text-[11px] tabular-nums font-semibold text-brand-strong dark:text-brand-bright"
                       >
                         {getDayOfWeekLabel(s.dayOfWeek)}: {s.startTime} - {s.endTime}
                       </span>
@@ -2051,11 +2038,11 @@ export const AdminPortalView: React.FC = () => {
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                 {cohortCreatedNotice ? (
-                  <p className="text-xs font-bold text-[#059669] dark:text-[#34D399]">
+                  <p className="text-xs font-bold text-brand-hover dark:text-brand-bright">
                     ✓ {cohortCreatedNotice}
                   </p>
                 ) : (
-                  <span className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                  <span className="text-xs text-muted dark:text-muted-dark">
                     {editingCohortScheduleId
                       ? `Đang chỉnh sửa lịch học cho lớp ${newCohortCode}.`
                       : 'Hệ thống tự động kiểm tra trùng lịch giảng viên và khởi tạo danh sách buổi học.'}
@@ -2067,14 +2054,14 @@ export const AdminPortalView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setEditingCohortScheduleId(null)}
-                      className="px-4 py-2.5 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-bold cursor-pointer"
+                      className="px-4 py-2.5 rounded-xl border border-line dark:border-line-dark text-xs font-bold cursor-pointer"
                     >
                       Hủy chỉnh sửa
                     </button>
                   )}
                   <button
                     type="submit"
-                    className="px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer"
                   >
                     {editingCohortScheduleId
                       ? 'Lưu cập nhật lịch học'
@@ -2085,7 +2072,7 @@ export const AdminPortalView: React.FC = () => {
             </form>
 
             {/* Danh sách các đợt mở lớp kèm Phiên bản Đề cương & Thẻ Ca Học */}
-            <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-3">
+            <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-3">
               <h2 className="text-base font-bold">
                 Danh sách các đợt mở lớp &amp; Lịch học trong tuần ({cohorts.length} lớp)
               </h2>
@@ -2104,41 +2091,41 @@ export const AdminPortalView: React.FC = () => {
                   return (
                     <div
                       key={c.id}
-                      className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] flex flex-wrap items-center justify-between gap-4"
+                      className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex flex-wrap items-center justify-between gap-4"
                     >
                       <div className="space-y-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded bg-[#D1FAE5] dark:bg-[#065F46]/40 text-[#065F46] dark:text-[#34D399]">
+                          <span className="text-xs tabular-nums font-bold px-2.5 py-0.5 rounded bg-brand-soft dark:bg-brand-strong/40 text-brand-strong dark:text-brand-bright">
                             {c.code}
                           </span>
                           <span className="text-sm font-bold">{c.name}</span>
-                          <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded bg-white dark:bg-[#111A15] border border-[#10B981]/50 text-[#059669] dark:text-[#34D399]">
+                          <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded bg-white dark:bg-surface-dark border border-brand/50 text-brand-hover dark:text-brand-bright">
                             Đề cương: {versionBadge}
                           </span>
                         </div>
 
                         {/* Các thẻ ca học trực quan từ cohort.scheduleSlots */}
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                          <span className="text-xs text-muted dark:text-muted-dark">
                             Ca học trong tuần:
                           </span>
                           {c.scheduleSlots?.map((slot, sIdx) => (
                             <span
                               key={`${c.id}-slot-${sIdx}`}
-                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-white dark:bg-[#111A15] border border-[#10B981]/40 text-xs font-mono font-semibold text-[#065F46] dark:text-[#34D399]"
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-white dark:bg-surface-dark border border-brand/40 text-xs tabular-nums font-semibold text-brand-strong dark:text-brand-bright"
                             >
-                              <Clock className="w-3 h-3 text-[#10B981]" />
+                              <Clock className="w-3 h-3 text-brand" />
                               <span>
                                 {getDayOfWeekLabel(slot.dayOfWeek)} ({slot.startTime} - {slot.endTime})
                               </span>
                             </span>
                           ))}
-                          <span className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                          <span className="text-xs text-muted dark:text-muted-dark">
                             ➔ <strong>{formattedSlotsText}</strong>
                           </span>
                         </div>
 
-                        <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                        <p className="text-xs text-muted dark:text-muted-dark">
                           Khai giảng: <strong>{c.startDate}</strong> · Giảng viên phụ trách:{' '}
                           <strong>{mainInstructor}</strong> · Sĩ số:{' '}
                           <strong>
@@ -2148,7 +2135,7 @@ export const AdminPortalView: React.FC = () => {
                       </div>
 
                       <div className="text-right space-y-1.5">
-                        <p className="font-mono text-sm font-bold text-[#10B981]">
+                        <p className="tabular-nums text-sm font-bold text-brand">
                           {formatCurrencyVnd(c.tuitionVnd)}
                         </p>
                         <div className="flex flex-col items-end gap-1">
@@ -2175,7 +2162,7 @@ export const AdminPortalView: React.FC = () => {
                                     ]
                               );
                             }}
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#059669] dark:text-[#34D399] hover:underline cursor-pointer"
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-brand-hover dark:text-brand-bright hover:underline cursor-pointer"
                           >
                             <Edit3 className="w-3 h-3" />
                             <span>Chỉnh sửa lịch học</span>
@@ -2190,9 +2177,9 @@ export const AdminPortalView: React.FC = () => {
                               );
                               navigate('/admin/courses');
                             }}
-                            className="text-[11px] font-bold text-[#475569] dark:text-[#94A3B8] hover:text-[#059669] dark:hover:text-[#34D399] hover:underline cursor-pointer"
+                            className="text-[11px] font-bold text-muted dark:text-muted-dark hover:text-brand-hover dark:hover:text-brand-bright hover:underline cursor-pointer"
                           >
-                            Xem / Chỉnh sửa phiên bản đề cương →
+                            Xem / Chỉnh sửa phiên bản đề cương
                           </button>
                         </div>
                       </div>
@@ -2203,16 +2190,16 @@ export const AdminPortalView: React.FC = () => {
             </div>
 
             {/* QUẢN LÝ BẢN GHI BUỔI HỌC (QUYỀN RIÊNG CỦA ADMIN: THU HỒI / ĐẶT LẠI BẢN GHI KHI CẦN KIỂM TRA HOẶC XỬ LÝ SỰ CỐ) */}
-            <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-4">
+            <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <Video className="w-5 h-5 text-[#10B981]" />
+                    <Video className="w-5 h-5 text-brand" />
                     <h2 className="text-base font-bold">
                       Quản lý Bản ghi Buổi học theo Lớp (Quyền thu hồi riêng cho Quản trị viên)
                     </h2>
                   </div>
-                  <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                  <p className="text-xs text-muted dark:text-muted-dark">
                     Bản ghi sau khi chốt được khóa cố định đối với Giảng viên. Quản trị viên có thể thu hồi &amp; đặt lại một buổi học về trạng thái chưa diễn ra (tự động dọn đồng bộ phụ đề &amp; dữ liệu bóc băng video cũ, giữ nguyên Slide và bài kiểm tra).
                   </p>
                 </div>
@@ -2225,7 +2212,7 @@ export const AdminPortalView: React.FC = () => {
                       setConfirmResetSessionId(null);
                       setRecordingResetNotice(null);
                     }}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-xs font-bold"
+                    className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-xs font-bold"
                   >
                     {cohorts.map((ch) => (
                       <option key={ch.id} value={ch.id}>
@@ -2241,7 +2228,7 @@ export const AdminPortalView: React.FC = () => {
                   className={`p-3 rounded-xl text-xs font-semibold border ${
                     recordingResetNotice.type === 'error'
                       ? 'bg-rose-500/10 border-rose-500/40 text-rose-700 dark:text-rose-300'
-                      : 'bg-[#ECFDF5] dark:bg-emerald-950/60 border-[#10B981]/50 text-[#065F46] dark:text-[#34D399]'
+                      : 'bg-ink-dark dark:bg-brand-soft-dark border-brand/50 text-brand-strong dark:text-brand-bright'
                   }`}
                 >
                   {recordingResetNotice.text}
@@ -2250,7 +2237,7 @@ export const AdminPortalView: React.FC = () => {
 
               <div className="space-y-2.5">
                 {filteredRecordingSessions.length === 0 ? (
-                  <p className="text-xs text-[#475569] dark:text-[#94A3B8] py-2">
+                  <p className="text-xs text-muted dark:text-muted-dark py-2">
                     Lớp học đang chọn hiện chưa có danh sách buổi học.
                   </p>
                 ) : (
@@ -2260,16 +2247,16 @@ export const AdminPortalView: React.FC = () => {
                     return (
                       <div
                         key={sess.id}
-                        className="p-3.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] flex flex-wrap items-center justify-between gap-3 text-xs"
+                        className="p-3.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex flex-wrap items-center justify-between gap-3 text-xs"
                       >
                         <div className="space-y-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono font-bold text-[#059669] dark:text-[#34D399]">
+                            <span className="tabular-nums font-bold text-brand-hover dark:text-brand-bright">
                               Buổi {sess.sessionOrder}
                             </span>
                             <span className="font-bold text-sm truncate">{sess.title}</span>
                             {sess.isLockedReplay ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 font-semibold text-[11px]">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright font-semibold text-[11px]">
                                 <Lock className="w-3 h-3" />
                                 <span>Đã công bố &amp; khóa bản ghi</span>
                               </span>
@@ -2282,13 +2269,13 @@ export const AdminPortalView: React.FC = () => {
                                 Đang phát trực tuyến
                               </span>
                             ) : (
-                              <span className="px-2 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-[#475569] dark:text-[#94A3B8] font-medium text-[11px]">
+                              <span className="px-2 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-muted dark:text-muted-dark font-medium text-[11px]">
                                 Chưa có bản ghi
                               </span>
                             )}
                           </div>
                           {sess.videoR2Key && (
-                            <p className="font-mono text-[11px] text-[#64748B] truncate max-w-xl">
+                            <p className="tabular-nums text-[11px] text-faint truncate max-w-xl">
                               Nguồn video: {sess.videoR2Key}
                             </p>
                           )}
@@ -2305,7 +2292,7 @@ export const AdminPortalView: React.FC = () => {
                                   type="button"
                                   disabled={resettingSessionId === sess.id}
                                   onClick={() => setConfirmResetSessionId(null)}
-                                  className="px-2.5 py-1.5 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#111A15] font-semibold cursor-pointer"
+                                  className="px-2.5 py-1.5 rounded-lg border border-line dark:border-line-dark bg-white dark:bg-surface-dark font-semibold cursor-pointer"
                                 >
                                   Hủy
                                 </button>
@@ -2327,14 +2314,14 @@ export const AdminPortalView: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setConfirmResetSessionId(sess.id)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#111A15] border border-rose-500/40 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 font-bold cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-surface-dark border border-rose-500/40 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 font-bold cursor-pointer"
                               >
                                 <RotateCcw className="w-3 h-3" />
                                 <span>Đặt lại bản ghi</span>
                               </button>
                             )
                           ) : (
-                            <span className="text-[11px] text-[#94A3B8]">Sẵn sàng dạy / tải mới</span>
+                            <span className="text-[11px] text-muted-dark">Sẵn sàng dạy / tải mới</span>
                           )}
                         </div>
                       </div>
@@ -2354,8 +2341,8 @@ export const AdminPortalView: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h1 className="text-2xl font-bold tracking-tight">Học viên, Giảng viên &amp; Quản trị viên</h1>
-                <p className="text-sm text-[#475569] dark:text-[#94A3B8] mt-1">
-                  Quản lý và cấp quyền truy cập tài khoản toàn hệ thống cho học viên, giảng viên và quản trị viên.
+                <p className="text-sm text-muted dark:text-muted-dark mt-1">
+                  Quản lý tài khoản và quyền truy cập.
                 </p>
               </div>
 
@@ -2365,7 +2352,7 @@ export const AdminPortalView: React.FC = () => {
                   setShowAddAccountModal((prev) => !prev);
                   setFormValidationError(null);
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer transition-colors shadow-xs"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer transition-colors shadow-card"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>Thêm tài khoản mới</span>
@@ -2373,7 +2360,7 @@ export const AdminPortalView: React.FC = () => {
             </div>
 
             {accountNotice && (
-              <div className="p-3.5 rounded-xl bg-[#D1FAE5] dark:bg-[#065F46]/40 text-[#065F46] dark:text-[#34D399] text-xs font-bold flex items-center gap-2">
+              <div className="p-3.5 rounded-xl bg-brand-soft dark:bg-brand-strong/40 text-brand-strong dark:text-brand-bright text-xs font-bold flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>{accountNotice}</span>
               </div>
@@ -2383,26 +2370,26 @@ export const AdminPortalView: React.FC = () => {
             {showAddAccountModal && (
               <form
                 onSubmit={handleCreateAccount}
-                className="bg-white dark:bg-[#111A15] rounded-2xl border-2 border-[#10B981] p-6 space-y-6 shadow-sm"
+                className="bg-white dark:bg-surface-dark rounded-2xl border-2 border-brand p-6 space-y-6 shadow-card"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2ECE7] dark:border-[#1E2D24] pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line dark:border-line-dark pb-3">
                   <div>
-                    <h2 className="text-base font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                    <h2 className="text-base font-bold text-ink dark:text-ink-dark">
                       Khởi tạo tài khoản hệ thống mới
                     </h2>
-                    <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-0.5">
-                      Điền thông tin để tạo tài khoản mới. Các trường có dấu (<span className="text-red-500 font-bold">*</span>) là bắt buộc.
+                    <p className="text-xs text-muted dark:text-muted-dark mt-0.5">
+                      Các trường có dấu (<span className="text-red-500 font-bold">*</span>) là bắt buộc.
                     </p>
                   </div>
 
-                  <span className="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-[#475569] dark:text-[#94A3B8]">
+                  <span className="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-muted dark:text-muted-dark">
                     Tài khoản nội bộ
                   </span>
                 </div>
 
                 {/* Chọn vai trò (STUDENT, INSTRUCTOR, ADMIN) */}
                 <div className="space-y-2">
-                  <label className="block text-xs font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                  <label className="block text-xs font-bold text-ink dark:text-ink-dark">
                     Chọn vai trò tài khoản <span className="text-red-500">*</span>
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -2414,15 +2401,15 @@ export const AdminPortalView: React.FC = () => {
                       }}
                       className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
                         formRole === 'STUDENT'
-                          ? 'border-[#10B981] bg-[#10B981]/10 text-[#065F46] dark:text-[#34D399] ring-1 ring-[#10B981]'
-                          : 'border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-[#475569] dark:text-[#94A3B8] hover:border-[#10B981]/50'
+                          ? 'border-brand bg-brand/10 text-brand-strong dark:text-brand-bright ring-1 ring-brand'
+                          : 'border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-muted dark:text-muted-dark hover:border-brand/50'
                       }`}
                     >
                       <div className="flex items-center gap-2 font-bold text-xs sm:text-sm">
-                        <GraduationCap className="w-4 h-4 text-[#10B981]" />
+                        <GraduationCap className="w-4 h-4 text-brand" />
                         <span>Học viên</span>
                       </div>
-                      <p className="text-[11px] mt-1 text-[#64748B] dark:text-[#94A3B8]">
+                      <p className="text-[11px] mt-1 text-faint dark:text-muted-dark">
                         Tài khoản người học, nhận lượt phỏng vấn và nộp bài tập.
                       </p>
                     </button>
@@ -2436,14 +2423,14 @@ export const AdminPortalView: React.FC = () => {
                       className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
                         formRole === 'INSTRUCTOR'
                           ? 'border-blue-500 bg-blue-500/10 text-blue-700 dark:text-blue-300 ring-1 ring-blue-500'
-                          : 'border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-[#475569] dark:text-[#94A3B8] hover:border-blue-400'
+                          : 'border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-muted dark:text-muted-dark hover:border-blue-400'
                       }`}
                     >
                       <div className="flex items-center gap-2 font-bold text-xs sm:text-sm">
                         <Users className="w-4 h-4 text-blue-500" />
                         <span>Giảng viên</span>
                       </div>
-                      <p className="text-[11px] mt-1 text-[#64748B] dark:text-[#94A3B8]">
+                      <p className="text-[11px] mt-1 text-faint dark:text-muted-dark">
                         Giảng dạy trực tuyến, quản lý lớp và tạo bài kiểm tra.
                       </p>
                     </button>
@@ -2457,14 +2444,14 @@ export const AdminPortalView: React.FC = () => {
                       className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
                         formRole === 'ADMIN'
                           ? 'border-purple-500 bg-purple-500/10 text-purple-700 dark:text-purple-300 ring-1 ring-purple-500'
-                          : 'border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-[#475569] dark:text-[#94A3B8] hover:border-purple-400'
+                          : 'border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-muted dark:text-muted-dark hover:border-purple-400'
                       }`}
                     >
                       <div className="flex items-center gap-2 font-bold text-xs sm:text-sm">
                         <Shield className="w-4 h-4 text-purple-500" />
                         <span>Quản trị viên</span>
                       </div>
-                      <p className="text-[11px] mt-1 text-[#64748B] dark:text-[#94A3B8]">
+                      <p className="text-[11px] mt-1 text-faint dark:text-muted-dark">
                         Quản lý toàn bộ học viện, duyệt chứng chỉ và tài chính.
                       </p>
                     </button>
@@ -2473,7 +2460,7 @@ export const AdminPortalView: React.FC = () => {
 
                 {/* 1. Thông tin đăng nhập */}
                 <div className="space-y-3">
-                  <div className="text-xs font-bold uppercase tracking-wider text-[#059669] dark:text-[#34D399]">
+                  <div className="text-xs font-bold text-brand-hover dark:text-brand-bright">
                     1. Thông tin đăng nhập
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -2487,7 +2474,7 @@ export const AdminPortalView: React.FC = () => {
                         value={formEmail}
                         onChange={(e) => setFormEmail(e.target.value)}
                         placeholder="VD: hocvien.ai@3tacademy.vn"
-                        className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm focus:outline-none focus:border-[#10B981]"
+                        className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm focus:outline-none focus:border-brand"
                       />
                     </div>
 
@@ -2501,7 +2488,7 @@ export const AdminPortalView: React.FC = () => {
                         value={formPassword}
                         onChange={(e) => setFormPassword(e.target.value)}
                         placeholder="Mật khẩu đăng nhập ban đầu"
-                        className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm font-mono focus:outline-none focus:border-[#10B981]"
+                        className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm font-mono focus:outline-none focus:border-brand"
                       />
                     </div>
 
@@ -2515,7 +2502,7 @@ export const AdminPortalView: React.FC = () => {
                         value={formFullName}
                         onChange={(e) => setFormFullName(e.target.value)}
                         placeholder="VD: Nguyễn Văn An / TS. Lê Minh Khoa"
-                        className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm focus:outline-none focus:border-[#10B981]"
+                        className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm focus:outline-none focus:border-brand"
                       />
                     </div>
                   </div>
@@ -2523,7 +2510,7 @@ export const AdminPortalView: React.FC = () => {
 
                 {/* 2. Thông tin cá nhân (Tùy chọn) */}
                 <div className="space-y-3">
-                  <div className="text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
+                  <div className="text-xs font-bold text-muted dark:text-muted-dark">
                     2. Thông tin cá nhân (Tùy chọn)
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -2536,7 +2523,7 @@ export const AdminPortalView: React.FC = () => {
                         value={formAvatarUrl}
                         onChange={(e) => setFormAvatarUrl(e.target.value)}
                         placeholder="https://example.com/avatar.jpg"
-                        className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm"
+                        className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm"
                       />
                     </div>
 
@@ -2552,7 +2539,7 @@ export const AdminPortalView: React.FC = () => {
                             value={formCareerGoal}
                             onChange={(e) => setFormCareerGoal(e.target.value)}
                             placeholder="VD: Kỹ sư AI Thực chiến, Backend Python..."
-                            className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm"
+                            className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm"
                           />
                         </div>
 
@@ -2569,7 +2556,7 @@ export const AdminPortalView: React.FC = () => {
                                 Math.max(0, parseInt(e.target.value) || 0)
                               )
                             }
-                            className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm"
+                            className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm"
                           />
                         </div>
                       </>
@@ -2585,7 +2572,7 @@ export const AdminPortalView: React.FC = () => {
                       value={formBio}
                       onChange={(e) => setFormBio(e.target.value)}
                       placeholder="Mô tả tóm tắt kinh nghiệm hoặc định hướng..."
-                      className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm resize-none"
+                      className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm resize-none"
                     />
                   </div>
                 </div>
@@ -2593,7 +2580,7 @@ export const AdminPortalView: React.FC = () => {
                 {/* 3. Thông tin chuyên môn Giảng viên (Chỉ hiển thị khi chọn Giảng viên) */}
                 {formRole === 'INSTRUCTOR' && (
                   <div className="space-y-3 p-4 rounded-xl bg-blue-500/5 border border-blue-500/30">
-                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">
+                    <div className="flex items-center gap-2 text-xs font-bold text-blue-700 dark:text-blue-300">
                       <Users className="w-4 h-4 text-blue-500" />
                       <span>3. Thông tin chuyên môn Giảng viên</span>
                     </div>
@@ -2609,7 +2596,7 @@ export const AdminPortalView: React.FC = () => {
                           value={formHeadline}
                           onChange={(e) => setFormHeadline(e.target.value)}
                           placeholder="VD: Kỹ sư Trưởng AI &amp; Xử lý ngôn ngữ tự nhiên"
-                          className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#090F0C] text-sm focus:outline-none focus:border-blue-500"
+                          className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-white dark:bg-canvas-dark text-sm focus:outline-none focus:border-blue-500"
                         />
                       </div>
 
@@ -2623,7 +2610,7 @@ export const AdminPortalView: React.FC = () => {
                           value={formYearsOfExp}
                           onChange={(e) => setFormYearsOfExp(e.target.value)}
                           placeholder="VD: 8"
-                          className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#090F0C] text-sm"
+                          className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-white dark:bg-canvas-dark text-sm"
                         />
                       </div>
                     </div>
@@ -2638,7 +2625,7 @@ export const AdminPortalView: React.FC = () => {
                           value={formOrganization}
                           onChange={(e) => setFormOrganization(e.target.value)}
                           placeholder="VD: 3T Academy, Viện Công nghệ AI..."
-                          className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#090F0C] text-sm"
+                          className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-white dark:bg-canvas-dark text-sm"
                         />
                       </div>
 
@@ -2651,7 +2638,7 @@ export const AdminPortalView: React.FC = () => {
                           value={formLinkedin}
                           onChange={(e) => setFormLinkedin(e.target.value)}
                           placeholder="linkedin.com/in/giangvien"
-                          className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#090F0C] text-sm"
+                          className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-white dark:bg-canvas-dark text-sm"
                         />
                       </div>
 
@@ -2664,7 +2651,7 @@ export const AdminPortalView: React.FC = () => {
                           value={formGithub}
                           onChange={(e) => setFormGithub(e.target.value)}
                           placeholder="github.com/giangvien"
-                          className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#090F0C] text-sm"
+                          className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-white dark:bg-canvas-dark text-sm"
                         />
                       </div>
                     </div>
@@ -2678,15 +2665,15 @@ export const AdminPortalView: React.FC = () => {
                         value={formExpertiseSummary}
                         onChange={(e) => setFormExpertiseSummary(e.target.value)}
                         placeholder="Tóm tắt công trình nghiên cứu, kinh nghiệm đào tạo thực tế..."
-                        className="w-full px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#090F0C] text-sm resize-none"
+                        className="w-full px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-white dark:bg-canvas-dark text-sm resize-none"
                       />
                     </div>
                   </div>
                 )}
 
                 {/* Ghi chú về quy trình phân công lớp */}
-                <div className="p-3.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-                  <span className="font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                <div className="p-3.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs text-muted dark:text-muted-dark leading-relaxed">
+                  <span className="font-bold text-ink dark:text-ink-dark">
                     Lưu ý:
                   </span>{' '}
                   Tài khoản mới sẽ có trạng thái <em>&quot;Chưa phân công lớp&quot;</em>. Bạn có thể phân công giảng dạy hoặc xếp lớp cho học viên sau tại mục <strong>&quot;Mở lớp khai giảng&quot;</strong>.
@@ -2703,14 +2690,14 @@ export const AdminPortalView: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleResetAddAccountForm}
-                    className="px-4 py-2.5 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-semibold text-[#475569] dark:text-[#94A3B8] hover:bg-[#F7FBF9] dark:hover:bg-[#090F0C] cursor-pointer"
+                    className="px-4 py-2.5 rounded-xl border border-line dark:border-line-dark text-xs font-semibold text-muted dark:text-muted-dark hover:bg-canvas dark:hover:bg-canvas-dark cursor-pointer"
                   >
                     Hủy
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmittingAccount}
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer disabled:opacity-50 transition-colors shadow-xs"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer disabled:opacity-50 transition-colors shadow-card"
                   >
                     <Check className="w-4 h-4" />
                     <span>{isSubmittingAccount ? 'Đang tạo...' : 'Tạo tài khoản'}</span>
@@ -2720,7 +2707,7 @@ export const AdminPortalView: React.FC = () => {
             )}
 
             {/* Bộ lọc vai trò + Tìm kiếm */}
-            <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-4">
+            <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
                   {(
@@ -2737,8 +2724,8 @@ export const AdminPortalView: React.FC = () => {
                       onClick={() => setRoleFilter(tab.id)}
                       className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
                         roleFilter === tab.id
-                          ? 'bg-[#10B981] text-white'
-                          : 'bg-[#F7FBF9] dark:bg-[#090F0C] text-[#475569] dark:text-[#94A3B8] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981]'
+                          ? 'bg-brand text-white'
+                          : 'bg-canvas dark:bg-canvas-dark text-muted dark:text-muted-dark border border-line dark:border-line-dark hover:border-brand'
                       }`}
                     >
                       {tab.label}
@@ -2747,13 +2734,13 @@ export const AdminPortalView: React.FC = () => {
                 </div>
 
                 <div className="relative w-full sm:w-64">
-                  <Search className="w-4 h-4 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={userSearch}
                     onChange={(e) => setUserSearch(e.target.value)}
                     placeholder="Tìm theo tên, email, lớp..."
-                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-xs focus:outline-none focus:border-[#10B981]"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-xs focus:outline-none focus:border-brand"
                   />
                 </div>
               </div>
@@ -2766,19 +2753,25 @@ export const AdminPortalView: React.FC = () => {
                     ? 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20'
                     : isTeacher
                     ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20'
-                    : 'bg-[#D1FAE5] dark:bg-[#065F46]/40 text-[#065F46] dark:text-[#34D399] border-emerald-500/20';
+                    : 'bg-brand-soft dark:bg-brand-strong/40 text-brand-strong dark:text-brand-bright border-brand/20';
 
                   return (
                     <div
                       key={acc.id}
-                      className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] flex flex-wrap items-center justify-between gap-4 transition-colors"
+                      className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex items-center gap-4 transition-colors"
                     >
-                      <div className="space-y-1 max-w-2xl">
+                      <div
+                        className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-sm font-bold border ${badgeColor}`}
+                      >
+                        {(acc.fullName || '?').trim().charAt(0).toUpperCase()}
+                      </div>
+
+                      <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                          <span className="text-sm font-bold text-ink dark:text-ink-dark">
                             {acc.fullName}
                           </span>
-                          <span className="text-xs text-[#475569] dark:text-[#94A3B8] font-mono">
+                          <span className="text-xs text-muted dark:text-muted-dark tabular-nums">
                             ({acc.email})
                           </span>
                           <span
@@ -2802,12 +2795,12 @@ export const AdminPortalView: React.FC = () => {
                           </p>
                         )}
                         {acc.careerGoal && (
-                          <p className="text-xs text-emerald-600 dark:text-emerald-400">
+                          <p className="text-xs text-brand dark:text-brand-bright">
                             Mục tiêu nghề nghiệp: {acc.careerGoal}
                           </p>
                         )}
 
-                        <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                        <p className="text-xs text-faint dark:text-muted-dark">
                           Lớp phụ trách / theo học: <span className="font-semibold">{acc.cohortAssigned}</span>
                         </p>
                       </div>
@@ -2815,10 +2808,10 @@ export const AdminPortalView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleToggleLockAccount(acc.id)}
-                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors shrink-0 ${
                           acc.locked
-                            ? 'bg-[#10B981] hover:bg-[#059669] text-white shadow-xs'
-                            : 'border border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#111A15] text-[#475569] dark:text-[#94A3B8] hover:border-red-400 hover:text-red-600'
+                            ? 'bg-brand hover:bg-brand-hover text-white shadow-card'
+                            : 'border border-line dark:border-line-dark bg-white dark:bg-surface-dark text-muted dark:text-muted-dark hover:border-red-400 hover:text-red-600'
                         }`}
                       >
                         {acc.locked ? (
@@ -2850,20 +2843,20 @@ export const AdminPortalView: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h1 className="text-2xl font-bold tracking-tight">Học phí &amp; Chứng chỉ</h1>
-                <p className="text-sm text-[#475569] dark:text-[#94A3B8] mt-1">
-                  Theo dõi học phí chuyển khoản qua mã QR và duyệt cấp chứng chỉ tốt nghiệp cho học viên đủ điều kiện.
+                <p className="text-sm text-muted dark:text-muted-dark mt-1">
+                  Đối soát học phí và cấp chứng chỉ.
                 </p>
               </div>
 
               {/* 2 Sub-tabs */}
-              <div className="inline-flex p-1 rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24]">
+              <div className="inline-flex p-1 rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card">
                 <button
                   type="button"
                   onClick={() => setFinanceSubTab('TUITION')}
                   className={`px-4 py-2 rounded-lg text-xs font-bold cursor-pointer transition-all ${
                     financeSubTab === 'TUITION'
-                      ? 'bg-[#10B981] text-white'
-                      : 'text-[#475569] dark:text-[#94A3B8]'
+                      ? 'bg-brand text-white'
+                      : 'text-muted dark:text-muted-dark'
                   }`}
                 >
                   Quản lý Học phí
@@ -2873,8 +2866,8 @@ export const AdminPortalView: React.FC = () => {
                   onClick={() => setFinanceSubTab('CERTIFICATES')}
                   className={`px-4 py-2 rounded-lg text-xs font-bold cursor-pointer transition-all ${
                     financeSubTab === 'CERTIFICATES'
-                      ? 'bg-[#10B981] text-white'
-                      : 'text-[#475569] dark:text-[#94A3B8]'
+                      ? 'bg-brand text-white'
+                      : 'text-muted dark:text-muted-dark'
                   }`}
                 >
                   Cấp Chứng chỉ tốt nghiệp
@@ -2884,73 +2877,70 @@ export const AdminPortalView: React.FC = () => {
 
             {/* SUB-TAB 1: QUẢN LÝ HỌC PHÍ */}
             {financeSubTab === 'TUITION' && (
-              <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-5">
+              <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <h2 className="text-base font-bold">
                       Danh sách đơn đăng ký khóa học &amp; Lịch sử đóng học phí qua mã QR
                     </h2>
-                    <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                      Các giao dịch chuyển khoản học phí đã được hệ thống xác nhận tự động
-                    </p>
                   </div>
 
                   <div className="relative w-full sm:w-72">
-                    <Search className="w-4 h-4 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={receiptSearch}
                       onChange={(e) => setReceiptSearch(e.target.value)}
                       placeholder="Tìm theo mã đơn, mã lớp..."
-                      className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-xs"
+                      className="w-full pl-9 pr-3 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-xs"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-3">
                   {filteredReceipts.length === 0 ? (
-                    <div className="p-6 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-dashed border-[#E2ECE7] dark:border-[#1E2D24] text-center text-xs text-[#475569] dark:text-[#94A3B8]">
+                    <div className="p-6 rounded-xl bg-canvas dark:bg-canvas-dark border border-dashed border-line dark:border-line-dark text-center text-xs text-muted dark:text-muted-dark">
                       Chưa ghi nhận giao dịch chuyển khoản học phí nào khớp bộ lọc hiện tại.
                     </div>
                   ) : null}
                   {filteredReceipts.map((r, rIdx) => (
                     <div
                       key={`${r.orderCode}-${r.transactionRef}-${rIdx}`}
-                      className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] flex flex-wrap items-center justify-between gap-4"
+                      className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex flex-wrap items-center justify-between gap-4"
                     >
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded bg-[#D1FAE5] dark:bg-[#065F46]/40 text-[#065F46] dark:text-[#34D399]">
+                          <span className="text-xs tabular-nums font-bold px-2.5 py-0.5 rounded bg-brand-soft dark:bg-brand-strong/40 text-brand-strong dark:text-brand-bright">
                             Mã đơn: {r.orderCode}
                           </span>
-                          <span className="text-xs font-mono text-[#475569] dark:text-[#94A3B8]">
+                          <span className="text-xs tabular-nums text-muted dark:text-muted-dark">
                             Mã GD ngân hàng: {r.transactionRef}
                           </span>
                         </div>
                         <p className="text-sm font-bold mt-1">
                           {r.courseTitle} ({r.cohortCode})
                         </p>
-                        <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                        <p className="text-xs text-muted dark:text-muted-dark">
                           {r.bankName} · Thanh toán lúc: {r.paidAt}
                         </p>
                       </div>
 
                       <div className="text-right">
-                        <p className="font-mono text-base font-bold text-[#10B981]">
+                        <p className="tabular-nums text-base font-bold text-brand">
                           {formatCurrencyVnd(r.amountVnd)}
                         </p>
                         <span
                           className={`text-xs font-semibold ${
                             r.matchStatus === 'MATCHED'
-                              ? 'text-[#059669] dark:text-[#34D399]'
+                              ? 'text-brand-hover dark:text-brand-bright'
                               : 'text-amber-600 dark:text-amber-400'
                           }`}
                         >
                           {r.matchStatus === 'MATCHED'
                             ? '✓ Đã xác nhận & mở lớp học'
                             : r.matchStatus === 'AMOUNT_MISMATCH'
-                            ? '⚠ Chưa đủ học phí (Chờ đối soát)'
-                            : '⚠ Không khớp mã đơn'}
+                            ? 'Chưa đủ học phí (Chờ đối soát)'
+                            : 'Không khớp mã đơn'}
                         </span>
                       </div>
                     </div>
@@ -2963,21 +2953,21 @@ export const AdminPortalView: React.FC = () => {
             {financeSubTab === 'CERTIFICATES' && (
               <div className="space-y-6">
                 {certIssuedToast && (
-                  <div className="p-4 rounded-xl bg-[#D1FAE5] dark:bg-[#065F46]/40 text-[#065F46] dark:text-[#34D399] text-xs font-bold flex items-center gap-2">
+                  <div className="p-4 rounded-xl bg-brand-soft dark:bg-brand-strong/40 text-brand-strong dark:text-brand-bright text-xs font-bold flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>{certIssuedToast}</span>
                   </div>
                 )}
 
                 {/* Danh sách học viên đủ điều kiện tốt nghiệp chờ cấp chứng chỉ */}
-                <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-4">
+                <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
                       <h2 className="text-base font-bold">
                         Danh sách học viên đủ điều kiện cấp Chứng chỉ tốt nghiệp
                       </h2>
-                      <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                        Các học viên dưới đây đã hoàn thành đủ các buổi học và vượt qua bài thi cuối khóa
+                      <p className="text-xs text-muted dark:text-muted-dark">
+                        Đã hoàn thành khóa học và đạt bài thi cuối khóa.
                       </p>
                     </div>
 
@@ -2988,7 +2978,7 @@ export const AdminPortalView: React.FC = () => {
                           setAdminSidebarTab('ACADEMIC_POLICY');
                           navigate('/admin/policy');
                         }}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[#10B981]/50 bg-[#F7FBF9] dark:bg-[#090F0C] text-[#059669] dark:text-[#34D399] hover:bg-[#D1FAE5]/40 text-xs font-bold cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-brand/50 bg-canvas dark:bg-canvas-dark text-brand-hover dark:text-brand-bright hover:bg-brand-soft/40 text-xs font-bold cursor-pointer"
                       >
                         <ShieldCheck className="w-4 h-4" />
                         <span>Quy chế &amp; Ngưỡng đạt</span>
@@ -3000,8 +2990,8 @@ export const AdminPortalView: React.FC = () => {
                         onClick={handleBatchIssueCertificates}
                         className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer ${
                           pendingGraduateCount > 0
-                            ? 'bg-[#10B981] hover:bg-[#059669] text-white'
-                            : 'bg-[#E2ECE7] dark:bg-[#1E2D24] text-[#94A3B8] cursor-not-allowed'
+                            ? 'bg-brand hover:bg-brand-hover text-white'
+                            : 'bg-line dark:bg-line-dark text-muted-dark cursor-not-allowed'
                         }`}
                       >
                         <Award className="w-4 h-4" />
@@ -3014,27 +3004,27 @@ export const AdminPortalView: React.FC = () => {
                     {eligibleGraduates.map((grad) => (
                       <div
                         key={grad.id}
-                        className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] flex flex-wrap items-center justify-between gap-4"
+                        className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex flex-wrap items-center justify-between gap-4"
                       >
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="text-sm font-bold">{grad.studentName}</span>
-                            <span className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                            <span className="text-xs text-muted dark:text-muted-dark">
                               ({grad.studentEmail})
                             </span>
-                            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[#D1FAE5] dark:bg-[#065F46]/40 text-[#065F46] dark:text-[#34D399]">
+                            <span className="text-xs tabular-nums font-bold px-2 py-0.5 rounded bg-brand-soft dark:bg-brand-strong/40 text-brand-strong dark:text-brand-bright">
                               {grad.cohortCode}
                             </span>
                           </div>
-                          <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                          <p className="text-xs text-muted dark:text-muted-dark">
                             {grad.courseTitle} · Tiến độ: <strong>{grad.completedSessionsText}</strong> · Điểm thi cuối khóa:{' '}
-                            <strong className="text-[#10B981]">{grad.finalExamScore}/100</strong>
+                            <strong className="text-brand">{grad.finalExamScore}/100</strong>
                           </p>
                         </div>
 
                         <div>
                           {grad.issuedCertCode ? (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#D1FAE5] dark:bg-[#065F46]/40 text-[#065F46] dark:text-[#34D399] text-xs font-bold">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-soft dark:bg-brand-strong/40 text-brand-strong dark:text-brand-bright text-xs font-bold">
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               Đã cấp ({grad.issuedCertCode})
                             </span>
@@ -3042,7 +3032,7 @@ export const AdminPortalView: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleIssueSingleCertificate(grad)}
-                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer"
                             >
                               <Award className="w-3.5 h-3.5" />
                               Cấp chứng chỉ
@@ -3055,32 +3045,32 @@ export const AdminPortalView: React.FC = () => {
                 </div>
 
                 {/* Danh sách chứng chỉ đã cấp */}
-                <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-3">
+                <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-3">
                   <h2 className="text-base font-bold">
                     Chứng chỉ tốt nghiệp đã cấp ({Object.keys(certificates).length})
                   </h2>
                   {Object.values(certificates).map((cert) => (
                     <div
                       key={cert.certificateCode}
-                      className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] flex flex-wrap items-center justify-between gap-4"
+                      className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex flex-wrap items-center justify-between gap-4"
                     >
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[#D1FAE5] dark:bg-[#065F46]/40 text-[#065F46] dark:text-[#34D399]">
+                          <span className="text-xs tabular-nums font-bold px-2 py-0.5 rounded bg-brand-soft dark:bg-brand-strong/40 text-brand-strong dark:text-brand-bright">
                             {cert.certificateCode}
                           </span>
                           <span className="text-sm font-bold">{cert.studentName}</span>
-                          <span className="text-xs font-mono font-bold text-[#10B981]">
+                          <span className="text-xs tabular-nums font-bold text-brand">
                             Điểm tổng kết: {cert.finalScore}/100
                           </span>
                         </div>
-                        <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-1">
+                        <p className="text-xs text-muted dark:text-muted-dark mt-1">
                           {cert.courseTitle} ({cert.cohortCode}) · Ngày cấp: {cert.issuedAt}
                         </p>
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <span className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-mono font-semibold text-[#059669] dark:text-[#34D399]">
+                        <span className="px-3 py-1.5 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card text-xs tabular-nums font-semibold text-brand-hover dark:text-brand-bright">
                           {cert.isRevoked ? 'Đang tạm thu hồi' : 'Hiệu lực hợp lệ'}
                         </span>
                         <button
@@ -3091,8 +3081,8 @@ export const AdminPortalView: React.FC = () => {
                           }}
                           className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
                             cert.isRevoked
-                              ? 'bg-[#10B981] text-white'
-                              : 'bg-[#EF4444]/10 text-[#EF4444]'
+                              ? 'bg-brand text-white'
+                              : 'bg-danger/10 text-danger'
                           }`}
                         >
                           {cert.isRevoked ? 'Khôi phục hiệu lực' : 'Tạm thu hồi'}

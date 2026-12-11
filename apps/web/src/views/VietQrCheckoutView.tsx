@@ -242,23 +242,23 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
   if (role !== 'STUDENT') {
     return (
       <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-5">
-        <div className="w-14 h-14 rounded-2xl bg-amber-500/10 text-[#F59E0B] flex items-center justify-center mx-auto">
+        <div className="w-14 h-14 rounded-2xl bg-amber-500/10 text-warning flex items-center justify-center mx-auto">
           <Lock className="w-7 h-7" />
         </div>
         <div className="space-y-2">
-          <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+          <h1 className="text-xl sm:text-2xl font-bold text-ink dark:text-ink-dark">
             Yêu cầu đăng nhập tài khoản Học viên
           </h1>
-          <p className="text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+          <p className="text-sm text-muted dark:text-muted-dark leading-relaxed">
             Bạn cần đăng nhập tài khoản học viên để tiến hành ghi danh và thanh toán học phí đợt học{' '}
-            <strong className="font-mono text-[#059669] dark:text-[#34D399]">{cohortCode}</strong>.
+            <strong className="font-mono text-brand-hover dark:text-brand-bright">{cohortCode}</strong>.
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <button
             type="button"
             onClick={() => navigate('/login')}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer shadow-card"
           >
             <LogIn className="w-4 h-4" />
             <span>Đăng nhập tài khoản Học viên</span>
@@ -266,7 +266,7 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#ECFDF5] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs sm:text-sm font-semibold text-ink dark:text-ink-dark cursor-pointer"
           >
             <span>Về trang chủ</span>
           </button>
@@ -279,13 +279,13 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
     return (
       <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
         <AlertCircle className="w-10 h-10 text-amber-500 mx-auto" />
-        <h1 className="text-lg font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+        <h1 className="text-lg font-bold text-ink dark:text-ink-dark">
           Không tìm thấy đợt khai giảng ({cohortCode})
         </h1>
         <button
           type="button"
           onClick={() => navigate('/courses')}
-          className="px-4 py-2 rounded-lg bg-[#10B981] text-white text-xs font-semibold cursor-pointer"
+          className="px-4 py-2 rounded-lg bg-brand text-white text-xs font-semibold cursor-pointer"
         >
           Quay lại danh mục khóa học
         </button>
@@ -296,51 +296,51 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
   if (paymentState === 'SUCCESS' && receipt) {
     return (
       <div className="max-w-[780px] mx-auto px-6 py-12">
-        <div className="rounded-xl bg-white dark:bg-[#111A15] border-2 border-[#10B981] p-8 space-y-6 text-center shadow-sm">
+        <div className="rounded-xl bg-white dark:bg-surface-dark border-2 border-brand p-8 space-y-6 text-center shadow-card">
           <CelebrationBotanicalSticker className="w-20 h-20 mx-auto" />
 
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 font-mono text-xs font-bold">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright font-mono text-xs font-bold">
               ĐÃ XÁC NHẬN THANH TOÁN · MỞ KHÓA LỚP HỌC TỨC THÌ
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-              Ghi Danh Thành Công Đợt Học {targetCohort.code}!
+            <h1 className="text-2xl sm:text-3xl font-bold text-ink dark:text-ink-dark">
+              Ghi danh thành công đợt {targetCohort.code}
             </h1>
-            <p className="text-sm text-[#475569] dark:text-[#94A3B8] max-w-xl mx-auto">
-              Hệ thống đã đối soát tự động khoản chuyển khoản mã <span className="font-mono font-semibold text-[#059669] dark:text-[#34D399]">{receipt.orderCode}</span> và kích hoạt quyền truy cập đầy đủ vào Không gian Lớp học của học viên <strong>{currentUser?.fullName}</strong>.
+            <p className="text-sm text-muted dark:text-muted-dark max-w-xl mx-auto">
+              Đã xác nhận khoản <span className="font-mono font-semibold text-brand-hover dark:text-brand-bright">{receipt.orderCode}</span> và mở lớp học cho <strong>{currentUser?.fullName}</strong>.
             </p>
           </div>
 
           {/* Transaction Receipt Card */}
-          <div className="rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] p-5 text-left space-y-3 text-xs">
-            <div className="flex items-center justify-between pb-2.5 border-b border-[#E2ECE7] dark:border-[#1E2D24]">
-              <span className="font-semibold text-[#475569] dark:text-[#94A3B8]">
+          <div className="rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark p-5 text-left space-y-3 text-xs">
+            <div className="flex items-center justify-between pb-2.5 border-b border-line dark:border-line-dark">
+              <span className="font-semibold text-muted dark:text-muted-dark">
                 BIÊN LAI ĐÓNG HỌC PHÍ ĐIỆN TỬ
               </span>
-              <span className="font-mono font-bold text-[#10B981]">{receipt.transactionRef}</span>
+              <span className="font-mono font-bold text-brand">{receipt.transactionRef}</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <div className="text-[#475569] dark:text-[#94A3B8]">Mã đơn ghi danh:</div>
-                <div className="font-mono font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                <div className="text-muted dark:text-muted-dark">Mã đơn ghi danh:</div>
+                <div className="font-mono font-bold text-ink dark:text-ink-dark">
                   {receipt.orderCode}
                 </div>
               </div>
               <div>
-                <div className="text-[#475569] dark:text-[#94A3B8]">Số tiền đã thanh toán:</div>
-                <div className="font-mono font-bold text-[#059669] dark:text-[#34D399]">
+                <div className="text-muted dark:text-muted-dark">Số tiền đã thanh toán:</div>
+                <div className="font-mono font-bold text-brand-hover dark:text-brand-bright">
                   {formatVnd(receipt.amountVnd)}
                 </div>
               </div>
               <div>
-                <div className="text-[#475569] dark:text-[#94A3B8]">Đợt khai giảng &amp; Lịch học:</div>
-                <div className="font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+                <div className="text-muted dark:text-muted-dark">Đợt khai giảng &amp; Lịch học:</div>
+                <div className="font-semibold text-ink dark:text-ink-dark">
                   {targetCohort.code} · {formatScheduleSlots(targetCohort.scheduleSlots)}
                 </div>
               </div>
               <div>
-                <div className="text-[#475569] dark:text-[#94A3B8]">Ngân hàng đối soát:</div>
-                <div className="font-medium text-[#0F172A] dark:text-[#ECFDF5]">
+                <div className="text-muted dark:text-muted-dark">Ngân hàng:</div>
+                <div className="font-medium text-ink dark:text-ink-dark">
                   {receipt.bankName}
                 </div>
               </div>
@@ -352,7 +352,7 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
             <button
               type="button"
               onClick={handleDownloadIcs}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
             >
               <Download className="w-4 h-4" />
               <span>
@@ -365,7 +365,7 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
             <button
               type="button"
               onClick={() => navigate(`/app/cohorts/${targetCohort.id}`)}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-sm font-semibold transition-colors cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-semibold transition-colors cursor-pointer"
             >
               <span>Vào Không Gian Lớp Học Ngay</span>
               <ArrowRight className="w-4 h-4" />
@@ -379,16 +379,16 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
   return (
     <div className="max-w-[1180px] mx-auto px-6 pt-8 pb-28 space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-[#ECFDF5]">
-          Thanh Toán Học Phí Tự Động Qua Mã VietQR
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink dark:text-ink-dark">
+          Thanh toán học phí qua VietQR
         </h1>
-        <p className="text-sm text-[#475569] dark:text-[#94A3B8]">
-          Không cần nhập thẻ thủ công — Quét mã VietQR Napas247 để hệ thống tự động đối soát và mở khóa lớp học ngay lập tức.
+        <p className="text-sm text-muted dark:text-muted-dark">
+          Quét mã bằng app ngân hàng, lớp học mở khóa ngay sau khi chuyển khoản.
         </p>
       </div>
 
       {orderError && (
-        <div className="rounded-xl bg-red-500/10 border border-[#EF4444]/40 p-4 text-xs text-[#EF4444]">
+        <div className="rounded-xl bg-danger/10 border border-danger/40 p-4 text-xs text-danger">
           {orderError}
         </div>
       )}
@@ -397,21 +397,21 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* LEFT COLUMN (6 cols): Order Summary & Instructions */}
         <div className="lg:col-span-6 space-y-6">
-          <div className="rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-5">
-            <div className="flex items-center justify-between pb-4 border-b border-[#E2ECE7] dark:border-[#1E2D24]">
+          <div className="rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-6 space-y-5">
+            <div className="flex items-center justify-between pb-4 border-b border-line dark:border-line-dark">
               <div>
-                <div className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                <div className="text-xs text-muted dark:text-muted-dark">
                   Thông tin đơn ghi danh trực tiếp
                 </div>
-                <div className="font-mono text-base font-bold text-[#059669] dark:text-[#34D399]">
+                <div className="font-mono text-base font-bold text-brand-hover dark:text-brand-bright">
                   Mã đơn: {orderCode || 'Đang khởi tạo...'}
                 </div>
               </div>
               <div
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-mono text-xs font-bold ${
                   paymentState === 'EXPIRED'
-                    ? 'bg-red-500/10 text-[#EF4444]'
-                    : 'bg-amber-500/10 text-[#F59E0B]'
+                    ? 'bg-red-500/10 text-danger'
+                    : 'bg-amber-500/10 text-warning'
                 }`}
               >
                 <Clock className="w-3.5 h-3.5" />
@@ -425,44 +425,44 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
 
             <div className="space-y-3 text-xs">
               <div>
-                <div className="text-[#475569] dark:text-[#94A3B8]">Chương trình đào tạo:</div>
-                <div className="text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5] mt-0.5">
+                <div className="text-muted dark:text-muted-dark">Chương trình đào tạo:</div>
+                <div className="text-sm font-bold text-ink dark:text-ink-dark mt-0.5">
                   {course?.title || targetCohort.name}
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3 pt-2">
                 <div>
-                  <div className="text-[#475569] dark:text-[#94A3B8]">Mã đợt khai giảng:</div>
-                  <div className="font-mono font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+                  <div className="text-muted dark:text-muted-dark">Mã đợt khai giảng:</div>
+                  <div className="font-mono font-semibold text-ink dark:text-ink-dark">
                     {targetCohort.code} ({targetCohort.curriculumVersion})
                   </div>
                 </div>
                 <div>
-                  <div className="text-[#475569] dark:text-[#94A3B8]">Ngày khai giảng:</div>
-                  <div className="font-mono font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+                  <div className="text-muted dark:text-muted-dark">Ngày khai giảng:</div>
+                  <div className="font-mono font-semibold text-ink dark:text-ink-dark">
                     {targetCohort.startDate}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[#475569] dark:text-[#94A3B8]">Lịch học hàng tuần:</div>
-                  <div className="font-medium text-[#0F172A] dark:text-[#ECFDF5]">
+                  <div className="text-muted dark:text-muted-dark">Lịch học hàng tuần:</div>
+                  <div className="font-medium text-ink dark:text-ink-dark">
                     {formatScheduleSlots(targetCohort.scheduleSlots)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[#475569] dark:text-[#94A3B8]">Email học viên nhận lớp:</div>
-                  <div className="font-mono font-medium text-[#0F172A] dark:text-[#ECFDF5]">
+                  <div className="text-muted dark:text-muted-dark">Email học viên nhận lớp:</div>
+                  <div className="font-mono font-medium text-ink dark:text-ink-dark">
                     {currentUser?.email}
                   </div>
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-[#E2ECE7] dark:border-[#1E2D24] flex items-baseline justify-between">
-                <span className="text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+              <div className="pt-4 border-t border-line dark:border-line-dark flex items-baseline justify-between">
+                <span className="text-xs font-semibold text-ink dark:text-ink-dark">
                   Tổng học phí thanh toán:
                 </span>
-                <span className="text-2xl font-mono font-bold text-[#059669] dark:text-[#34D399]">
+                <span className="text-2xl font-mono font-bold text-brand-hover dark:text-brand-bright">
                   {formatVnd(targetCohort.tuitionVnd)}
                 </span>
               </div>
@@ -470,33 +470,33 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
           </div>
 
           {/* 3-Step Guide */}
-          <div className="rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-4">
-            <h2 className="text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-              Hướng Dẫn 3 Bước Thanh Toán Tự Động
+          <div className="rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-6 space-y-4">
+            <h2 className="text-sm font-bold text-ink dark:text-ink-dark">
+              Thanh toán trong 3 bước
             </h2>
-            <ol className="space-y-3 text-xs text-[#475569] dark:text-[#94A3B8]">
+            <ol className="space-y-3 text-xs text-muted dark:text-muted-dark">
               <li className="flex items-start gap-3">
-                <span className="font-mono font-bold px-2 py-0.5 rounded bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300">
+                <span className="font-mono font-bold px-2 py-0.5 rounded bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright">
                   1
                 </span>
                 <span>
-                  Mở <strong>App Ngân hàng bất kỳ</strong> (MBBank, Vietcombank, Techcombank, BIDV, ACB...) hoặc Ví điện tử hỗ trợ Napas247.
+                  Mở <strong>App Ngân hàng bất kỳ</strong> (MBBank, Vietcombank, Techcombank, BIDV, ACB...) hoặc ví điện tử.
                 </span>
               </li>
               <li className="flex items-start gap-3">
-                <span className="font-mono font-bold px-2 py-0.5 rounded bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300">
+                <span className="font-mono font-bold px-2 py-0.5 rounded bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright">
                   2
                 </span>
                 <span>
-                  Quét <strong>mã VietQR bên phải</strong> — số tiền <strong className="font-mono">{formatVnd(targetCohort.tuitionVnd)}</strong> và nội dung chuyển khoản bắt buộc <strong className="font-mono text-[#059669] dark:text-[#34D399]">{orderCode}</strong> sẽ được điền tự động.
+                  Quét <strong>mã VietQR bên phải</strong> — số tiền <strong className="font-mono">{formatVnd(targetCohort.tuitionVnd)}</strong> và nội dung chuyển khoản bắt buộc <strong className="font-mono text-brand-hover dark:text-brand-bright">{orderCode}</strong> sẽ được điền tự động.
                 </span>
               </li>
               <li className="flex items-start gap-3">
-                <span className="font-mono font-bold px-2 py-0.5 rounded bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300">
+                <span className="font-mono font-bold px-2 py-0.5 rounded bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright">
                   3
                 </span>
                 <span>
-                  Hệ thống thanh toán tự động xác nhận giao dịch và mở khóa Không gian Lớp học chỉ sau <strong>vài giây</strong>.
+                  Hệ thống tự xác nhận và mở khóa lớp học sau vài giây.
                 </span>
               </li>
             </ol>
@@ -505,31 +505,31 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
 
         {/* RIGHT COLUMN (6 cols): Interactive VietQR Payment Box */}
         <div className="lg:col-span-6 space-y-5">
-          <div className="rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-5">
+          <div className="rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-6 space-y-5">
             {/* Bank & Napas247 Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-[#E2ECE7] dark:border-[#1E2D24]">
+            <div className="flex items-center justify-between pb-3 border-b border-line dark:border-line-dark">
               <div>
-                <div className="text-xs font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                <div className="text-xs font-bold text-ink dark:text-ink-dark">
                   {order?.bankName || 'Chuyển khoản nhanh Napas247'}
                 </div>
-                <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
-                  Chuyển khoản nhanh Napas247 · VietQR Chính thức
+                <div className="text-[11px] text-muted dark:text-muted-dark">
+                  VietQR chính thức
                 </div>
               </div>
-              <span className="px-2.5 py-1 rounded bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 font-mono text-xs font-bold">
+              <span className="px-2.5 py-1 rounded bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright font-mono text-xs font-bold">
                 VietQR 24/7
               </span>
             </div>
 
             {paymentState === 'EXPIRED' ? (
-              <div className="rounded-xl bg-red-500/10 border border-[#EF4444]/40 p-8 text-center space-y-4">
-                <AlertCircle className="w-10 h-10 text-[#EF4444] mx-auto" />
+              <div className="rounded-xl bg-danger/10 border border-danger/40 p-8 text-center space-y-4">
+                <AlertCircle className="w-10 h-10 text-danger mx-auto" />
                 <div className="space-y-1">
-                  <h3 className="text-base font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                  <h3 className="text-base font-bold text-ink dark:text-ink-dark">
                     Mã VietQR Cho Đơn {orderCode} Đã Hết Thời Gian Giữ Chỗ
                   </h3>
-                  <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                    Nếu bạn vừa chuyển khoản cho mã đơn <span className="font-mono font-semibold">{orderCode}</span>, hệ thống vẫn tự động đối soát ngầm hoặc bạn có thể bấm kiểm tra ngay bên dưới. Nếu chưa chuyển khoản, hãy tạo mã VietQR mới (15:00).
+                  <p className="text-xs text-muted dark:text-muted-dark">
+                    Vừa chuyển khoản cho mã <span className="font-mono font-semibold">{orderCode}</span>? Hệ thống tự xác nhận, hoặc bấm kiểm tra bên dưới. Chưa chuyển? Tạo mã mới (15:00).
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
@@ -539,7 +539,7 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
                     onClick={() => {
                       void initializeOrRenewOrder(true);
                     }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#10B981] text-white text-xs font-semibold hover:bg-[#059669] disabled:opacity-60 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-brand text-white text-xs font-semibold hover:bg-brand-hover disabled:opacity-60 cursor-pointer"
                   >
                     <RotateCcw className={`w-3.5 h-3.5 ${isRenewingOrder ? 'animate-spin' : ''}`} />
                     <span>
@@ -554,12 +554,12 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
                     onClick={() => {
                       void handleManualCheckPayment();
                     }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-[#0F172A] dark:text-[#ECFDF5] text-xs font-semibold disabled:opacity-60 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand text-ink dark:text-ink-dark text-xs font-semibold disabled:opacity-60 cursor-pointer"
                   >
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-brand" />
                     <span>
                       {isCheckingPayment
-                        ? 'Đang đối soát giao dịch...'
+                        ? 'Đang kiểm tra...'
                         : 'Tôi đã chuyển khoản — Kiểm tra lại'}
                     </span>
                   </button>
@@ -568,8 +568,8 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
             ) : (
               <>
                 {/* VietQR Code Card */}
-                <div className="flex flex-col items-center justify-center p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]">
-                  <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
+                <div className="flex flex-col items-center justify-center p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark">
+                  <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-card">
                     {order?.qrImageUrl && !qrImageError ? (
                       <img
                         src={order.qrImageUrl}
@@ -583,31 +583,31 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
                       </div>
                     )}
                   </div>
-                  <span className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-2">
-                    Quét bằng Camera Ngân hàng · Tự động kiểm tra trạng thái đơn mỗi 3 giây
+                  <span className="text-[11px] text-muted dark:text-muted-dark mt-2">
+                    Quét bằng app ngân hàng · Tự kiểm tra mỗi 3 giây
                   </span>
                 </div>
 
                 {/* Copyable Bank Transfer Details */}
                 <div className="space-y-2.5 text-xs">
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]">
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark">
                     <div>
-                      <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                      <div className="text-[11px] text-muted dark:text-muted-dark">
                         Chủ tài khoản thụ hưởng:
                       </div>
-                      <div className="font-mono font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                      <div className="font-mono font-bold text-ink dark:text-ink-dark">
                         {accountHolder || '—'}
                       </div>
                     </div>
-                    <ShieldCheck className="w-4 h-4 text-[#10B981]" />
+                    <ShieldCheck className="w-4 h-4 text-brand" />
                   </div>
 
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]">
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark">
                     <div>
-                      <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                      <div className="text-[11px] text-muted dark:text-muted-dark">
                         Số tài khoản thụ hưởng:
                       </div>
-                      <div className="font-mono text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                      <div className="font-mono text-sm font-bold text-ink dark:text-ink-dark">
                         {accountNumber || '—'}
                       </div>
                     </div>
@@ -615,12 +615,12 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
                       type="button"
                       disabled={!accountNumber}
                       onClick={() => handleCopy('ACC', accountNumber)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] font-medium cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand font-medium cursor-pointer"
                     >
                       {copiedField === 'ACC' ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-[#10B981]" />
-                          <span className="text-[#10B981]">Đã chép</span>
+                          <Check className="w-3.5 h-3.5 text-brand" />
+                          <span className="text-brand">Đã chép</span>
                         </>
                       ) : (
                         <>
@@ -631,24 +631,24 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]">
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark">
                     <div>
-                      <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                      <div className="text-[11px] text-muted dark:text-muted-dark">
                         Số tiền chính xác:
                       </div>
-                      <div className="font-mono text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                      <div className="font-mono text-sm font-bold text-ink dark:text-ink-dark">
                         {formatVnd(targetCohort.tuitionVnd)}
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleCopy('AMT', targetCohort.tuitionVnd.toString())}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] font-medium cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand font-medium cursor-pointer"
                     >
                       {copiedField === 'AMT' ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-[#10B981]" />
-                          <span className="text-[#10B981]">Đã chép</span>
+                          <Check className="w-3.5 h-3.5 text-brand" />
+                          <span className="text-brand">Đã chép</span>
                         </>
                       ) : (
                         <>
@@ -660,12 +660,12 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
                   </div>
 
                   {/* Mandatory Transfer Content Highlighted in Emerald Mono */}
-                  <div className="flex items-center justify-between p-3.5 rounded-lg bg-[#D1FAE5]/80 dark:bg-emerald-950/90 border border-[#10B981]">
+                  <div className="flex items-center justify-between p-3.5 rounded-lg bg-brand-soft/80 dark:bg-brand-soft-dark border border-brand">
                     <div>
-                      <div className="text-[11px] font-semibold text-[#065F46] dark:text-emerald-300">
-                        Nội dung chuyển khoản bắt buộc (Tự động đối soát):
+                      <div className="text-[11px] font-semibold text-brand-strong dark:text-brand-bright">
+                        Nội dung chuyển khoản (bắt buộc):
                       </div>
-                      <div className="font-mono text-base font-bold text-[#065F46] dark:text-emerald-200 tracking-wide">
+                      <div className="font-mono text-base font-bold text-brand-strong dark:text-brand-bright tracking-wide">
                         {orderCode || '—'}
                       </div>
                     </div>
@@ -673,7 +673,7 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
                       type="button"
                       disabled={!orderCode}
                       onClick={() => handleCopy('CODE', orderCode)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-[#10B981] text-white font-semibold hover:bg-[#059669] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-brand text-white font-semibold hover:bg-brand-hover cursor-pointer"
                     >
                       {copiedField === 'CODE' ? (
                         <>
@@ -691,10 +691,10 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
                 </div>
 
                 {/* Live SePay Webhook Polling Status Indicator */}
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 py-2.5 px-4 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-medium text-[#059669] dark:text-[#34D399]">
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 py-2.5 px-4 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs font-medium text-brand-hover dark:text-brand-bright">
                   <div className="flex items-center gap-2.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#10B981] animate-ping shrink-0" />
-                    <span>Đang chờ ngân hàng xác nhận giao dịch chuyển khoản tự động...</span>
+                    <span className="w-2.5 h-2.5 rounded-full bg-brand animate-ping shrink-0" />
+                    <span>Đang chờ ngân hàng xác nhận...</span>
                   </div>
                   <button
                     type="button"
@@ -702,7 +702,7 @@ export const VietQrCheckoutView: React.FC<{ cohortCode: string }> = ({ cohortCod
                     onClick={() => {
                       void handleManualCheckPayment();
                     }}
-                    className="shrink-0 px-2.5 py-1 rounded bg-white dark:bg-[#111A15] border border-[#10B981]/40 hover:border-[#10B981] text-[11px] font-semibold text-[#059669] dark:text-[#34D399] disabled:opacity-60 cursor-pointer"
+                    className="shrink-0 px-2.5 py-1 rounded bg-white dark:bg-surface-dark border border-brand/40 hover:border-brand text-[11px] font-semibold text-brand-hover dark:text-brand-bright disabled:opacity-60 cursor-pointer"
                   >
                     {isCheckingPayment ? 'Đang kiểm tra...' : 'Kiểm tra ngay'}
                   </button>

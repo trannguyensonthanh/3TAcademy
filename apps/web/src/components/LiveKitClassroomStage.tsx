@@ -301,12 +301,12 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
   return (
     <div
       ref={stageContainerRef}
-      className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden flex flex-col justify-between"
+      className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card overflow-hidden flex flex-col justify-between"
     >
       {/* Top Header Strip inside Video Stage */}
       <div className="px-4 py-2.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold shrink-0">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright text-xs font-bold shrink-0">
             {isHost ? 'Màn hình Giảng viên' : `Giảng viên: ${hostName}`}
           </span>
           <span className="text-xs font-medium text-slate-600 dark:text-slate-300 truncate">
@@ -355,7 +355,7 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
               onClick={() => onChangeStageViewMode('STAGE')}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
                 stageViewMode === 'STAGE'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-card'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -367,7 +367,7 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
               onClick={() => onChangeStageViewMode('GRID')}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
                 stageViewMode === 'GRID'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-card'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -416,8 +416,8 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
               <div
                 className={`relative rounded-xl bg-slate-800 border-2 ${
                   isHostSpeaking
-                    ? 'border-emerald-400 ring-2 ring-emerald-400/30'
-                    : 'border-emerald-600/70'
+                    ? 'border-brand ring-2 ring-brand/30'
+                    : 'border-brand/70'
                 } overflow-hidden min-h-[210px] flex items-center justify-center group`}
               >
                 {remoteScreenTrack ? (
@@ -461,12 +461,12 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
                   <div className="flex flex-col items-center gap-2.5 p-4 text-center">
                     <AvatarWithFallback
                       name={hostParticipant?.fullName || hostName}
-                      className="w-16 h-16 rounded-full ring-2 ring-emerald-500 text-lg"
+                      className="w-16 h-16 rounded-full ring-2 ring-brand text-lg"
                     />
                     <div className="text-sm font-bold text-white">
                       {hostParticipant?.fullName || hostName}
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-semibold">
+                    <span className="px-2.5 py-0.5 rounded-full bg-brand/20 text-brand-bright text-[11px] font-semibold">
                       Giảng viên phụ trách
                     </span>
                   </div>
@@ -477,7 +477,7 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
                     {hostParticipant?.fullName || hostName} (Giảng viên)
                   </span>
                   {isHostSpeaking ? (
-                    <Mic className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <Mic className="w-3.5 h-3.5 text-brand-bright shrink-0" />
                   ) : (
                     <Volume2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   )}
@@ -488,7 +488,7 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
             {/* Tile: Yourself (Instructor or Student) */}
             <div
               className={`relative rounded-xl bg-slate-800 border ${
-                micOn ? 'border-emerald-500 ring-2 ring-emerald-500/20' : 'border-slate-700'
+                micOn ? 'border-brand ring-2 ring-brand/20' : 'border-slate-700'
               } overflow-hidden min-h-[210px] flex items-center justify-center group`}
             >
               {hasLocalScreenVideo ? (
@@ -508,7 +508,7 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
                 <div className="flex flex-col items-center gap-2.5 p-4 text-center">
                   <div className="relative">
                     {micOn && (
-                      <span className="absolute -inset-2 rounded-full border-2 border-emerald-400/60 animate-ping" />
+                      <span className="absolute -inset-2 rounded-full border-2 border-brand/60 animate-ping" />
                     )}
                     <AvatarWithFallback
                       name={selfName}
@@ -541,7 +541,7 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
                     </span>
                   )}
                   {micOn ? (
-                    <Mic className="w-3.5 h-3.5 text-emerald-400" />
+                    <Mic className="w-3.5 h-3.5 text-brand-bright" />
                   ) : (
                     <MicOff className="w-3.5 h-3.5 text-rose-400" />
                   )}
@@ -571,7 +571,7 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
                     key={rt.sid}
                     className={`relative rounded-xl bg-slate-800 border ${
                       isSpeaking
-                        ? 'border-emerald-400 ring-2 ring-emerald-400/30'
+                        ? 'border-brand ring-2 ring-brand/30'
                         : 'border-slate-700'
                     } overflow-hidden min-h-[210px] flex items-center justify-center group`}
                   >
@@ -591,7 +591,7 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
                           setPinnedTrackSid(rt.sid);
                           onChangeStageViewMode('STAGE');
                         }}
-                        className="px-2.5 py-1 rounded-md bg-black/70 hover:bg-emerald-600 text-white text-[11px] font-medium cursor-pointer"
+                        className="px-2.5 py-1 rounded-md bg-black/70 hover:bg-brand-hover text-white text-[11px] font-medium cursor-pointer"
                       >
                         Ghim màn hình chính
                       </button>
@@ -627,7 +627,7 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
                       {isMuted ? (
                         <MicOff className="w-3.5 h-3.5 text-rose-400 shrink-0" />
                       ) : (
-                        <Volume2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <Volume2 className="w-3.5 h-3.5 text-brand-bright shrink-0" />
                       )}
                     </div>
                   </div>
@@ -739,8 +739,8 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
                   className="w-full h-full object-contain"
                 />
               ) : null}
-              <div className="absolute top-4 left-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/85 border border-white/15 text-white text-xs font-semibold shadow-md">
-                <MonitorUp className="w-3.5 h-3.5 text-emerald-400" />
+              <div className="absolute top-4 left-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/85 border border-white/15 text-white text-xs font-semibold shadow-raised">
+                <MonitorUp className="w-3.5 h-3.5 text-brand-bright" />
                 <span>
                   {remoteScreenTrack?.participantName || hostMediaState?.hostName || hostName} đang chia sẻ màn hình
                 </span>
@@ -754,7 +754,7 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
                 muted
                 className="w-full h-full object-contain"
               />
-              <div className="absolute top-4 left-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold shadow-md">
+              <div className="absolute top-4 left-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-brand text-white text-xs font-semibold shadow-raised">
                 <MonitorUp className="w-3.5 h-3.5" />
                 <span>Bạn đang chia sẻ màn hình với lớp học</span>
               </div>
@@ -786,9 +786,9 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
                 ) : null}
                 <div className="absolute bottom-4 left-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-black/65 backdrop-blur-xs text-white text-xs font-medium">
                   {isHostSpeaking ? (
-                    <Mic className="w-3.5 h-3.5 text-emerald-400" />
+                    <Mic className="w-3.5 h-3.5 text-brand-bright" />
                   ) : (
-                    <Volume2 className="w-3.5 h-3.5 text-emerald-400" />
+                    <Volume2 className="w-3.5 h-3.5 text-brand-bright" />
                   )}
                   <span>
                     {primaryRemoteCamera?.participantName || hostMediaState?.hostName || hostName} · Giảng viên
@@ -801,15 +801,15 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
                 <div className="relative mb-4">
                   {isHostSpeaking && (
                     <>
-                      <span className="absolute -inset-4 rounded-full bg-emerald-500/20 animate-ping" />
-                      <span className="absolute -inset-2 rounded-full border-2 border-emerald-400/60 animate-pulse" />
+                      <span className="absolute -inset-4 rounded-full bg-brand/20 animate-ping" />
+                      <span className="absolute -inset-2 rounded-full border-2 border-brand/60 animate-pulse" />
                     </>
                   )}
                   <AvatarWithFallback
                     name={hostName}
-                    className="w-24 h-24 sm:w-28 sm:h-28 rounded-full ring-4 ring-emerald-500/40 shadow-xl text-2xl"
+                    className="w-24 h-24 sm:w-28 sm:h-28 rounded-full ring-4 ring-brand/40 shadow-overlay text-2xl"
                   />
-                  <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold shadow-sm whitespace-nowrap">
+                  <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-brand text-white text-[10px] font-bold shadow-card whitespace-nowrap">
                     Giảng viên
                   </span>
                 </div>
@@ -850,7 +850,7 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
                   {selfName} (Bạn) · {isHost ? 'Giảng viên chủ trì' : 'Học viên'}
                 </span>
                 {micOn ? (
-                  <Mic className="w-3.5 h-3.5 text-emerald-400" />
+                  <Mic className="w-3.5 h-3.5 text-brand-bright" />
                 ) : (
                   <MicOff className="w-3.5 h-3.5 text-rose-400" />
                 )}
@@ -876,7 +876,7 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
                 <button
                   type="button"
                   onClick={() => setFocusSelfOnMainStage(false)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold cursor-pointer"
                 >
                   <Minimize2 className="w-3.5 h-3.5" />
                   <span>Quay lại màn hình Giảng viên</span>
@@ -894,7 +894,7 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
                 className="w-full h-full object-cover"
               />
               <div className="absolute bottom-4 left-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-black/65 backdrop-blur-xs text-white text-xs font-medium">
-                <Volume2 className="w-3.5 h-3.5 text-emerald-400" />
+                <Volume2 className="w-3.5 h-3.5 text-brand-bright" />
                 <span>{primaryRemoteCamera.participantName}</span>
               </div>
             </div>
@@ -904,17 +904,17 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
               <div className="relative mb-4">
                 {micOn && (
                   <>
-                    <span className="absolute -inset-4 rounded-full bg-emerald-500/20 animate-ping" />
-                    <span className="absolute -inset-2 rounded-full border-2 border-emerald-400/60 animate-pulse" />
+                    <span className="absolute -inset-4 rounded-full bg-brand/20 animate-ping" />
+                    <span className="absolute -inset-2 rounded-full border-2 border-brand/60 animate-pulse" />
                   </>
                 )}
                 <AvatarWithFallback
                   name={selfName}
-                  className="w-24 h-24 sm:w-28 sm:h-28 rounded-full ring-4 ring-slate-700 shadow-xl text-2xl"
+                  className="w-24 h-24 sm:w-28 sm:h-28 rounded-full ring-4 ring-slate-700 shadow-overlay text-2xl"
                 />
                 <span
-                  className={`absolute bottom-1 right-1 w-7 h-7 rounded-full flex items-center justify-center border-2 border-slate-900 shadow-md ${
-                    micOn ? 'bg-emerald-500 text-white' : 'bg-slate-700 text-slate-300'
+                  className={`absolute bottom-1 right-1 w-7 h-7 rounded-full flex items-center justify-center border-2 border-slate-900 shadow-raised ${
+                    micOn ? 'bg-brand text-white' : 'bg-slate-700 text-slate-300'
                   }`}
                 >
                   {micOn ? <Mic className="w-3.5 h-3.5" /> : <MicOff className="w-3.5 h-3.5" />}
@@ -938,7 +938,7 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
             <div className="absolute bottom-4 right-4 z-20 flex flex-col items-end gap-2">
               {/* If Instructor is sharing screen AND also has camera on, show Instructor's camera PiP above Student's PiP */}
               {hasHostRemoteScreen && hasHostRemoteCamera && (
-                <div className="relative w-40 sm:w-48 aspect-video rounded-xl overflow-hidden border-2 border-emerald-400/80 shadow-xl bg-slate-800">
+                <div className="relative w-40 sm:w-48 aspect-video rounded-xl overflow-hidden border-2 border-brand/80 shadow-overlay bg-slate-800">
                   {hostRemoteCameraTrack ? (
                     <LiveMediaTrackView
                       track={hostRemoteCameraTrack.track}
@@ -967,7 +967,7 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
               )}
 
               {hasLocalCameraVideo ? (
-                <div className="relative w-44 sm:w-56 aspect-video rounded-xl overflow-hidden border-2 border-white/80 shadow-xl bg-slate-800 group">
+                <div className="relative w-44 sm:w-56 aspect-video rounded-xl overflow-hidden border-2 border-white/80 shadow-overlay bg-slate-800 group">
                   <LocalMediaStreamView
                     stream={localVideoStream}
                     muted
@@ -978,27 +978,27 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
                     type="button"
                     onClick={() => setFocusSelfOnMainStage(true)}
                     title="Phóng to camera của bạn lên màn hình chính"
-                    className="absolute top-2 right-2 p-1.5 rounded-md bg-black/65 hover:bg-emerald-600 text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                    className="absolute top-2 right-2 p-1.5 rounded-md bg-black/65 hover:bg-brand-hover text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                   >
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </button>
                   <div className="absolute bottom-1.5 left-2 right-2 flex items-center justify-between px-2 py-0.5 rounded bg-black/70 text-[10px] font-medium text-white">
                     <span className="truncate">{selfName} (Bạn)</span>
                     {micOn ? (
-                      <Mic className="w-3 h-3 text-emerald-400 shrink-0" />
+                      <Mic className="w-3 h-3 text-brand-bright shrink-0" />
                     ) : (
                       <MicOff className="w-3 h-3 text-rose-400 shrink-0" />
                     )}
                   </div>
                 </div>
               ) : (
-                <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-900/85 border border-white/15 backdrop-blur-xs shadow-lg text-xs text-white">
+                <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-900/85 border border-white/15 backdrop-blur-xs shadow-raised text-xs text-white">
                   <AvatarWithFallback name={selfName} className="w-7 h-7 rounded-full text-[11px]" />
                   <div className="leading-tight">
                     <div className="font-semibold text-[11px]">{selfName} (Bạn)</div>
                     <div className="text-[10px] text-slate-300 flex items-center gap-1">
                       {micOn ? (
-                        <span className="text-emerald-400">Mic đang bật</span>
+                        <span className="text-brand-bright">Mic đang bật</span>
                       ) : (
                         <span className="text-slate-400">Mic tắt</span>
                       )}
@@ -1008,12 +1008,12 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
                   </div>
                   <div className="ml-1 flex items-center gap-1">
                     {micOn ? (
-                      <Mic className="w-3.5 h-3.5 text-emerald-400" />
+                      <Mic className="w-3.5 h-3.5 text-brand-bright" />
                     ) : (
                       <MicOff className="w-3.5 h-3.5 text-rose-400" />
                     )}
                     {camOn ? (
-                      <Video className="w-3.5 h-3.5 text-emerald-400" />
+                      <Video className="w-3.5 h-3.5 text-brand-bright" />
                     ) : (
                       <VideoOff className="w-3.5 h-3.5 text-slate-400" />
                     )}
@@ -1027,7 +1027,7 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
           {isHost && (hasLocalScreenVideo || (hasLocalCameraVideo && primaryRemoteCamera)) && (
             <div className="absolute bottom-4 right-4 z-20">
               {hasLocalScreenVideo && hasLocalCameraVideo ? (
-                <div className="relative w-44 sm:w-56 aspect-video rounded-xl overflow-hidden border-2 border-white/80 shadow-xl bg-slate-800">
+                <div className="relative w-44 sm:w-56 aspect-video rounded-xl overflow-hidden border-2 border-white/80 shadow-overlay bg-slate-800">
                   <LocalMediaStreamView
                     stream={localVideoStream}
                     muted
@@ -1039,7 +1039,7 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
                   </div>
                 </div>
               ) : primaryRemoteCamera ? (
-                <div className="relative w-44 sm:w-56 aspect-video rounded-xl overflow-hidden border-2 border-white/80 shadow-xl bg-slate-800">
+                <div className="relative w-44 sm:w-56 aspect-video rounded-xl overflow-hidden border-2 border-white/80 shadow-overlay bg-slate-800">
                   <LiveMediaTrackView
                     track={primaryRemoteCamera.track}
                     className="w-full h-full object-cover"
@@ -1059,7 +1059,7 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
                 <div
                   key={r.id}
                   style={{ left: `${r.leftPct}%` }}
-                  className="absolute bottom-14 animate-bounce bg-slate-900/85 border border-white/20 px-3 py-1.5 rounded-full text-xs font-semibold text-white shadow-lg flex items-center gap-1.5"
+                  className="absolute bottom-14 animate-bounce bg-slate-900/85 border border-white/20 px-3 py-1.5 rounded-full text-xs font-semibold text-white shadow-raised flex items-center gap-1.5"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                   <span>{r.label}</span>
@@ -1075,8 +1075,8 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
         <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-900/90 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 overflow-x-auto">
           <div className="flex items-center gap-2 min-w-0">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 shrink-0">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <Users className="w-3.5 h-3.5 text-emerald-600" />
+              <span className="w-2 h-2 rounded-full bg-brand" />
+              <Users className="w-3.5 h-3.5 text-brand" />
               <span>Đang có mặt trong phòng ({1 + otherParticipants.length}):</span>
             </span>
 
@@ -1102,7 +1102,7 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
                         {p.fullName}
                       </span>
                       {p.isHost && (
-                        <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                        <span className="text-[11px] text-brand dark:text-brand-bright font-semibold">
                           (Giảng viên)
                         </span>
                       )}
@@ -1138,7 +1138,7 @@ export const LiveKitClassroomStage: React.FC<LiveKitClassroomStageProps> = ({
             <button
               type="button"
               onClick={() => onChangeStageViewMode('GRID')}
-              className="text-xs font-semibold text-emerald-600 hover:underline shrink-0 cursor-pointer"
+              className="text-xs font-semibold text-brand hover:underline shrink-0 cursor-pointer"
             >
               Xem tất cả ({1 + otherParticipants.length})
             </button>

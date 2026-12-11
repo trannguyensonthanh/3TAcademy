@@ -73,24 +73,24 @@ export const CertificateVerifyView: React.FC<CertificateVerifyViewProps> = ({ in
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="inline-flex items-center gap-2 text-xs font-semibold text-[#475569] dark:text-[#94A3B8] hover:text-[#10B981] cursor-pointer"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-muted dark:text-muted-dark hover:text-brand cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           Về trang chủ 3T Academy
         </button>
-        <span className="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-mono font-bold">
-          Cổng Tra Cứu Sổ Đăng Bộ Văn Bằng Số (HMAC-SHA256)
+        <span className="px-3 py-1 rounded-full bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright text-xs font-semibold">
+          Tra cứu văn bằng
         </span>
       </div>
 
-      <div className="rounded-2xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-6 sm:p-8 shadow-sm space-y-5">
+      <div className="rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-6 sm:p-8 shadow-card space-y-5">
         <div className="space-y-1.5">
-          <h1 className="text-2xl font-extrabold text-[#0F172A] dark:text-[#ECFDF5] flex items-center gap-2.5">
-            <ShieldCheck className="w-6 h-6 text-[#10B981]" />
+          <h1 className="text-2xl font-extrabold text-ink dark:text-ink-dark flex items-center gap-2.5">
+            <ShieldCheck className="w-6 h-6 text-brand" />
             Xác Thực Bằng Tốt Nghiệp Điện Tử
           </h1>
-          <p className="text-sm text-[#475569] dark:text-[#94A3B8]">
-            Nhập mã số chứng chỉ trên văn bằng (hoặc quét mã QR trên Bằng Tốt Nghiệp PDF) để kiểm tra chữ ký số HMAC-SHA256 và trạng thái hiệu lực theo thời gian thực.
+          <p className="text-sm text-muted dark:text-muted-dark">
+            Nhập mã trên văn bằng (hoặc quét QR) để kiểm tra tính hợp lệ.
           </p>
         </div>
 
@@ -102,13 +102,13 @@ export const CertificateVerifyView: React.FC<CertificateVerifyViewProps> = ({ in
               value={codeInput}
               onChange={(e) => setCodeInput(e.target.value)}
               placeholder="Ví dụ: 3T-CERT-2026-PY0041"
-              className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-sm font-mono text-[#0F172A] dark:text-[#ECFDF5] focus:outline-none focus:border-[#10B981]"
+              className="w-full pl-10 pr-4 py-3 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-sm tabular-nums text-ink dark:text-ink-dark focus:outline-none focus:border-brand"
             />
           </div>
           <button
             type="submit"
             disabled={isLoading || !codeInput.trim()}
-            className="px-6 py-3 rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-50 text-white text-sm font-bold transition-colors cursor-pointer shrink-0"
+            className="px-6 py-3 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-50 text-white text-sm font-bold transition-colors cursor-pointer shrink-0"
           >
             {isLoading ? 'Đang xác thực...' : 'Kiểm tra văn bằng'}
           </button>
@@ -124,7 +124,7 @@ export const CertificateVerifyView: React.FC<CertificateVerifyViewProps> = ({ in
             </h2>
             <p className="text-sm text-rose-700 dark:text-rose-300">
               {verifyState.message ||
-                'Mã số chứng chỉ không tồn tại trong Sổ đăng bộ Văn bằng của 3T Academy. Vui lòng kiểm tra lại chính xác từng ký tự.'}
+                'Mã chứng chỉ không tồn tại. Vui lòng kiểm tra lại từng ký tự.'}
             </p>
           </div>
         </div>
@@ -140,28 +140,28 @@ export const CertificateVerifyView: React.FC<CertificateVerifyViewProps> = ({ in
                   CẢNH BÁO: VĂN BẰNG ĐÃ BỊ THU HỒI HIỆU LỰC
                 </h2>
                 <p className="text-sm text-rose-800 dark:text-rose-300">
-                  Văn bằng mã số <strong className="font-mono">{cert.certificateCode}</strong> của{' '}
+                  Văn bằng mã số <strong className="tabular-nums">{cert.certificateCode}</strong> của{' '}
                   <strong>{cert.studentName}</strong> đã bị Hội đồng Khảo thí thu hồi.
                   {cert.revokedReason ? ` Lý do: ${cert.revokedReason}` : ''}
                 </p>
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-800 p-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="rounded-2xl bg-brand-soft dark:bg-brand-soft-dark border border-brand/40 p-5 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-start gap-3">
-                <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-6 h-6 text-brand shrink-0 mt-0.5" />
                 <div>
-                  <h2 className="text-base font-extrabold text-emerald-950 dark:text-emerald-200">
-                    Văn Bằng Chính Thức Hợp Lệ · Chữ Ký Số HMAC-SHA256 Khớp 100%
+                  <h2 className="text-base font-bold text-brand-strong dark:text-brand-bright">
+                    Văn bằng hợp lệ
                   </h2>
-                  <p className="text-xs text-emerald-800 dark:text-emerald-300 mt-0.5">
-                    Cấp cho học viên <strong>{cert.studentName}</strong> ({cert.studentEmail}) · Lớp{' '}
-                    <strong className="font-mono">{cert.cohortCode}</strong> · Ngày cấp {cert.issuedAt}
+                  <p className="text-xs text-muted dark:text-muted-dark mt-0.5">
+                    Cấp cho <strong>{cert.studentName}</strong> ({cert.studentEmail}) · Lớp{' '}
+                    <strong className="tabular-nums">{cert.cohortCode}</strong> · Ngày cấp {cert.issuedAt}
                   </p>
                 </div>
               </div>
-              <span className="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-mono font-bold">
-                CHỮ KÝ SỐ HỢP LỆ
+              <span className="px-3 py-1 rounded-lg bg-brand text-white text-xs font-semibold">
+                Đã xác thực
               </span>
             </div>
           )}

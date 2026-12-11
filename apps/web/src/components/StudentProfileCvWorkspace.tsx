@@ -963,25 +963,25 @@ export const StudentProfileCvWorkspace: React.FC = () => {
       {/* ========================================================================
           THANH THAO TÁC PHÍA TRÊN (TẢI LÊN CV PDF + CHỈNH SỬA / LƯU THÔNG TIN)
          ======================================================================== */}
-      <div className="rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
+      <div className="rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-lg bg-[#D1FAE5] dark:bg-emerald-950/80 flex items-center justify-center text-[#059669] dark:text-[#34D399] shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-brand-soft dark:bg-brand-soft-dark flex items-center justify-center text-brand-hover dark:text-brand-bright shrink-0">
             <FileText className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-mono font-semibold text-[#0F172A] dark:text-[#ECFDF5] truncate">
+            <div className="text-xs tabular-nums font-semibold text-ink dark:text-ink-dark truncate">
               {latestCvFileName || 'Hồ sơ năng lực trực tuyến'}
               {latestCvUpdatedAt && (
                 <>
                   {' '}
-                  <span className="text-[#475569] dark:text-[#94A3B8]">·</span>{' '}
-                  <span className="font-sans font-normal text-[#475569] dark:text-[#94A3B8]">
+                  <span className="text-muted dark:text-muted-dark">·</span>{' '}
+                  <span className="font-sans font-normal text-muted dark:text-muted-dark">
                     Cập nhật: {latestCvUpdatedAt}
                   </span>
                 </>
               )}
             </div>
-            <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+            <div className="text-[11px] text-muted dark:text-muted-dark">
               Bản hồ sơ năng lực 6 khối chuẩn quốc tế dùng để xét duyệt tại Phòng Luyện Phỏng Vấn
             </div>
           </div>
@@ -999,7 +999,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
             type="button"
             disabled={isUploading}
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#10B981] hover:bg-[#059669] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-colors"
           >
             <Upload className="w-3.5 h-3.5" />
             <span>
@@ -1012,7 +1012,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
               type="button"
               disabled={isSaving}
               onClick={handleSaveResumeToBackend}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold cursor-pointer transition-colors shadow-xs"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-hover hover:bg-brand-emphasis text-white text-xs font-semibold cursor-pointer transition-colors shadow-card"
             >
               <Save className="w-3.5 h-3.5" />
               <span>{isSaving ? 'Đang lưu...' : 'Lưu thông tin'}</span>
@@ -1021,100 +1021,30 @@ export const StudentProfileCvWorkspace: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsEditing(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-brand text-xs font-semibold text-ink dark:text-ink-dark cursor-pointer transition-colors"
             >
-              <Edit3 className="w-3.5 h-3.5 text-[#10B981]" />
+              <Edit3 className="w-3.5 h-3.5 text-brand" />
               <span>Chỉnh sửa thông tin</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* KHỐI ĐỊNH DANH KHUÔN MẶT DỰ THI TỐT NGHIỆP */}
-      <div className="rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
-        <div className="flex items-center gap-3.5 min-w-0">
-          {faceProfileState.hasReferenceFace && faceProfileState.faceReferenceUrl ? (
-            <img
-              src={faceProfileState.faceReferenceUrl}
-              alt="Ảnh khuôn mặt dự thi"
-              className="w-11 h-11 rounded-xl object-cover ring-2 ring-[#10B981] shrink-0"
-            />
-          ) : (
-            <div className="w-11 h-11 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-          )}
-          <div className="min-w-0 space-y-0.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                Định danh Khuôn mặt Dự thi Cuối khóa
-              </span>
-              {faceProfileState.hasReferenceFace ? (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 text-[11px] font-bold">
-                  <CheckCircle2 className="w-3 h-3 text-[#10B981]" />
-                  <span>Đã xác thực</span>
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-bold">
-                  <span>Chưa đăng ký</span>
-                </span>
-              )}
-            </div>
-            <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
-              {faceProfileState.hasReferenceFace
-                ? 'Khuôn mặt mẫu của bạn đã sẵn sàng để đối chiếu tự động khi tham gia Kỳ thi tốt nghiệp.'
-                : 'Vui lòng cập nhật ảnh khuôn mặt mẫu rõ nét trước khi bước vào Kỳ thi tốt nghiệp cuối khóa.'}
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setFaceModalOpen(true)}
-          className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors shrink-0 ${
-            faceProfileState.hasReferenceFace
-              ? 'bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-[#0F172A] dark:text-[#ECFDF5]'
-              : 'bg-[#10B981] hover:bg-[#059669] text-white shadow-xs'
-          }`}
-        >
-          <Camera className="w-3.5 h-3.5 text-[#10B981] [.bg-\[\#10B981\]_&]:text-white" />
-          <span>
-            {faceProfileState.hasReferenceFace
-              ? 'Cập nhật lại khuôn mặt'
-              : 'Đăng ký khuôn mặt mẫu'}
-          </span>
-        </button>
-      </div>
-
-      <FaceEnrollmentModal
-        open={faceModalOpen}
-        onClose={() => setFaceModalOpen(false)}
-        currentFaceUrl={faceProfileState.faceReferenceUrl}
-        hasReferenceFace={faceProfileState.hasReferenceFace}
-        onEnrolled={(res) => {
-          setFaceProfileState({
-            hasReferenceFace: true,
-            faceReferenceUrl: res.faceReferenceUrl,
-          });
-          showSuccessBanner('Đã cập nhật khuôn mặt mẫu dự thi thành công!');
-        }}
-      />
-
       {/* BANNER THÔNG BÁO XANH NGỌC BÍCH */}
       {statusBanner && (
         <div
           role="status"
-          className="px-4 py-3 rounded-xl bg-[#D1FAE5] dark:bg-emerald-950/90 border border-[#10B981] text-[#065F46] dark:text-emerald-300 text-xs font-semibold flex items-center gap-2 shadow-2xs"
+          className="px-4 py-3 rounded-xl bg-brand-soft dark:bg-brand-soft-dark border border-brand text-brand-strong dark:text-brand-bright text-xs font-semibold flex items-center gap-2 shadow-card"
         >
-          <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-brand shrink-0" />
           <span>{statusBanner}</span>
         </div>
       )}
 
       {isLoadingProfile ? (
-        <div className="rounded-2xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-10 text-center space-y-3">
-          <RefreshCw className="w-6 h-6 text-[#10B981] animate-spin mx-auto" />
-          <p className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
+        <div className="rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-10 text-center space-y-3">
+          <RefreshCw className="w-6 h-6 text-brand animate-spin mx-auto" />
+          <p className="text-xs font-semibold text-muted dark:text-muted-dark">
             Đang tải hồ sơ năng lực từ hệ thống...
           </p>
         </div>
@@ -1124,20 +1054,20 @@ export const StudentProfileCvWorkspace: React.FC = () => {
            ======================================================================== */
         <article
           aria-label="Hồ sơ năng lực cá nhân"
-          className="rounded-2xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] shadow-[0_4px_24px_rgba(15,23,42,0.04)] p-7 sm:p-11 space-y-8"
+          className="rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card shadow-[0_4px_24px_rgba(15,23,42,0.04)] p-7 sm:p-11 space-y-8"
         >
           {/* ====================================================================
               KHỐI 1: THÔNG TIN CÁ NHÂN & MỤC TIÊU NGHỀ NGHIỆP
              ==================================================================== */}
-          <header className="pb-6 border-b border-[#E2ECE7] dark:border-[#1E2D24] space-y-4">
+          <header className="pb-6 border-b border-line dark:border-line-dark space-y-4">
             {isEditing ? (
               <div className="space-y-3">
-                <div className="text-xs font-bold uppercase tracking-wider text-[#059669] dark:text-[#34D399]">
+                <div className="text-xs font-bold text-brand-hover dark:text-brand-bright">
                   Khối 1: Thông tin cá nhân &amp; Mục tiêu nghề nghiệp
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] mb-1">
+                    <label className="block text-[11px] font-semibold text-muted dark:text-muted-dark mb-1">
                       Họ và tên <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -1145,11 +1075,11 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       value={resume.fullName}
                       onChange={(e) => setResume({ ...resume, fullName: e.target.value })}
                       placeholder="VD: Nguyễn Văn An"
-                      className="w-full px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-sm font-bold focus:outline-none focus:border-[#10B981]"
+                      className="w-full px-3 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-sm font-bold focus:outline-none focus:border-brand"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] mb-1">
+                    <label className="block text-[11px] font-semibold text-muted dark:text-muted-dark mb-1">
                       Headline / Vị trí chuyên môn
                     </label>
                     <input
@@ -1157,13 +1087,13 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       value={resume.headline}
                       onChange={(e) => setResume({ ...resume, headline: e.target.value })}
                       placeholder="VD: Kỹ Sư Backend Python & Ứng Dụng AI"
-                      className="w-full px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-sm font-semibold focus:outline-none focus:border-[#10B981]"
+                      className="w-full px-3 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-sm font-semibold focus:outline-none focus:border-brand"
                     />
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] mb-1">
+                    <label className="block text-[11px] font-semibold text-muted dark:text-muted-dark mb-1">
                       Email liên hệ
                     </label>
                     <input
@@ -1171,11 +1101,11 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       value={resume.email}
                       onChange={(e) => setResume({ ...resume, email: e.target.value })}
                       placeholder="email@domain.com"
-                      className="w-full px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-mono focus:outline-none focus:border-[#10B981]"
+                      className="w-full px-3 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs font-mono focus:outline-none focus:border-brand"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] mb-1">
+                    <label className="block text-[11px] font-semibold text-muted dark:text-muted-dark mb-1">
                       Số điện thoại
                     </label>
                     <input
@@ -1183,11 +1113,11 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       value={resume.phone}
                       onChange={(e) => setResume({ ...resume, phone: e.target.value })}
                       placeholder="0908 123 456"
-                      className="w-full px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-mono focus:outline-none focus:border-[#10B981]"
+                      className="w-full px-3 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs font-mono focus:outline-none focus:border-brand"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] mb-1">
+                    <label className="block text-[11px] font-semibold text-muted dark:text-muted-dark mb-1">
                       GitHub URL
                     </label>
                     <input
@@ -1195,11 +1125,11 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       value={resume.githubUrl}
                       onChange={(e) => setResume({ ...resume, githubUrl: e.target.value })}
                       placeholder="github.com/username"
-                      className="w-full px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-mono focus:outline-none focus:border-[#10B981]"
+                      className="w-full px-3 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs font-mono focus:outline-none focus:border-brand"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] mb-1">
+                    <label className="block text-[11px] font-semibold text-muted dark:text-muted-dark mb-1">
                       LinkedIn URL
                     </label>
                     <input
@@ -1207,7 +1137,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       value={resume.linkedinUrl}
                       onChange={(e) => setResume({ ...resume, linkedinUrl: e.target.value })}
                       placeholder="linkedin.com/in/username"
-                      className="w-full px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-mono focus:outline-none focus:border-[#10B981]"
+                      className="w-full px-3 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs font-mono focus:outline-none focus:border-brand"
                     />
                   </div>
                 </div>
@@ -1220,17 +1150,17 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                   className="w-16 h-16 rounded-2xl shrink-0"
                 />
                 <div className="space-y-1.5 min-w-0">
-                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-[#ECFDF5]">
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink dark:text-ink-dark">
                     {resume.fullName || 'Chưa cập nhật họ tên'}
                   </h1>
-                  <p className="text-sm sm:text-base font-semibold text-[#059669] dark:text-[#34D399]">
+                  <p className="text-sm sm:text-base font-semibold text-brand-hover dark:text-brand-bright">
                     {resume.headline || 'Chưa cập nhật vị trí chuyên môn'}
                   </p>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs text-[#475569] dark:text-[#94A3B8]">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs text-muted dark:text-muted-dark">
                   {resume.email && (
                     <span className="inline-flex items-center gap-1.5 font-mono">
-                      <Mail className="w-3.5 h-3.5 text-[#10B981]" />
+                      <Mail className="w-3.5 h-3.5 text-brand" />
                       <span>{resume.email}</span>
                     </span>
                   )}
@@ -1238,7 +1168,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                     <>
                       <span aria-hidden="true">·</span>
                       <span className="inline-flex items-center gap-1.5 font-mono">
-                        <Phone className="w-3.5 h-3.5 text-[#10B981]" />
+                        <Phone className="w-3.5 h-3.5 text-brand" />
                         <span>{resume.phone}</span>
                       </span>
                     </>
@@ -1247,7 +1177,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                     <>
                       <span aria-hidden="true">·</span>
                       <span className="inline-flex items-center gap-1.5 font-mono">
-                        <Globe className="w-3.5 h-3.5 text-[#10B981]" />
+                        <Globe className="w-3.5 h-3.5 text-brand" />
                         <span>{resume.githubUrl}</span>
                       </span>
                     </>
@@ -1265,7 +1195,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
 
             {/* Mục tiêu nghề nghiệp (Career Objective) */}
             <div className="pt-2 space-y-1.5">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
+              <div className="text-[11px] font-bold text-muted dark:text-muted-dark">
                 Mục tiêu nghề nghiệp
               </div>
               {isEditing ? (
@@ -1276,10 +1206,10 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                     setResume({ ...resume, careerObjective: e.target.value })
                   }
                   placeholder="Mô tả định hướng nghề nghiệp, vị trí ứng tuyển và giá trị đóng góp..."
-                  className="w-full p-3 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs sm:text-sm leading-relaxed focus:outline-none focus:border-[#10B981]"
+                  className="w-full p-3 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs sm:text-sm leading-relaxed focus:outline-none focus:border-brand"
                 />
               ) : (
-                <p className="text-xs sm:text-sm text-[#0F172A] dark:text-[#ECFDF5] leading-relaxed">
+                <p className="text-xs sm:text-sm text-ink dark:text-ink-dark leading-relaxed">
                   {resume.careerObjective || 'Chưa cập nhật mục tiêu nghề nghiệp.'}
                 </p>
               )}
@@ -1290,17 +1220,17 @@ export const StudentProfileCvWorkspace: React.FC = () => {
               KHỐI 2: KỸ NĂNG CÔNG NGHỆ (SKILLS)
              ==================================================================== */}
           <section className="space-y-3">
-            <div className="flex items-center justify-between border-b border-[#E2ECE7] dark:border-[#1E2D24] pb-2">
-              <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#059669] dark:text-[#34D399]">
+            <div className="flex items-center justify-between border-b border-line dark:border-line-dark pb-2">
+              <h2 className="text-xs sm:text-sm font-bold text-brand-hover dark:text-brand-bright">
                 Kỹ năng công nghệ
               </h2>
-              <span className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+              <span className="text-[11px] text-muted dark:text-muted-dark">
                 {resume.skills.length} kỹ năng
               </span>
             </div>
 
             {resume.skills.length === 0 ? (
-              <p className="text-xs text-[#64748B] dark:text-[#94A3B8] italic">
+              <p className="text-xs text-faint dark:text-muted-dark italic">
                 Chưa có kỹ năng nào được thêm. Bấm &quot;Chỉnh sửa thông tin&quot; hoặc tải CV PDF lên để cập nhật.
               </p>
             ) : (
@@ -1308,7 +1238,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                 {resume.skills.map((skill) => (
                   <span
                     key={skill}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5]"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs font-semibold text-ink dark:text-ink-dark"
                   >
                     <span>{skill}</span>
                     {isEditing && (
@@ -1316,7 +1246,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                         type="button"
                         onClick={() => handleRemoveSkill(skill)}
                         aria-label={`Xóa kỹ năng ${skill}`}
-                        className="text-[#475569] hover:text-[#EF4444] cursor-pointer"
+                        className="text-muted hover:text-danger cursor-pointer"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -1339,12 +1269,12 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                     }
                   }}
                   placeholder="Nhập kỹ năng mới (VD: FastAPI, pgvector, LangGraph)..."
-                  className="flex-1 px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs focus:outline-none focus:border-[#10B981]"
+                  className="flex-1 px-3 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs focus:outline-none focus:border-brand"
                 />
                 <button
                   type="button"
                   onClick={handleAddSkill}
-                  className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-xs font-semibold cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold cursor-pointer shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Thêm kỹ năng</span>
@@ -1357,10 +1287,10 @@ export const StudentProfileCvWorkspace: React.FC = () => {
               KHỐI 3: DỰ ÁN THỰC TẾ (PROJECTS)
              ==================================================================== */}
           <section className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2ECE7] dark:border-[#1E2D24] pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line dark:border-line-dark pb-2">
               <div className="flex items-center gap-2">
-                <FolderGit2 className="w-4 h-4 text-[#10B981]" />
-                <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#059669] dark:text-[#34D399]">
+                <FolderGit2 className="w-4 h-4 text-brand" />
+                <h2 className="text-xs sm:text-sm font-bold text-brand-hover dark:text-brand-bright">
                   Dự án thực tế
                 </h2>
               </div>
@@ -1368,7 +1298,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                 <button
                   type="button"
                   onClick={openAddProjectModal}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#10B981]/10 hover:bg-[#10B981]/20 text-[#059669] dark:text-[#34D399] border border-[#10B981]/30 text-xs font-semibold cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand/10 hover:bg-brand/20 text-brand-hover dark:text-brand-bright border border-brand/30 text-xs font-semibold cursor-pointer transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Thêm dự án</span>
@@ -1377,7 +1307,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
             </div>
 
             {resume.projects.length === 0 ? (
-              <p className="text-xs text-[#64748B] dark:text-[#94A3B8] italic">
+              <p className="text-xs text-faint dark:text-muted-dark italic">
                 Chưa có dự án thực tế nào trong hồ sơ.
               </p>
             ) : (
@@ -1385,21 +1315,21 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                 {resume.projects.map((proj) => (
                   <div
                     key={proj.id}
-                    className="p-4 rounded-xl bg-[#F7FBF9]/60 dark:bg-[#090F0C]/60 border border-[#E2ECE7] dark:border-[#1E2D24] space-y-2.5"
+                    className="p-4 rounded-xl bg-canvas/60 dark:bg-canvas-dark/60 border border-line dark:border-line-dark space-y-2.5"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                       <div className="space-y-1">
-                        <h3 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                        <h3 className="text-sm sm:text-base font-bold text-ink dark:text-ink-dark">
                           {proj.name}
                         </h3>
                         <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className="font-semibold text-[#059669] dark:text-[#34D399]">
+                          <span className="font-semibold text-brand-hover dark:text-brand-bright">
                             {proj.role}
                           </span>
                           {proj.techStack && (
                             <>
-                              <span className="text-[#94A3B8]">·</span>
-                              <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] text-[#475569] dark:text-[#94A3B8]">
+                              <span className="text-muted-dark">·</span>
+                              <span className="tabular-nums text-[11px] px-2 py-0.5 rounded bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card text-muted dark:text-muted-dark">
                                 Tech Stack: {proj.techStack}
                               </span>
                             </>
@@ -1408,7 +1338,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="font-mono text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
+                        <span className="tabular-nums text-xs font-semibold text-muted dark:text-muted-dark">
                           {proj.period}
                         </span>
                         {isEditing && (
@@ -1416,7 +1346,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => openEditProjectModal(proj)}
-                              className="px-2.5 py-1 rounded-md bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-[11px] font-semibold text-[#0F172A] dark:text-[#ECFDF5] cursor-pointer"
+                              className="px-2.5 py-1 rounded-md bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand text-[11px] font-semibold text-ink dark:text-ink-dark cursor-pointer"
                             >
                               Sửa
                             </button>
@@ -1433,11 +1363,11 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       </div>
                     </div>
 
-                    <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                    <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-muted dark:text-muted-dark leading-relaxed">
                       {proj.bullets.map((b, bIdx) => (
                         <li
                           key={bIdx}
-                          className="text-[#0F172A]/90 dark:text-[#ECFDF5]/90"
+                          className="text-ink/90 dark:text-ink-dark/90"
                         >
                           {b}
                         </li>
@@ -1453,10 +1383,10 @@ export const StudentProfileCvWorkspace: React.FC = () => {
               KHỐI 4: KINH NGHIỆM LÀM VIỆC (WORK EXPERIENCE)
              ==================================================================== */}
           <section className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2ECE7] dark:border-[#1E2D24] pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line dark:border-line-dark pb-2">
               <div className="flex items-center gap-2">
-                <Briefcase className="w-4 h-4 text-[#10B981]" />
-                <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#059669] dark:text-[#34D399]">
+                <Briefcase className="w-4 h-4 text-brand" />
+                <h2 className="text-xs sm:text-sm font-bold text-brand-hover dark:text-brand-bright">
                   Kinh nghiệm làm việc
                 </h2>
               </div>
@@ -1464,7 +1394,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                 <button
                   type="button"
                   onClick={openAddWorkExpModal}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#10B981]/10 hover:bg-[#10B981]/20 text-[#059669] dark:text-[#34D399] border border-[#10B981]/30 text-xs font-semibold cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand/10 hover:bg-brand/20 text-brand-hover dark:text-brand-bright border border-brand/30 text-xs font-semibold cursor-pointer transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Thêm kinh nghiệm làm việc</span>
@@ -1473,7 +1403,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
             </div>
 
             {resume.workExperience.length === 0 ? (
-              <p className="text-xs text-[#64748B] dark:text-[#94A3B8] italic">
+              <p className="text-xs text-faint dark:text-muted-dark italic">
                 Chưa cập nhật kinh nghiệm làm việc.
               </p>
             ) : (
@@ -1481,20 +1411,20 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                 {resume.workExperience.map((exp) => (
                   <div
                     key={exp.id}
-                    className="p-4 rounded-xl bg-[#F7FBF9]/60 dark:bg-[#090F0C]/60 border border-[#E2ECE7] dark:border-[#1E2D24] space-y-2"
+                    className="p-4 rounded-xl bg-canvas/60 dark:bg-canvas-dark/60 border border-line dark:border-line-dark space-y-2"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
                       <div>
-                        <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                        <h3 className="text-sm font-bold text-ink dark:text-ink-dark">
                           {exp.position}
                         </h3>
-                        <div className="text-xs font-semibold text-[#059669] dark:text-[#34D399]">
+                        <div className="text-xs font-semibold text-brand-hover dark:text-brand-bright">
                           {exp.company}
                         </div>
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="font-mono text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
+                        <span className="tabular-nums text-xs font-semibold text-muted dark:text-muted-dark">
                           {exp.period}
                         </span>
                         {isEditing && (
@@ -1502,7 +1432,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => openEditWorkExpModal(exp)}
-                              className="px-2.5 py-1 rounded-md bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-[11px] font-semibold text-[#0F172A] dark:text-[#ECFDF5] cursor-pointer"
+                              className="px-2.5 py-1 rounded-md bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand text-[11px] font-semibold text-ink dark:text-ink-dark cursor-pointer"
                             >
                               Sửa
                             </button>
@@ -1519,7 +1449,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       </div>
                     </div>
 
-                    <p className="text-xs sm:text-sm text-[#0F172A]/90 dark:text-[#ECFDF5]/90 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-ink/90 dark:text-ink-dark/90 leading-relaxed">
                       {exp.summary}
                     </p>
                   </div>
@@ -1532,10 +1462,10 @@ export const StudentProfileCvWorkspace: React.FC = () => {
               KHỐI 5: HỌC VẤN (EDUCATION)
              ==================================================================== */}
           <section className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2ECE7] dark:border-[#1E2D24] pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line dark:border-line-dark pb-2">
               <div className="flex items-center gap-2">
-                <GraduationCap className="w-4 h-4 text-[#10B981]" />
-                <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#059669] dark:text-[#34D399]">
+                <GraduationCap className="w-4 h-4 text-brand" />
+                <h2 className="text-xs sm:text-sm font-bold text-brand-hover dark:text-brand-bright">
                   Học vấn
                 </h2>
               </div>
@@ -1543,7 +1473,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                 <button
                   type="button"
                   onClick={openAddEducationModal}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#10B981]/10 hover:bg-[#10B981]/20 text-[#059669] dark:text-[#34D399] border border-[#10B981]/30 text-xs font-semibold cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand/10 hover:bg-brand/20 text-brand-hover dark:text-brand-bright border border-brand/30 text-xs font-semibold cursor-pointer transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Thêm học vấn</span>
@@ -1552,7 +1482,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
             </div>
 
             {resume.education.length === 0 ? (
-              <p className="text-xs text-[#64748B] dark:text-[#94A3B8] italic">
+              <p className="text-xs text-faint dark:text-muted-dark italic">
                 Chưa cập nhật thông tin học vấn.
               </p>
             ) : (
@@ -1560,14 +1490,14 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                 {resume.education.map((edu) => (
                   <div
                     key={edu.id}
-                    className="p-4 rounded-xl bg-[#F7FBF9]/60 dark:bg-[#090F0C]/60 border border-[#E2ECE7] dark:border-[#1E2D24] flex flex-col sm:flex-row sm:items-baseline justify-between gap-2"
+                    className="p-4 rounded-xl bg-canvas/60 dark:bg-canvas-dark/60 border border-line dark:border-line-dark flex flex-col sm:flex-row sm:items-baseline justify-between gap-2"
                   >
                     <div className="space-y-0.5">
-                      <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                      <h3 className="text-sm font-bold text-ink dark:text-ink-dark">
                         {edu.degree}
                       </h3>
-                      <div className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                        <span className="font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+                      <div className="text-xs text-muted dark:text-muted-dark">
+                        <span className="font-semibold text-ink dark:text-ink-dark">
                           {edu.school}
                         </span>
                         {edu.gpaOrHonors && <span> · {edu.gpaOrHonors}</span>}
@@ -1575,7 +1505,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="font-mono text-xs font-semibold text-[#059669] dark:text-[#34D399]">
+                      <span className="tabular-nums text-xs font-semibold text-brand-hover dark:text-brand-bright">
                         {edu.period}
                       </span>
                       {isEditing && (
@@ -1583,7 +1513,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => openEditEducationModal(edu)}
-                            className="px-2.5 py-1 rounded-md bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-[11px] font-semibold text-[#0F172A] dark:text-[#ECFDF5] cursor-pointer"
+                            className="px-2.5 py-1 rounded-md bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand text-[11px] font-semibold text-ink dark:text-ink-dark cursor-pointer"
                           >
                             Sửa
                           </button>
@@ -1608,10 +1538,10 @@ export const StudentProfileCvWorkspace: React.FC = () => {
               KHỐI 6: CHỨNG CHỈ & GIẢI THƯỞNG (AWARDS & CERTIFICATIONS)
              ==================================================================== */}
           <section className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2ECE7] dark:border-[#1E2D24] pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line dark:border-line-dark pb-2">
               <div className="flex items-center gap-2">
-                <Award className="w-4 h-4 text-[#10B981]" />
-                <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#059669] dark:text-[#34D399]">
+                <Award className="w-4 h-4 text-brand" />
+                <h2 className="text-xs sm:text-sm font-bold text-brand-hover dark:text-brand-bright">
                   Chứng chỉ &amp; Giải thưởng
                 </h2>
               </div>
@@ -1619,7 +1549,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                 <button
                   type="button"
                   onClick={openAddAwardModal}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#10B981]/10 hover:bg-[#10B981]/20 text-[#059669] dark:text-[#34D399] border border-[#10B981]/30 text-xs font-semibold cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand/10 hover:bg-brand/20 text-brand-hover dark:text-brand-bright border border-brand/30 text-xs font-semibold cursor-pointer transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Thêm chứng chỉ / giải thưởng</span>
@@ -1628,7 +1558,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
             </div>
 
             {resume.awardsAndCerts.length === 0 ? (
-              <p className="text-xs text-[#64748B] dark:text-[#94A3B8] italic">
+              <p className="text-xs text-faint dark:text-muted-dark italic">
                 Chưa cập nhật chứng chỉ hoặc giải thưởng.
               </p>
             ) : (
@@ -1636,14 +1566,14 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                 {resume.awardsAndCerts.map((item) => (
                   <div
                     key={item.id}
-                    className="p-4 rounded-xl bg-[#F7FBF9]/60 dark:bg-[#090F0C]/60 border border-[#E2ECE7] dark:border-[#1E2D24] flex flex-col sm:flex-row sm:items-baseline justify-between gap-2"
+                    className="p-4 rounded-xl bg-canvas/60 dark:bg-canvas-dark/60 border border-line dark:border-line-dark flex flex-col sm:flex-row sm:items-baseline justify-between gap-2"
                   >
                     <div className="space-y-0.5">
-                      <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                      <h3 className="text-sm font-bold text-ink dark:text-ink-dark">
                         {item.title}
                       </h3>
-                      <div className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                        <span className="font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+                      <div className="text-xs text-muted dark:text-muted-dark">
+                        <span className="font-semibold text-ink dark:text-ink-dark">
                           {item.issuer}
                         </span>
                         {item.detail && <span> · {item.detail}</span>}
@@ -1651,7 +1581,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="font-mono text-xs font-semibold text-[#059669] dark:text-[#34D399]">
+                      <span className="tabular-nums text-xs font-semibold text-brand-hover dark:text-brand-bright">
                         {item.dateOrCode}
                       </span>
                       {isEditing && (
@@ -1659,7 +1589,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => openEditAwardModal(item)}
-                            className="px-2.5 py-1 rounded-md bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-[11px] font-semibold text-[#0F172A] dark:text-[#ECFDF5] cursor-pointer"
+                            className="px-2.5 py-1 rounded-md bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand text-[11px] font-semibold text-ink dark:text-ink-dark cursor-pointer"
                           >
                             Sửa
                           </button>
@@ -1687,15 +1617,15 @@ export const StudentProfileCvWorkspace: React.FC = () => {
          ======================================================================== */}
       {projectModalState.open && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#E2ECE7] dark:border-[#1E2D24] pb-3">
-              <h3 className="text-base font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+          <div className="bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-overlay">
+            <div className="flex items-center justify-between border-b border-line dark:border-line-dark pb-3">
+              <h3 className="text-base font-bold text-ink dark:text-ink-dark">
                 {projectModalState.editingId ? 'Cập nhật dự án thực tế' : 'Thêm dự án thực tế mới'}
               </h3>
               <button
                 type="button"
                 onClick={() => setProjectModalState((prev) => ({ ...prev, open: false }))}
-                className="text-[#475569] hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
+                className="text-muted hover:text-ink dark:hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1714,7 +1644,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                     setProjectModalState({ ...projectModalState, name: e.target.value })
                   }
                   placeholder="VD: Hệ thống Trợ lý AI Tra cứu Tài liệu Doanh nghiệp"
-                  className="w-full px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                  className="w-full px-3 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
                 />
               </div>
 
@@ -1731,7 +1661,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       setProjectModalState({ ...projectModalState, role: e.target.value })
                     }
                     placeholder="VD: Lead AI & Backend Developer"
-                    className="w-full px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                    className="w-full px-3 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
                   />
                 </div>
                 <div>
@@ -1746,7 +1676,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       setProjectModalState({ ...projectModalState, period: e.target.value })
                     }
                     placeholder="VD: 08/2026 – 11/2026"
-                    className="w-full px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] font-mono"
+                    className="w-full px-3 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark font-mono"
                   />
                 </div>
               </div>
@@ -1765,7 +1695,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                     })
                   }
                   placeholder="VD: Python, FastAPI, PostgreSQL (pgvector), Redis, Docker"
-                  className="w-full px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                  className="w-full px-3 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
                 />
               </div>
 
@@ -1786,7 +1716,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                   placeholder={
                     'Xây dựng đường ống bóc tách 500+ tài liệu PDF bảo toàn bảng biểu.\nKết hợp Hybrid Search giảm độ trễ phản hồi xuống dưới 800ms.'
                   }
-                  className="w-full p-3 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] leading-relaxed"
+                  className="w-full p-3 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark leading-relaxed"
                 />
               </div>
 
@@ -1794,13 +1724,13 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setProjectModalState((prev) => ({ ...prev, open: false }))}
-                  className="px-4 py-2 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-line dark:border-line-dark font-semibold cursor-pointer"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white font-semibold cursor-pointer"
                 >
                   Lưu dự án
                 </button>
@@ -1815,9 +1745,9 @@ export const StudentProfileCvWorkspace: React.FC = () => {
          ======================================================================== */}
       {workExpModalState.open && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#E2ECE7] dark:border-[#1E2D24] pb-3">
-              <h3 className="text-base font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+          <div className="bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-overlay">
+            <div className="flex items-center justify-between border-b border-line dark:border-line-dark pb-3">
+              <h3 className="text-base font-bold text-ink dark:text-ink-dark">
                 {workExpModalState.editingId
                   ? 'Cập nhật kinh nghiệm làm việc'
                   : 'Thêm kinh nghiệm làm việc'}
@@ -1825,7 +1755,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setWorkExpModalState((prev) => ({ ...prev, open: false }))}
-                className="text-[#475569] hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
+                className="text-muted hover:text-ink dark:hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1844,7 +1774,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                     setWorkExpModalState({ ...workExpModalState, company: e.target.value })
                   }
                   placeholder="VD: Công ty Phần mềm TechViet"
-                  className="w-full px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                  className="w-full px-3 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
                 />
               </div>
 
@@ -1864,7 +1794,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       })
                     }
                     placeholder="VD: Backend Python Developer"
-                    className="w-full px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                    className="w-full px-3 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
                   />
                 </div>
                 <div>
@@ -1879,7 +1809,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       setWorkExpModalState({ ...workExpModalState, period: e.target.value })
                     }
                     placeholder="VD: 06/2025 – Hiện tại"
-                    className="w-full px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] font-mono"
+                    className="w-full px-3 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark font-mono"
                   />
                 </div>
               </div>
@@ -1896,7 +1826,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                     setWorkExpModalState({ ...workExpModalState, summary: e.target.value })
                   }
                   placeholder="Mô tả trách nhiệm chính, hệ thống đã phát triển và con số kết quả đạt được..."
-                  className="w-full p-3 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] leading-relaxed"
+                  className="w-full p-3 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark leading-relaxed"
                 />
               </div>
 
@@ -1904,13 +1834,13 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setWorkExpModalState((prev) => ({ ...prev, open: false }))}
-                  className="px-4 py-2 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-line dark:border-line-dark font-semibold cursor-pointer"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white font-semibold cursor-pointer"
                 >
                   Lưu kinh nghiệm
                 </button>
@@ -1925,15 +1855,15 @@ export const StudentProfileCvWorkspace: React.FC = () => {
          ======================================================================== */}
       {educationModalState.open && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#E2ECE7] dark:border-[#1E2D24] pb-3">
-              <h3 className="text-base font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+          <div className="bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-overlay">
+            <div className="flex items-center justify-between border-b border-line dark:border-line-dark pb-3">
+              <h3 className="text-base font-bold text-ink dark:text-ink-dark">
                 {educationModalState.editingId ? 'Cập nhật học vấn' : 'Thêm học vấn mới'}
               </h3>
               <button
                 type="button"
                 onClick={() => setEducationModalState((prev) => ({ ...prev, open: false }))}
-                className="text-[#475569] hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
+                className="text-muted hover:text-ink dark:hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1955,7 +1885,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                     })
                   }
                   placeholder="VD: Trường Đại học Bách Khoa"
-                  className="w-full px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                  className="w-full px-3 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
                 />
               </div>
 
@@ -1974,7 +1904,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                     })
                   }
                   placeholder="VD: Cử nhân Kỹ thuật Phần mềm — Khoa CNTT"
-                  className="w-full px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                  className="w-full px-3 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
                 />
               </div>
 
@@ -1994,7 +1924,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       })
                     }
                     placeholder="VD: 2020 – 2024"
-                    className="w-full px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] font-mono"
+                    className="w-full px-3 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark font-mono"
                   />
                 </div>
                 <div>
@@ -2011,7 +1941,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       })
                     }
                     placeholder="VD: GPA: 3.4 / 4.0 · Loại Giỏi"
-                    className="w-full px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                    className="w-full px-3 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
                   />
                 </div>
               </div>
@@ -2020,13 +1950,13 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setEducationModalState((prev) => ({ ...prev, open: false }))}
-                  className="px-4 py-2 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-line dark:border-line-dark font-semibold cursor-pointer"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white font-semibold cursor-pointer"
                 >
                   Lưu học vấn
                 </button>
@@ -2041,9 +1971,9 @@ export const StudentProfileCvWorkspace: React.FC = () => {
          ======================================================================== */}
       {awardModalState.open && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#E2ECE7] dark:border-[#1E2D24] pb-3">
-              <h3 className="text-base font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+          <div className="bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-overlay">
+            <div className="flex items-center justify-between border-b border-line dark:border-line-dark pb-3">
+              <h3 className="text-base font-bold text-ink dark:text-ink-dark">
                 {awardModalState.editingId
                   ? 'Cập nhật chứng chỉ / giải thưởng'
                   : 'Thêm chứng chỉ / giải thưởng'}
@@ -2051,7 +1981,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setAwardModalState((prev) => ({ ...prev, open: false }))}
-                className="text-[#475569] hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
+                className="text-muted hover:text-ink dark:hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2070,7 +2000,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                     setAwardModalState({ ...awardModalState, title: e.target.value })
                   }
                   placeholder="VD: Chứng chỉ Kỹ Sư AI Thực Chiến / TOEIC 800"
-                  className="w-full px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                  className="w-full px-3 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
                 />
               </div>
 
@@ -2087,7 +2017,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       setAwardModalState({ ...awardModalState, issuer: e.target.value })
                     }
                     placeholder="VD: 3T Academy, IIG Việt Nam"
-                    className="w-full px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                    className="w-full px-3 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
                   />
                 </div>
                 <div>
@@ -2105,7 +2035,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       })
                     }
                     placeholder="VD: CERT-3T-2026-8891"
-                    className="w-full px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] font-mono"
+                    className="w-full px-3 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark font-mono"
                   />
                 </div>
               </div>
@@ -2121,7 +2051,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                     setAwardModalState({ ...awardModalState, detail: e.target.value })
                   }
                   placeholder="VD: Điểm tổng kết 94/100 · Hoàn thành xuất sắc đồ án cuối khóa"
-                  className="w-full px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                  className="w-full px-3 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
                 />
               </div>
 
@@ -2129,13 +2059,13 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setAwardModalState((prev) => ({ ...prev, open: false }))}
-                  className="px-4 py-2 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-line dark:border-line-dark font-semibold cursor-pointer"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white font-semibold cursor-pointer"
                 >
                   Lưu chứng chỉ
                 </button>
@@ -2155,27 +2085,27 @@ export const StudentProfileCvWorkspace: React.FC = () => {
           aria-labelledby="smart-sync-modal-title"
           className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
         >
-          <div className="bg-white dark:bg-[#111A15] border-2 border-[#10B981] rounded-2xl max-w-2xl w-full p-6 space-y-5 shadow-2xl my-8">
-            <div className="flex items-start justify-between gap-3 border-b border-[#E2ECE7] dark:border-[#1E2D24] pb-4">
+          <div className="bg-white dark:bg-surface-dark border-2 border-brand rounded-2xl max-w-2xl w-full p-6 space-y-5 shadow-overlay my-8">
+            <div className="flex items-start justify-between gap-3 border-b border-line dark:border-line-dark pb-4">
               <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-[#34D399] text-[11px] font-bold">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright text-[11px] font-bold">
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>ĐỐI SOÁT THÔNG MINH TỪ FILE CV PDF</span>
+                  <span>Đối soát từ CV PDF</span>
                 </div>
                 <h2
                   id="smart-sync-modal-title"
-                  className="text-lg font-bold text-[#0F172A] dark:text-[#ECFDF5]"
+                  className="text-lg font-bold text-ink dark:text-ink-dark"
                 >
                   Chọn các mục bạn muốn đồng bộ từ &ldquo;{pendingSyncModal.fileName}&rdquo;
                 </h2>
-                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                <p className="text-xs text-muted dark:text-muted-dark">
                   Hệ thống đã bóc tách nội dung từ file PDF. Vui lòng kiểm tra đối chiếu bên dưới và tích chọn các mục bạn muốn cập nhật vào hồ sơ năng lực.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setPendingSyncModal(null)}
-                className="text-[#475569] hover:text-[#0F172A] dark:hover:text-white cursor-pointer p-1"
+                className="text-muted hover:text-ink dark:hover:text-white cursor-pointer p-1"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2183,7 +2113,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
 
             <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1 text-xs">
               {/* Mục 1: [ ] Họ và tên (Mặc định KHÔNG tích để giữ tên thật cấp chứng chỉ) */}
-              <label className="flex items-start gap-3 p-3.5 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] cursor-pointer hover:border-[#10B981]/60 transition-colors">
+              <label className="flex items-start gap-3 p-3.5 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark cursor-pointer hover:border-brand/60 transition-colors">
                 <input
                   type="checkbox"
                   checked={syncSelection.syncFullName}
@@ -2193,11 +2123,11 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       syncFullName: e.target.checked,
                     })
                   }
-                  className="mt-0.5 w-4 h-4 accent-[#10B981] rounded cursor-pointer"
+                  className="mt-0.5 w-4 h-4 accent-brand rounded cursor-pointer"
                 />
                 <div className="flex-1 space-y-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                    <span className="font-bold text-ink dark:text-ink-dark">
                       Họ và tên
                     </span>
                     <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded">
@@ -2206,17 +2136,17 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                     </span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                    <div className="p-2 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24]">
-                      <div className="text-[10px] text-[#64748B]">Giữ tên hiện tại:</div>
-                      <div className="font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+                    <div className="p-2 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card">
+                      <div className="text-[10px] text-faint">Giữ tên hiện tại:</div>
+                      <div className="font-semibold text-ink dark:text-ink-dark">
                         {resume.fullName || 'Chưa có'}
                       </div>
                     </div>
-                    <div className="p-2 rounded-lg bg-emerald-500/5 border border-[#10B981]/30">
-                      <div className="text-[10px] text-[#059669] dark:text-[#34D399]">
+                    <div className="p-2 rounded-lg bg-brand/5 border border-brand/30">
+                      <div className="text-[10px] text-brand-hover dark:text-brand-bright">
                         Đổi theo CV mới:
                       </div>
-                      <div className="font-semibold text-[#059669] dark:text-[#34D399]">
+                      <div className="font-semibold text-brand-hover dark:text-brand-bright">
                         {pendingSyncModal.parsedResume.fullName}
                       </div>
                     </div>
@@ -2225,7 +2155,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
               </label>
 
               {/* Mục 2: [x] Headline / Bio */}
-              <label className="flex items-start gap-3 p-3.5 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] cursor-pointer hover:border-[#10B981]/60 transition-colors">
+              <label className="flex items-start gap-3 p-3.5 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark cursor-pointer hover:border-brand/60 transition-colors">
                 <input
                   type="checkbox"
                   checked={syncSelection.syncHeadline}
@@ -2235,18 +2165,18 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       syncHeadline: e.target.checked,
                     })
                   }
-                  className="mt-0.5 w-4 h-4 accent-[#10B981] rounded cursor-pointer"
+                  className="mt-0.5 w-4 h-4 accent-brand rounded cursor-pointer"
                 />
                 <div className="flex-1 space-y-1">
-                  <div className="font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                  <div className="font-bold text-ink dark:text-ink-dark">
                     Headline / Danh hiệu chuyên môn
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 text-[#475569] dark:text-[#94A3B8]">
+                  <div className="flex flex-wrap items-center gap-2 text-muted dark:text-muted-dark">
                     <span className="line-through opacity-75">
                       {resume.headline || 'Chưa cập nhật'}
                     </span>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
-                    <span className="font-semibold text-[#059669] dark:text-[#34D399]">
+                    <ArrowRight className="w-3.5 h-3.5 text-brand shrink-0" />
+                    <span className="font-semibold text-brand-hover dark:text-brand-bright">
                       {pendingSyncModal.parsedResume.headline}
                     </span>
                   </div>
@@ -2254,7 +2184,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
               </label>
 
               {/* Mục 3: [x] Mục tiêu nghề nghiệp */}
-              <label className="flex items-start gap-3 p-3.5 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] cursor-pointer hover:border-[#10B981]/60 transition-colors">
+              <label className="flex items-start gap-3 p-3.5 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark cursor-pointer hover:border-brand/60 transition-colors">
                 <input
                   type="checkbox"
                   checked={syncSelection.syncCareerObjective}
@@ -2264,20 +2194,20 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       syncCareerObjective: e.target.checked,
                     })
                   }
-                  className="mt-0.5 w-4 h-4 accent-[#10B981] rounded cursor-pointer"
+                  className="mt-0.5 w-4 h-4 accent-brand rounded cursor-pointer"
                 />
                 <div className="flex-1 space-y-1">
-                  <div className="font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                  <div className="font-bold text-ink dark:text-ink-dark">
                     Mục tiêu nghề nghiệp
                   </div>
-                  <p className="text-[#059669] dark:text-[#34D399] leading-relaxed bg-emerald-500/5 p-2.5 rounded-lg border border-[#10B981]/25">
+                  <p className="text-brand-hover dark:text-brand-bright leading-relaxed bg-brand/5 p-2.5 rounded-lg border border-brand/25">
                     {pendingSyncModal.parsedResume.careerObjective}
                   </p>
                 </div>
               </label>
 
               {/* Mục 3B: [x] Số điện thoại, GitHub & LinkedIn */}
-              <label className="flex items-start gap-3 p-3.5 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] cursor-pointer hover:border-[#10B981]/60 transition-colors">
+              <label className="flex items-start gap-3 p-3.5 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark cursor-pointer hover:border-brand/60 transition-colors">
                 <input
                   type="checkbox"
                   checked={syncSelection.syncContactLinks ?? true}
@@ -2287,17 +2217,17 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       syncContactLinks: e.target.checked,
                     })
                   }
-                  className="mt-0.5 w-4 h-4 accent-[#10B981] rounded cursor-pointer"
+                  className="mt-0.5 w-4 h-4 accent-brand rounded cursor-pointer"
                 />
                 <div className="flex-1 space-y-1">
-                  <div className="font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                  <div className="font-bold text-ink dark:text-ink-dark">
                     Số điện thoại, GitHub &amp; LinkedIn
                   </div>
-                  <div className="text-[#475569] dark:text-[#94A3B8] space-y-0.5">
+                  <div className="text-muted dark:text-muted-dark space-y-0.5">
                     <div>
                       Bỏ chọn nếu bạn muốn ưu tiên giữ thông tin liên hệ đang lưu trên hệ thống.
                     </div>
-                    <div className="font-mono text-[11px] text-[#059669] dark:text-[#34D399]">
+                    <div className="tabular-nums text-[11px] text-brand-hover dark:text-brand-bright">
                       SĐT: {pendingSyncModal.parsedResume.phone || 'Không đổi'} · GitHub:{' '}
                       {pendingSyncModal.parsedResume.githubUrl || 'Không đổi'} · LinkedIn:{' '}
                       {pendingSyncModal.parsedResume.linkedinUrl || 'Không đổi'}
@@ -2307,7 +2237,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
               </label>
 
               {/* Mục 4: [x] Kỹ năng */}
-              <label className="flex items-start gap-3 p-3.5 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] cursor-pointer hover:border-[#10B981]/60 transition-colors">
+              <label className="flex items-start gap-3 p-3.5 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark cursor-pointer hover:border-brand/60 transition-colors">
                 <input
                   type="checkbox"
                   checked={syncSelection.syncSkills}
@@ -2317,10 +2247,10 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       syncSkills: e.target.checked,
                     })
                   }
-                  className="mt-0.5 w-4 h-4 accent-[#10B981] rounded cursor-pointer"
+                  className="mt-0.5 w-4 h-4 accent-brand rounded cursor-pointer"
                 />
                 <div className="flex-1 space-y-1.5">
-                  <div className="font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                  <div className="font-bold text-ink dark:text-ink-dark">
                     Kỹ năng công nghệ: Thêm các kỹ năng mới phát hiện từ CV ({newlyDetectedSkills.length} kỹ năng mới)
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -2330,7 +2260,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                     ).map((sk) => (
                       <span
                         key={sk}
-                        className="px-2.5 py-1 rounded-md bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-[#34D399] font-semibold text-[11px]"
+                        className="px-2.5 py-1 rounded-md bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright font-semibold text-[11px]"
                       >
                         + {sk}
                       </span>
@@ -2340,7 +2270,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
               </label>
 
               {/* Mục 5: [x] Dự án */}
-              <label className="flex items-start gap-3 p-3.5 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] cursor-pointer hover:border-[#10B981]/60 transition-colors">
+              <label className="flex items-start gap-3 p-3.5 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark cursor-pointer hover:border-brand/60 transition-colors">
                 <input
                   type="checkbox"
                   checked={syncSelection.syncProjects}
@@ -2350,25 +2280,25 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       syncProjects: e.target.checked,
                     })
                   }
-                  className="mt-0.5 w-4 h-4 accent-[#10B981] rounded cursor-pointer"
+                  className="mt-0.5 w-4 h-4 accent-brand rounded cursor-pointer"
                 />
                 <div className="flex-1 space-y-1">
-                  <div className="font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                  <div className="font-bold text-ink dark:text-ink-dark">
                     Dự án thực tế: Thêm các dự án mới đọc được từ CV ({newlyDetectedProjects.length} dự án mới)
                   </div>
-                  <div className="space-y-1 text-[#475569] dark:text-[#94A3B8]">
+                  <div className="space-y-1 text-muted dark:text-muted-dark">
                     {(newlyDetectedProjects.length > 0
                       ? newlyDetectedProjects
                       : pendingSyncModal.parsedResume.projects.slice(0, 1)
                     ).map((p) => (
                       <div
                         key={p.id}
-                        className="p-2 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                        className="p-2 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card"
                       >
-                        <div className="font-semibold text-[#059669] dark:text-[#34D399]">
+                        <div className="font-semibold text-brand-hover dark:text-brand-bright">
                           + {p.name} ({p.period})
                         </div>
-                        <div className="text-[11px] font-mono text-[#64748B]">
+                        <div className="text-[11px] tabular-nums text-faint">
                           {p.role} · {p.techStack}
                         </div>
                       </div>
@@ -2378,7 +2308,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
               </label>
 
               {/* Mục 6: [x] Kinh nghiệm làm việc & Học vấn */}
-              <label className="flex items-start gap-3 p-3.5 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] cursor-pointer hover:border-[#10B981]/60 transition-colors">
+              <label className="flex items-start gap-3 p-3.5 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark cursor-pointer hover:border-brand/60 transition-colors">
                 <input
                   type="checkbox"
                   checked={syncSelection.syncExperienceAndEdu}
@@ -2388,13 +2318,13 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                       syncExperienceAndEdu: e.target.checked,
                     })
                   }
-                  className="mt-0.5 w-4 h-4 accent-[#10B981] rounded cursor-pointer"
+                  className="mt-0.5 w-4 h-4 accent-brand rounded cursor-pointer"
                 />
                 <div className="flex-1 space-y-1">
-                  <div className="font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                  <div className="font-bold text-ink dark:text-ink-dark">
                     Kinh nghiệm làm việc, Học vấn &amp; Giải thưởng: Thêm các mục mới phát hiện vào hồ sơ
                   </div>
-                  <p className="text-[#475569] dark:text-[#94A3B8]">
+                  <p className="text-muted dark:text-muted-dark">
                     Bổ sung {pendingSyncModal.parsedResume.workExperience.length} mục kinh nghiệm,{' '}
                     {pendingSyncModal.parsedResume.education.length} mục học vấn và{' '}
                     {pendingSyncModal.parsedResume.awardsAndCerts.length} chứng chỉ/giải thưởng từ CV.
@@ -2403,11 +2333,11 @@ export const StudentProfileCvWorkspace: React.FC = () => {
               </label>
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-[#E2ECE7] dark:border-[#1E2D24]">
+            <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-line dark:border-line-dark">
               <button
                 type="button"
                 onClick={() => setPendingSyncModal(null)}
-                className="px-4 py-2.5 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] hover:border-slate-400 text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5] cursor-pointer transition-colors"
+                className="px-4 py-2.5 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark hover:border-slate-400 text-xs font-semibold text-ink dark:text-ink-dark cursor-pointer transition-colors"
               >
                 Hủy bỏ
               </button>
@@ -2415,7 +2345,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                 type="button"
                 disabled={isSaving}
                 onClick={handleConfirmSmartSync}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-colors shadow-sm"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-colors shadow-card"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>{isSaving ? 'Đang đồng bộ...' : 'Xác nhận đồng bộ'}</span>

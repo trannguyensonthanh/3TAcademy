@@ -79,21 +79,21 @@ const RoleAccessGuard: React.FC<RoleAccessGuardProps> = ({ allowedRoles, areaLab
 
   return (
     <div className="max-w-xl mx-auto px-4 py-16">
-      <div className="rounded-2xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-8 text-center space-y-5 shadow-md">
+      <div className="rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark p-8 text-center space-y-5 shadow-md">
         <div className="w-14 h-14 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto">
           {role === 'GUEST' ? <Lock className="w-7 h-7" /> : <ShieldAlert className="w-7 h-7" />}
         </div>
 
         <div className="space-y-2">
-          <span className="inline-block px-3 py-1 rounded-md bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] font-mono text-xs font-semibold text-[#059669] dark:text-[#34D399]">
+          <span className="inline-block px-3 py-1 rounded-md bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark tabular-nums text-xs font-semibold text-brand-hover dark:text-brand-bright">
             Kiểm soát phân quyền truy cập
           </span>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+          <h1 className="text-xl sm:text-2xl font-bold text-ink dark:text-ink-dark">
             {role === 'GUEST'
               ? 'Yêu cầu đăng nhập để truy cập'
               : `Trang này chỉ dành riêng cho ${allowedLabel}`}
           </h1>
-          <p className="text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+          <p className="text-sm text-muted dark:text-muted-dark leading-relaxed">
             {role === 'GUEST' ? (
               <>
                 Khu vực <strong>{areaLabel}</strong> yêu cầu tài khoản đã được xác thực. Vui lòng đăng nhập với tài khoản{' '}
@@ -112,7 +112,7 @@ const RoleAccessGuard: React.FC<RoleAccessGuardProps> = ({ allowedRoles, areaLab
           <button
             type="button"
             onClick={() => navigate(dest.path)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
           >
             {role === 'GUEST' ? <LogIn className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
             <span>{dest.label}</span>
@@ -121,9 +121,9 @@ const RoleAccessGuard: React.FC<RoleAccessGuardProps> = ({ allowedRoles, areaLab
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#ECFDF5] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-brand text-xs sm:text-sm font-semibold text-ink dark:text-ink-dark transition-colors cursor-pointer"
           >
-            <Home className="w-4 h-4 text-[#10B981]" />
+            <Home className="w-4 h-4 text-brand" />
             <span>Về trang chủ</span>
           </button>
         </div>
@@ -134,8 +134,8 @@ const RoleAccessGuard: React.FC<RoleAccessGuardProps> = ({ allowedRoles, areaLab
 
 const AuthRestoringScreen: React.FC = () => (
   <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-3">
-    <div className="w-8 h-8 rounded-full border-2 border-[#10B981] border-t-transparent animate-spin mx-auto" />
-    <p className="text-sm font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+    <div className="w-8 h-8 rounded-full border-2 border-brand border-t-transparent animate-spin mx-auto" />
+    <p className="text-sm font-semibold text-ink dark:text-ink-dark">
       Đang khôi phục phiên đăng nhập...
     </p>
   </div>
@@ -351,10 +351,10 @@ class AppErrorBoundary extends React.Component<
     if (this.state.errorMessage) {
       return (
         <div className="max-w-xl mx-auto px-6 py-20 text-center space-y-4">
-          <h2 className="text-xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+          <h2 className="text-xl font-bold text-ink dark:text-ink-dark">
             Đã xảy ra sự cố khi hiển thị màn hình này
           </h2>
-          <p className="text-xs font-mono text-rose-600 dark:text-rose-400 break-words">
+          <p className="text-xs tabular-nums text-rose-600 dark:text-rose-400 break-words">
             {this.state.errorMessage}
           </p>
           <button
@@ -363,7 +363,7 @@ class AppErrorBoundary extends React.Component<
               this.setState({ errorMessage: null });
               window.location.reload();
             }}
-            className="px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer"
+            className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer"
           >
             Tải lại trang
           </button>
@@ -377,7 +377,7 @@ class AppErrorBoundary extends React.Component<
 export default function App() {
   return (
     <AcademyProvider>
-      <div className="min-h-screen flex flex-col bg-[#F7FBF9] text-[#0F172A] dark:bg-[#090F0C] dark:text-[#ECFDF5]">
+      <div className="min-h-screen flex flex-col bg-canvas text-ink dark:bg-canvas-dark dark:text-ink-dark">
         <TopNavbar />
         <main className="flex-1">
           <AppErrorBoundary>
