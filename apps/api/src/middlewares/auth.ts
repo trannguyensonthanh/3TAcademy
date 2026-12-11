@@ -104,15 +104,20 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
     }
     req.user = normalized;
     next();
-  } catch {
-    const message = 'Phiên đăng nhập đã hết hạn, vui lòng làm mới token';
+  } catch (err) {
+    // Phân biệt token hết hạn (Frontend sẽ tự refresh) với token sai chữ ký / giả mạo.
+    const expired = err instanceof jwt.TokenExpiredError;
+    const code = expired ? 'TOKEN_EXPIRED' : 'INVALID_TOKEN';
+    const message = expired
+      ? 'Phiên đăng nhập đã hết hạn, vui lòng làm mới token'
+      : 'Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại';
     res.status(401).json({
       success: false,
       status: 401,
-      code: 'TOKEN_EXPIRED',
+      code,
       message,
       error: {
-        code: 'TOKEN_EXPIRED',
+        code,
         message,
       },
       requestId: req.correlationId,

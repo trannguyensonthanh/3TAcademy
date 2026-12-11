@@ -128,10 +128,10 @@ export const SmoothAreaLineChart: React.FC<SmoothAreaLineChartProps> = ({
         </defs>
 
         {/* Horizontal Grid Lines & Y-Axis Labels */}
-        {yTicks.map((tick) => {
+        {yTicks.map((tick, tickIdx) => {
           const y = toY(tick);
           return (
-            <g key={tick}>
+            <g key={`ytick-${tickIdx}`}>
               <line
                 x1={padLeft}
                 y1={y}
@@ -158,7 +158,7 @@ export const SmoothAreaLineChart: React.FC<SmoothAreaLineChartProps> = ({
         {/* Vertical Subtle Coordinate Guides */}
         {points.map((pt, idx) => (
           <line
-            key={`vgrid-${data[idx].label}`}
+            key={`vgrid-${idx}`}
             x1={pt.x}
             y1={padTop}
             x2={pt.x}
@@ -240,7 +240,7 @@ export const SmoothAreaLineChart: React.FC<SmoothAreaLineChartProps> = ({
           const colWidth = plotW / Math.max(1, points.length - 1);
 
           return (
-            <g key={pt.raw.label}>
+            <g key={`pt-${idx}-${pt.raw.label}`}>
               {/* Value label above node */}
               <text
                 x={pt.x}

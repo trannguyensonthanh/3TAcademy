@@ -182,6 +182,7 @@ async function assertSessionCohortAccess(params: {
   return Boolean(enr);
 }
 
+
 export async function buildFormattedDiscussions(
   sessionId: number,
   sessionOrder: number,
