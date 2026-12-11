@@ -126,7 +126,7 @@ export const InstructorProfileWorkspace: React.FC = () => {
 
   if (loading && !profile) {
     return (
-      <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-10 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
+      <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-10 text-center text-xs text-muted dark:text-muted-dark">
         Đang tải hồ sơ chuyên môn giảng viên...
       </div>
     );
@@ -134,15 +134,15 @@ export const InstructorProfileWorkspace: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="text-xs font-mono font-bold text-[#059669] dark:text-[#34D399]">
+          <div className="text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">
             HỒ SƠ HỌC THUẬT &amp; THÔNG TIN GIẢNG VIÊN
           </div>
           <h1 className="text-xl sm:text-2xl font-bold">
             Quản lý Thông tin Chuyên môn Giảng viên
           </h1>
-          <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8]">
+          <p className="text-xs sm:text-sm text-muted dark:text-muted-dark">
             Thông tin học hàm/học vị, đơn vị công tác và tóm tắt chuyên môn được hiển thị trực tiếp trên trang chi tiết khóa học và chứng chỉ học viên.
           </p>
         </div>
@@ -152,7 +152,7 @@ export const InstructorProfileWorkspace: React.FC = () => {
         <div
           className={`p-4 rounded-xl text-xs font-bold flex items-center gap-2 ${
             notice.type === 'success'
-              ? 'bg-[#D1FAE5] dark:bg-emerald-950/60 text-[#065F46] dark:text-emerald-300 border border-[#10B981]/30'
+              ? 'bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright border border-brand/30'
               : 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30'
           }`}
         >
@@ -163,31 +163,31 @@ export const InstructorProfileWorkspace: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Cột trái: Danh thiếp học thuật xem trước (Live Preview) */}
-        <div className="lg:col-span-5 bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-5">
+        <div className="lg:col-span-5 bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-5">
           <div className="flex items-start gap-4">
             {avatarUrl.trim() ? (
               <img
                 src={avatarUrl.trim()}
                 alt={fullName}
-                className="w-16 h-16 rounded-2xl object-cover border border-[#10B981]/40 shrink-0"
+                className="w-16 h-16 rounded-2xl object-cover border border-brand/40 shrink-0"
               />
             ) : (
               <AvatarWithFallback name={fullName || 'Giảng viên'} className="w-16 h-16 rounded-2xl shrink-0" />
             )}
             <div className="space-y-1 min-w-0">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 text-[10px] font-mono font-bold">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright text-[10px] tabular-nums font-bold">
                 <GraduationCap className="w-3 h-3" />
                 <span>GIẢNG VIÊN CHÍNH THỨC</span>
               </span>
-              <h2 className="text-lg font-bold text-[#0F172A] dark:text-white truncate">
+              <h2 className="text-lg font-bold text-ink dark:text-white truncate">
                 {fullName || 'Giảng viên'}
               </h2>
-              <p className="text-xs font-semibold text-[#059669] dark:text-[#34D399]">
+              <p className="text-xs font-semibold text-brand-hover dark:text-brand-bright">
                 {headline || 'Chuyên gia Đào tạo Công nghệ'}
               </p>
               {organization && (
-                <p className="text-xs text-[#475569] dark:text-[#94A3B8] inline-flex items-center gap-1.5">
-                  <Building2 className="w-3.5 h-3.5 text-[#10B981]" />
+                <p className="text-xs text-muted dark:text-muted-dark inline-flex items-center gap-1.5">
+                  <Building2 className="w-3.5 h-3.5 text-brand" />
                   <span>{organization}</span>
                 </p>
               )}
@@ -195,51 +195,51 @@ export const InstructorProfileWorkspace: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 gap-3 text-xs">
-            <div className="p-3 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]">
-              <div className="text-[#475569] dark:text-[#94A3B8]">Kinh nghiệm</div>
-              <div className="font-mono font-bold text-base text-[#10B981] mt-0.5">
+            <div className="p-3 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark">
+              <div className="text-muted dark:text-muted-dark">Kinh nghiệm</div>
+              <div className="tabular-nums font-bold text-base text-brand mt-0.5">
                 {yearsOfExperience || 0} năm
               </div>
             </div>
-            <div className="p-3 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]">
-              <div className="text-[#475569] dark:text-[#94A3B8]">Khóa &amp; Lớp phụ trách</div>
-              <div className="font-mono font-bold text-base mt-0.5">
+            <div className="p-3 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark">
+              <div className="text-muted dark:text-muted-dark">Khóa &amp; Lớp phụ trách</div>
+              <div className="tabular-nums font-bold text-base mt-0.5">
                 {profile?.stats.assignedCoursesCount ?? 0} khóa · {profile?.stats.assignedCohortsCount ?? 0} lớp
               </div>
             </div>
-            <div className="p-3 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]">
-              <div className="text-[#475569] dark:text-[#94A3B8]">Học viên theo học</div>
-              <div className="font-mono font-bold text-base mt-0.5">
+            <div className="p-3 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark">
+              <div className="text-muted dark:text-muted-dark">Học viên theo học</div>
+              <div className="tabular-nums font-bold text-base mt-0.5">
                 {profile?.stats.totalStudentsCount ?? 0} học viên
               </div>
             </div>
-            <div className="p-3 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]">
-              <div className="text-[#475569] dark:text-[#94A3B8]">Tổng số buổi giảng</div>
-              <div className="font-mono font-bold text-base mt-0.5">
+            <div className="p-3 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark">
+              <div className="text-muted dark:text-muted-dark">Tổng số buổi giảng</div>
+              <div className="tabular-nums font-bold text-base mt-0.5">
                 {profile?.stats.totalSessionsCount ?? 0} buổi
               </div>
             </div>
           </div>
 
           {(bio || expertiseSummaryMd) && (
-            <div className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-2 text-xs">
-              <div className="font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+            <div className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-2 text-xs">
+              <div className="font-bold text-ink dark:text-ink-dark">
                 Giới thiệu &amp; Hướng nghiên cứu / Giảng dạy:
               </div>
-              <p className="text-[#475569] dark:text-[#94A3B8] leading-relaxed whitespace-pre-line">
+              <p className="text-muted dark:text-muted-dark leading-relaxed whitespace-pre-line">
                 {expertiseSummaryMd || bio}
               </p>
             </div>
           )}
 
-          <div className="pt-2 border-t border-[#E2ECE7] dark:border-[#1E2D24] space-y-1.5 text-xs text-[#475569] dark:text-[#94A3B8]">
+          <div className="pt-2 border-t border-line dark:border-line-dark space-y-1.5 text-xs text-muted dark:text-muted-dark">
             <div className="flex items-center gap-2">
-              <Mail className="w-3.5 h-3.5 text-[#10B981]" />
+              <Mail className="w-3.5 h-3.5 text-brand" />
               <span>{profile?.email}</span>
             </div>
             {phone && (
               <div className="flex items-center gap-2">
-                <Phone className="w-3.5 h-3.5 text-[#10B981]" />
+                <Phone className="w-3.5 h-3.5 text-brand" />
                 <span>{phone}</span>
               </div>
             )}
@@ -249,7 +249,7 @@ export const InstructorProfileWorkspace: React.FC = () => {
                   href={linkedinUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[#059669] dark:text-[#34D399] font-semibold hover:underline"
+                  className="inline-flex items-center gap-1 text-brand-hover dark:text-brand-bright font-semibold hover:underline"
                 >
                   <span>LinkedIn</span>
                   <ExternalLink className="w-3 h-3" />
@@ -260,7 +260,7 @@ export const InstructorProfileWorkspace: React.FC = () => {
                   href={githubUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[#059669] dark:text-[#34D399] font-semibold hover:underline"
+                  className="inline-flex items-center gap-1 text-brand-hover dark:text-brand-bright font-semibold hover:underline"
                 >
                   <span>GitHub</span>
                   <ExternalLink className="w-3 h-3" />
@@ -273,7 +273,7 @@ export const InstructorProfileWorkspace: React.FC = () => {
         {/* Cột phải: Biểu mẫu chỉnh sửa thông tin Giảng viên */}
         <form
           onSubmit={handleSaveProfile}
-          className="lg:col-span-7 bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-4"
+          className="lg:col-span-7 bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-4"
         >
           <h2 className="text-base font-bold">Cập nhật thông tin cá nhân &amp; học thuật</h2>
 
@@ -286,7 +286,7 @@ export const InstructorProfileWorkspace: React.FC = () => {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="VD: TS. Lê Minh Khoa"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
               />
             </div>
             <div>
@@ -297,7 +297,7 @@ export const InstructorProfileWorkspace: React.FC = () => {
                 value={headline}
                 onChange={(e) => setHeadline(e.target.value)}
                 placeholder="VD: Principal AI Architect · Chuyên gia RAG & LLMOps"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
               />
             </div>
             <div>
@@ -307,7 +307,7 @@ export const InstructorProfileWorkspace: React.FC = () => {
                 value={organization}
                 onChange={(e) => setOrganization(e.target.value)}
                 placeholder="VD: 3T AI Research Lab"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
               />
             </div>
             <div>
@@ -318,7 +318,7 @@ export const InstructorProfileWorkspace: React.FC = () => {
                 max={60}
                 value={yearsOfExperience}
                 onChange={(e) => setYearsOfExperience(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
               />
             </div>
             <div>
@@ -328,7 +328,7 @@ export const InstructorProfileWorkspace: React.FC = () => {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="090xxxxxxx"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
               />
             </div>
             <div>
@@ -338,7 +338,7 @@ export const InstructorProfileWorkspace: React.FC = () => {
                 value={avatarUrl}
                 onChange={(e) => setAvatarUrl(e.target.value)}
                 placeholder="https://..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
               />
             </div>
             <div>
@@ -348,7 +348,7 @@ export const InstructorProfileWorkspace: React.FC = () => {
                 value={linkedinUrl}
                 onChange={(e) => setLinkedinUrl(e.target.value)}
                 placeholder="https://linkedin.com/in/..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
               />
             </div>
             <div>
@@ -358,7 +358,7 @@ export const InstructorProfileWorkspace: React.FC = () => {
                 value={githubUrl}
                 onChange={(e) => setGithubUrl(e.target.value)}
                 placeholder="https://github.com/..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
               />
             </div>
           </div>
@@ -370,7 +370,7 @@ export const InstructorProfileWorkspace: React.FC = () => {
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               placeholder="Giới thiệu ngắn gọn phong cách giảng dạy và định hướng đồng hành cùng học viên..."
-              className="w-full p-3 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+              className="w-full p-3 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
             />
           </div>
 
@@ -383,7 +383,7 @@ export const InstructorProfileWorkspace: React.FC = () => {
               value={expertiseSummaryMd}
               onChange={(e) => setExpertiseSummaryMd(e.target.value)}
               placeholder="Các lĩnh vực chuyên sâu (Hybrid RAG, Distributed Systems, Data Engineering...), công trình tiêu biểu..."
-              className="w-full p-3 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+              className="w-full p-3 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
             />
           </div>
 
@@ -391,7 +391,7 @@ export const InstructorProfileWorkspace: React.FC = () => {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer disabled:opacity-60"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               <span>{saving ? 'Đang lưu hồ sơ...' : 'Lưu thông tin Giảng viên'}</span>
@@ -591,15 +591,15 @@ export const InstructorCoursesManager: React.FC<{
 
   return (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="text-xs font-mono font-bold text-[#059669] dark:text-[#34D399]">
+          <div className="text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">
             QUẢN LÝ KHÓA HỌC &amp; ĐỀ CƯƠNG BÀI GIẢNG CHUYÊN MÔN
           </div>
           <h2 className="text-lg sm:text-xl font-bold">
             Khóa học đang phụ trách &amp; Biên soạn Chương / Bài học ({courses.length} khóa)
           </h2>
-          <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+          <p className="text-xs text-muted dark:text-muted-dark">
             Tạo khóa học mới hoặc biên tập cấu trúc bài học, kỹ năng chuẩn đầu ra (tự động đồng bộ Vector 1024 chiều cho AI Advisor &amp; Hệ thống Khuyến nghị).
           </p>
         </div>
@@ -607,7 +607,7 @@ export const InstructorCoursesManager: React.FC<{
         <button
           type="button"
           onClick={() => (editorMode === 'CREATE' ? setEditorMode('NONE') : openCreateForm())}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>{editorMode === 'CREATE' ? 'Đóng biểu mẫu' : 'Tạo khóa học mới'}</span>
@@ -618,7 +618,7 @@ export const InstructorCoursesManager: React.FC<{
         <div
           className={`p-4 rounded-xl text-xs font-bold flex items-center gap-2 ${
             notice.type === 'success'
-              ? 'bg-[#D1FAE5] dark:bg-emerald-950/60 text-[#065F46] dark:text-emerald-300 border border-[#10B981]/30'
+              ? 'bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright border border-brand/30'
               : 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30'
           }`}
         >
@@ -631,9 +631,9 @@ export const InstructorCoursesManager: React.FC<{
       {editorMode !== 'NONE' && (
         <form
           onSubmit={handleSaveCourse}
-          className="bg-white dark:bg-[#111A15] rounded-2xl border-2 border-[#10B981] p-6 space-y-5"
+          className="bg-white dark:bg-surface-dark rounded-2xl border-2 border-brand p-6 space-y-5"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-[#E2ECE7] dark:border-[#1E2D24] pb-3">
+          <div className="flex items-center justify-between gap-2 border-b border-line dark:border-line-dark pb-3">
             <h3 className="text-base font-bold">
               {editorMode === 'CREATE'
                 ? 'Khởi tạo Khóa học & Chương trình Bài học mới'
@@ -642,7 +642,7 @@ export const InstructorCoursesManager: React.FC<{
             <button
               type="button"
               onClick={() => setEditorMode('NONE')}
-              className="text-xs font-semibold text-[#475569] hover:text-[#EF4444] cursor-pointer"
+              className="text-xs font-semibold text-muted hover:text-danger cursor-pointer"
             >
               Hủy bỏ
             </button>
@@ -657,7 +657,7 @@ export const InstructorCoursesManager: React.FC<{
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="VD: Thiết kế Hệ thống Multi-Agent & Đánh giá LLMOps Thực chiến"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
               />
             </div>
 
@@ -666,7 +666,7 @@ export const InstructorCoursesManager: React.FC<{
               <select
                 value={categoryId}
                 onChange={(e) => setCategoryId(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
               >
                 {categories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
@@ -677,11 +677,11 @@ export const InstructorCoursesManager: React.FC<{
             </div>
 
             <div>
-              <label className="block font-semibold mb-1">Cấp độ khó (1 = Nền tảng → 5 = Chuyên gia)</label>
+              <label className="block font-semibold mb-1">Cấp độ khó (1 = Nền tảng 5 = Chuyên gia)</label>
               <select
                 value={difficultyLevel}
                 onChange={(e) => setDifficultyLevel(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
               >
                 <option value={1}>Cấp độ 1 — Nhập môn / Nền tảng</option>
                 <option value={2}>Cấp độ 2 — Thực chiến Cơ bản–Trung cấp</option>
@@ -699,7 +699,7 @@ export const InstructorCoursesManager: React.FC<{
                 value={skillsInput}
                 onChange={(e) => setSkillsInput(e.target.value)}
                 placeholder="VD: PYTHON, RAG_VECTOR, LLM_AGENTS"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] font-mono"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark tabular-nums"
               />
             </div>
           </div>
@@ -713,7 +713,7 @@ export const InstructorCoursesManager: React.FC<{
                 value={shortDescription}
                 onChange={(e) => setShortDescription(e.target.value)}
                 placeholder="Tóm tắt giá trị cốt lõi học viên đạt được sau khóa học..."
-                className="w-full p-3 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                className="w-full p-3 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
               />
             </div>
             <div>
@@ -723,13 +723,13 @@ export const InstructorCoursesManager: React.FC<{
                 value={descriptionMd}
                 onChange={(e) => setDescriptionMd(e.target.value)}
                 placeholder="Đối tượng phù hợp, công nghệ sử dụng, yêu cầu đồ án tốt nghiệp..."
-                className="w-full p-3 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                className="w-full p-3 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
               />
             </div>
           </div>
 
           {/* Trình biên tập Danh sách Chương / Bài học (syllabusTemplate) */}
-          <div className="space-y-3 pt-2 border-t border-[#E2ECE7] dark:border-[#1E2D24]">
+          <div className="space-y-3 pt-2 border-t border-line dark:border-line-dark">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs font-bold">
                 Cấu trúc Chương / Bài học ({lessons.length} bài giảng)
@@ -737,7 +737,7 @@ export const InstructorCoursesManager: React.FC<{
               <button
                 type="button"
                 onClick={handleAddLessonRow}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#10B981] text-[#059669] dark:text-[#34D399] text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-brand text-brand-hover dark:text-brand-bright text-xs font-bold cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Thêm bài học</span>
@@ -748,9 +748,9 @@ export const InstructorCoursesManager: React.FC<{
               {lessons.map((les, idx) => (
                 <div
                   key={idx}
-                  className="p-3 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center text-xs"
+                  className="p-3 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center text-xs"
                 >
-                  <div className="sm:col-span-1 font-mono font-bold text-[#059669] dark:text-[#34D399]">
+                  <div className="sm:col-span-1 tabular-nums font-bold text-brand-hover dark:text-brand-bright">
                     Bài {idx + 1}
                   </div>
                   <div className="sm:col-span-5">
@@ -766,7 +766,7 @@ export const InstructorCoursesManager: React.FC<{
                         )
                       }
                       placeholder="Tên bài học"
-                      className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] font-semibold"
+                      className="w-full px-3 py-2 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card font-semibold"
                     />
                   </div>
                   <div className="sm:col-span-4">
@@ -781,7 +781,7 @@ export const InstructorCoursesManager: React.FC<{
                         )
                       }
                       placeholder="Tóm tắt trọng tâm bài học (tùy chọn)"
-                      className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                      className="w-full px-3 py-2 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card"
                     />
                   </div>
                   <div className="sm:col-span-2 flex items-center justify-end gap-1">
@@ -789,7 +789,7 @@ export const InstructorCoursesManager: React.FC<{
                       type="button"
                       onClick={() => handleMoveLesson(idx, -1)}
                       disabled={idx === 0}
-                      className="p-1.5 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] disabled:opacity-40 cursor-pointer"
+                      className="p-1.5 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card disabled:opacity-40 cursor-pointer"
                       title="Đưa lên"
                     >
                       <ArrowUp className="w-3.5 h-3.5" />
@@ -798,7 +798,7 @@ export const InstructorCoursesManager: React.FC<{
                       type="button"
                       onClick={() => handleMoveLesson(idx, 1)}
                       disabled={idx === lessons.length - 1}
-                      className="p-1.5 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] disabled:opacity-40 cursor-pointer"
+                      className="p-1.5 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card disabled:opacity-40 cursor-pointer"
                       title="Đưa xuống"
                     >
                       <ArrowDown className="w-3.5 h-3.5" />
@@ -807,7 +807,7 @@ export const InstructorCoursesManager: React.FC<{
                       type="button"
                       onClick={() => handleDeleteLesson(idx)}
                       disabled={lessons.length <= 1}
-                      className="p-1.5 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:text-[#EF4444] disabled:opacity-40 cursor-pointer"
+                      className="p-1.5 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:text-danger disabled:opacity-40 cursor-pointer"
                       title="Xóa bài học"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -819,13 +819,13 @@ export const InstructorCoursesManager: React.FC<{
           </div>
 
           {editorMode === 'CREATE' && (
-            <div className="p-3.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="p-3.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex flex-wrap items-center justify-between gap-3 text-xs">
               <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
                 <input
                   type="checkbox"
                   checked={openInitialCohort}
                   onChange={(e) => setOpenInitialCohort(e.target.checked)}
-                  className="accent-[#10B981]"
+                  className="accent-brand"
                 />
                 <span>
                   Tự động khởi tạo kèm Đợt học K01 đầu tiên (sinh sẵn các buổi học &amp; khung Quiz nháp) do tôi phụ trách
@@ -834,14 +834,14 @@ export const InstructorCoursesManager: React.FC<{
 
               {openInitialCohort && (
                 <div className="flex items-center gap-2">
-                  <span className="text-[#475569] dark:text-[#94A3B8]">Học phí (VNĐ):</span>
+                  <span className="text-muted dark:text-muted-dark">Học phí (VNĐ):</span>
                   <input
                     type="number"
                     min={0}
                     step={1000}
                     value={initialCohortTuitionVnd}
                     onChange={(e) => setInitialCohortTuitionVnd(Number(e.target.value))}
-                    className="w-28 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] font-mono font-bold"
+                    className="w-28 px-2.5 py-1.5 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card tabular-nums font-bold"
                   />
                 </div>
               )}
@@ -852,14 +852,14 @@ export const InstructorCoursesManager: React.FC<{
             <button
               type="button"
               onClick={() => setEditorMode('NONE')}
-              className="px-4 py-2.5 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-semibold cursor-pointer"
+              className="px-4 py-2.5 rounded-xl border border-line dark:border-line-dark text-xs font-semibold cursor-pointer"
             >
               Đóng
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer disabled:opacity-60"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               <span>{saving ? 'Đang lưu...' : 'Lưu Khóa học & Đề cương'}</span>
@@ -870,13 +870,13 @@ export const InstructorCoursesManager: React.FC<{
 
       {/* Danh sách các khóa học của giảng viên */}
       {loading ? (
-        <div className="p-8 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
+        <div className="p-8 text-center text-xs text-muted dark:text-muted-dark">
           Đang tải danh sách khóa học phụ trách...
         </div>
       ) : courses.length === 0 ? (
-        <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-dashed border-[#E2ECE7] dark:border-[#1E2D24] p-8 text-center space-y-2">
+        <div className="bg-white dark:bg-surface-dark rounded-2xl border border-dashed border-line dark:border-line-dark p-8 text-center space-y-2">
           <div className="text-sm font-bold">Chưa có khóa học nào gắn với tài khoản giảng viên</div>
-          <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+          <p className="text-xs text-muted dark:text-muted-dark">
             Bấm &ldquo;Tạo khóa học mới&rdquo; ở góc phải để biên soạn khóa học chuyên môn đầu tiên của bạn.
           </p>
         </div>
@@ -885,23 +885,23 @@ export const InstructorCoursesManager: React.FC<{
           {courses.map((cr) => (
             <div
               key={cr.id}
-              className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] p-6 flex flex-col justify-between gap-4 transition-colors"
+              className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark hover:border-brand p-6 flex flex-col justify-between gap-4 transition-colors"
             >
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="px-2.5 py-0.5 rounded-md bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 font-bold">
+                  <span className="px-2.5 py-0.5 rounded-md bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright font-bold">
                     {cr.categoryName}
                   </span>
-                  <span className="font-mono text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                  <span className="tabular-nums text-[11px] text-muted dark:text-muted-dark">
                     Độ khó {cr.difficultyLevel}/5 · {cr.syllabusTemplate.length} bài học
                   </span>
                 </div>
 
-                <h3 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                <h3 className="text-base sm:text-lg font-bold text-ink dark:text-ink-dark">
                   {cr.title}
                 </h3>
 
-                <p className="text-xs text-[#475569] dark:text-[#94A3B8] line-clamp-2 leading-relaxed">
+                <p className="text-xs text-muted dark:text-muted-dark line-clamp-2 leading-relaxed">
                   {cr.shortDescription}
                 </p>
 
@@ -910,7 +910,7 @@ export const InstructorCoursesManager: React.FC<{
                     {cr.skills.map((sk) => (
                       <span
                         key={`${sk.code}-${sk.role}`}
-                        className="px-2 py-0.5 rounded bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] font-mono text-[10px] font-semibold text-[#059669] dark:text-[#34D399]"
+                        className="px-2 py-0.5 rounded bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark tabular-nums text-[10px] font-semibold text-brand-hover dark:text-brand-bright"
                       >
                         {sk.name} ({sk.code})
                       </span>
@@ -918,36 +918,36 @@ export const InstructorCoursesManager: React.FC<{
                   </div>
                 )}
 
-                <div className="p-3 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-1 text-[11px]">
-                  <div className="font-bold text-[#0F172A] dark:text-[#ECFDF5] flex items-center gap-1.5">
-                    <BookOpen className="w-3.5 h-3.5 text-[#10B981]" />
+                <div className="p-3 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-1 text-[11px]">
+                  <div className="font-bold text-ink dark:text-ink-dark flex items-center gap-1.5">
+                    <BookOpen className="w-3.5 h-3.5 text-brand" />
                     <span>Đề cương tóm tắt:</span>
                   </div>
                   {cr.syllabusTemplate.slice(0, 3).map((les) => (
-                    <div key={les.order} className="text-[#475569] dark:text-[#94A3B8] truncate">
+                    <div key={les.order} className="text-muted dark:text-muted-dark truncate">
                       • Bài {les.order}: {les.title}
                     </div>
                   ))}
                   {cr.syllabusTemplate.length > 3 && (
-                    <div className="text-[#059669] dark:text-[#34D399] font-semibold">
+                    <div className="text-brand-hover dark:text-brand-bright font-semibold">
                       + {cr.syllabusTemplate.length - 3} bài học tiếp theo
                     </div>
                   )}
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-[#E2ECE7] dark:border-[#1E2D24] flex flex-wrap items-center justify-between gap-3 text-xs">
-                <div className="flex items-center gap-3 text-[#475569] dark:text-[#94A3B8]">
+              <div className="pt-3 border-t border-line dark:border-line-dark flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="flex items-center gap-3 text-muted dark:text-muted-dark">
                   <span className="inline-flex items-center gap-1 font-semibold">
-                    <Layers className="w-3.5 h-3.5 text-[#10B981]" />
+                    <Layers className="w-3.5 h-3.5 text-brand" />
                     <span>{cr.cohortsCount} đợt lớp</span>
                   </span>
                   <span className="inline-flex items-center gap-1 font-semibold">
-                    <Users className="w-3.5 h-3.5 text-[#10B981]" />
+                    <Users className="w-3.5 h-3.5 text-brand" />
                     <span>{cr.totalStudentsCount} học viên</span>
                   </span>
                   <span className="inline-flex items-center gap-1 font-semibold">
-                    <Award className="w-3.5 h-3.5 text-[#10B981]" />
+                    <Award className="w-3.5 h-3.5 text-brand" />
                     <span>{cr.status}</span>
                   </span>
                 </div>
@@ -955,7 +955,7 @@ export const InstructorCoursesManager: React.FC<{
                 <button
                   type="button"
                   onClick={() => openEditForm(cr)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#10B981] text-[#059669] dark:text-[#34D399] font-bold cursor-pointer hover:bg-[#D1FAE5]/40"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-canvas dark:bg-canvas-dark border border-brand text-brand-hover dark:text-brand-bright font-bold cursor-pointer hover:bg-brand-soft/40"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                   <span>Biên tập đề cương &amp; bài học</span>

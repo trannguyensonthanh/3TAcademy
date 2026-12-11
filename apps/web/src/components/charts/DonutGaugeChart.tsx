@@ -71,7 +71,7 @@ export const DonutGaugeChart: React.FC<DonutGaugeChartProps> = ({
             r={radius}
             fill="none"
             stroke="currentColor"
-            className="text-[#E2ECE7] dark:text-[#1E2D24]"
+            className="text-line dark:text-line-dark"
             strokeWidth={strokeWidth}
           />
 
@@ -100,14 +100,14 @@ export const DonutGaugeChart: React.FC<DonutGaugeChartProps> = ({
 
         {/* Center KPI Readout */}
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4 pointer-events-none">
-          <span className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
+          <span className="text-[11px] font-semibold text-muted dark:text-muted-dark">
             {activeSeg ? activeSeg.label : centerLabel}
           </span>
-          <span className="text-2xl font-mono font-bold tabular-nums text-[#0F172A] dark:text-[#ECFDF5] mt-0.5">
+          <span className="text-2xl tabular-nums font-bold  text-ink dark:text-ink-dark mt-0.5">
             {activeSeg ? `${activeSeg.pct}%` : centerValue}
           </span>
           {(activeSeg?.countText || centerSubtext) && (
-            <span className="text-[11px] font-mono text-[#059669] dark:text-[#34D399] font-semibold mt-0.5">
+            <span className="text-[11px] tabular-nums text-brand-hover dark:text-brand-bright font-semibold mt-0.5">
               {activeSeg ? activeSeg.countText : centerSubtext}
             </span>
           )}
@@ -125,8 +125,8 @@ export const DonutGaugeChart: React.FC<DonutGaugeChartProps> = ({
               onMouseLeave={() => setHoveredIdx(null)}
               className={`p-3 rounded-xl border transition-all cursor-pointer ${
                 isHovered
-                  ? 'bg-[#F7FBF9] dark:bg-[#090F0C] border-[#10B981]'
-                  : 'bg-[#F7FBF9]/60 dark:bg-[#090F0C]/60 border-[#E2ECE7] dark:border-[#1E2D24]'
+                  ? 'bg-canvas dark:bg-canvas-dark border-brand'
+                  : 'bg-canvas/60 dark:bg-canvas-dark/60 border-line dark:border-line-dark'
               }`}
             >
               <div className="flex items-center justify-between gap-2 text-xs">
@@ -135,23 +135,23 @@ export const DonutGaugeChart: React.FC<DonutGaugeChartProps> = ({
                     className="w-3 h-3 rounded-xs shrink-0"
                     style={{ backgroundColor: seg.color }}
                   />
-                  <span className="font-bold text-[#0F172A] dark:text-[#ECFDF5] truncate">
+                  <span className="font-bold text-ink dark:text-ink-dark truncate">
                     {seg.label}
                   </span>
                 </div>
-                <div className="flex items-center gap-2 shrink-0 font-mono text-xs tabular-nums">
+                <div className="flex items-center gap-2 shrink-0 tabular-nums text-xs">
                   {seg.countText && (
-                    <span className="text-[#475569] dark:text-[#94A3B8]">
+                    <span className="text-muted dark:text-muted-dark">
                       {seg.countText}
                     </span>
                   )}
-                  <span className="font-bold text-[#059669] dark:text-[#34D399]">
+                  <span className="font-bold text-brand-hover dark:text-brand-bright">
                     {seg.pct}%
                   </span>
                 </div>
               </div>
               {seg.description && (
-                <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-1 leading-snug">
+                <p className="text-[11px] text-muted dark:text-muted-dark mt-1 leading-snug">
                   {seg.description}
                 </p>
               )}
@@ -162,9 +162,9 @@ export const DonutGaugeChart: React.FC<DonutGaugeChartProps> = ({
 
       {/* Floating Tooltip */}
       {activeSeg && (
-        <div className="pointer-events-none absolute -top-2 left-4 z-30 rounded-xl bg-[#0F172A] text-white px-3.5 py-2.5 shadow-lg border border-emerald-500/40 text-xs space-y-0.5 max-w-xs">
+        <div className="pointer-events-none absolute -top-2 left-4 z-30 rounded-xl bg-ink text-white px-3.5 py-2.5 shadow-raised border border-emerald-500/40 text-xs space-y-0.5 max-w-xs">
           <div className="font-bold text-emerald-300">{activeSeg.label}</div>
-          <div className="font-mono text-white font-bold tabular-nums">
+          <div className="tabular-nums text-white font-bold ">
             Tỷ lệ: {activeSeg.pct}%{' '}
             {activeSeg.countText ? `(${activeSeg.countText})` : ''}
           </div>

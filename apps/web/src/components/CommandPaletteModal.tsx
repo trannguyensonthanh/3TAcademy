@@ -66,25 +66,25 @@ export const CommandPaletteModal: React.FC = () => {
       onClick={() => setCommandPaletteOpen(false)}
     >
       <div
-        className="w-full max-w-2xl rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] shadow-2xl overflow-hidden"
+        className="w-full max-w-2xl rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card shadow-overlay overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input Header */}
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#E2ECE7] dark:border-[#1E2D24]">
-          <Search className="w-4 h-4 text-[#10B981] shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-line dark:border-line-dark">
+          <Search className="w-4 h-4 text-brand shrink-0" />
           <input
             type="text"
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Tìm khóa học, mã lớp học, kỹ năng hoặc màn hình..."
-            className="w-full bg-transparent text-sm text-[#0F172A] dark:text-[#ECFDF5] placeholder:text-[#475569] dark:placeholder:text-[#94A3B8] focus:outline-none"
+            className="w-full bg-transparent text-sm text-ink dark:text-ink-dark placeholder:text-muted dark:placeholder:text-muted-dark focus:outline-none"
           />
           <button
             type="button"
             onClick={() => setCommandPaletteOpen(false)}
             aria-label="Đóng bảng tìm kiếm"
-            className="p-1 rounded-md text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
+            className="p-1 rounded-md text-muted dark:text-muted-dark hover:text-ink dark:hover:text-white cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -95,7 +95,7 @@ export const CommandPaletteModal: React.FC = () => {
           {/* Cohorts */}
           {matchedCohorts.length > 0 && (
             <div>
-              <div className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] mb-2">
+              <div className="text-[11px] font-semibold text-muted dark:text-muted-dark mb-2">
                 Đợt học đang mở ghi danh
               </div>
               <div className="space-y-1.5">
@@ -111,23 +111,23 @@ export const CommandPaletteModal: React.FC = () => {
                           : `/courses`
                       );
                     }}
-                    className="w-full flex items-center justify-between gap-4 px-3 py-2.5 rounded-lg hover:bg-[#F7FBF9] dark:hover:bg-white/5 text-left transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-between gap-4 px-3 py-2.5 rounded-lg hover:bg-canvas dark:hover:bg-white/5 text-left transition-colors cursor-pointer"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono font-semibold text-[#059669] dark:text-[#34D399]">
+                        <span className="font-mono font-semibold text-brand-hover dark:text-brand-bright">
                           {c.code}
                         </span>
-                        <span className="text-[#475569] dark:text-[#94A3B8]">·</span>
-                        <span className="font-medium text-[#0F172A] dark:text-[#ECFDF5] truncate">
+                        <span className="text-muted dark:text-muted-dark">·</span>
+                        <span className="font-medium text-ink dark:text-ink-dark truncate">
                           {c.name}
                         </span>
                       </div>
-                      <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5">
+                      <div className="text-[11px] text-muted dark:text-muted-dark mt-0.5">
                         Khai giảng {c.startDate} · {formatScheduleSlots(c.scheduleSlots)}
                       </div>
                     </div>
-                    <span className="font-mono font-semibold text-[#0F172A] dark:text-[#ECFDF5] shrink-0">
+                    <span className="font-mono font-semibold text-ink dark:text-ink-dark shrink-0">
                       {formatVnd(c.tuitionVnd)}
                     </span>
                   </button>
@@ -139,7 +139,7 @@ export const CommandPaletteModal: React.FC = () => {
           {/* Courses */}
           {matchedCourses.length > 0 && (
             <div>
-              <div className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] mb-2">
+              <div className="text-[11px] font-semibold text-muted dark:text-muted-dark mb-2">
                 Chương trình đào tạo
               </div>
               <div className="space-y-1.5">
@@ -148,15 +148,15 @@ export const CommandPaletteModal: React.FC = () => {
                     key={cr.id}
                     type="button"
                     onClick={() => handleSelect(`/courses/${cr.slug}`)}
-                    className="w-full flex items-center justify-between gap-4 px-3 py-2 rounded-lg hover:bg-[#F7FBF9] dark:hover:bg-white/5 text-left transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-between gap-4 px-3 py-2 rounded-lg hover:bg-canvas dark:hover:bg-white/5 text-left transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <BookOpen className="w-4 h-4 text-[#10B981] shrink-0" />
-                      <span className="font-medium text-[#0F172A] dark:text-[#ECFDF5] truncate">
+                      <BookOpen className="w-4 h-4 text-brand shrink-0" />
+                      <span className="font-medium text-ink dark:text-ink-dark truncate">
                         {cr.title}
                       </span>
                     </div>
-                    <span className="text-[#475569] dark:text-[#94A3B8] shrink-0">
+                    <span className="text-muted dark:text-muted-dark shrink-0">
                       {cr.category}
                     </span>
                   </button>
@@ -167,7 +167,7 @@ export const CommandPaletteModal: React.FC = () => {
 
           {/* Quick Zone Navigation */}
           <div>
-            <div className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] mb-2">
+            <div className="text-[11px] font-semibold text-muted dark:text-muted-dark mb-2">
               Điều hướng nhanh
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -176,26 +176,26 @@ export const CommandPaletteModal: React.FC = () => {
                   key={z.path}
                   type="button"
                   onClick={() => handleSelect(z.path)}
-                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-left transition-colors cursor-pointer"
+                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-line dark:border-line-dark hover:border-brand text-left transition-colors cursor-pointer"
                 >
-                  <span className="truncate font-medium text-[#0F172A] dark:text-[#ECFDF5]">
+                  <span className="truncate font-medium text-ink dark:text-ink-dark">
                     {z.label}
                   </span>
-                  <ArrowRight className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
+                  <ArrowRight className="w-3.5 h-3.5 text-brand shrink-0" />
                 </button>
               ))}
             </div>
           </div>
 
           {/* Theme Action */}
-          <div className="pt-2 border-t border-[#E2ECE7] dark:border-[#1E2D24] flex flex-wrap items-center justify-end gap-2">
+          <div className="pt-2 border-t border-line dark:border-line-dark flex flex-wrap items-center justify-end gap-2">
             <button
               type="button"
               onClick={() => {
                 toggleTheme();
                 setCommandPaletteOpen(false);
               }}
-              className="inline-flex items-center gap-1 text-[#059669] dark:text-[#34D399] font-medium cursor-pointer"
+              className="inline-flex items-center gap-1 text-brand-hover dark:text-brand-bright font-medium cursor-pointer"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Đổi giao diện Sáng/Tối</span>

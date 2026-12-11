@@ -97,7 +97,7 @@ export const CAREER_GOAL_TRACKS: CareerGoalTrackOption[] = [
   {
     id: 'AI_ENGINEER',
     title: 'AI Engineer',
-    description: 'Chuyên sâu Hybrid RAG, LLM Agents, pgvector HNSW & LLMOps.',
+    description: 'Xây dựng ứng dụng AI và chatbot cho doanh nghiệp.',
     defaultGoalText:
       'AI Engineer — Chuyên sâu Hybrid RAG, LLM Agents, Vector Search & LLMOps triển khai thực tế tại doanh nghiệp.',
     recommendedCourseId: 'ai-engineering-rag-agents-llmops',
@@ -106,7 +106,7 @@ export const CAREER_GOAL_TRACKS: CareerGoalTrackOption[] = [
   {
     id: 'BACKEND_CLOUD',
     title: 'Backend & Distributed Systems',
-    description: 'Thiết kế API chịu tải cao, PostgreSQL ACID, Outbox & Distributed Systems.',
+    description: 'Thiết kế API và hệ thống backend chịu tải lớn.',
     defaultGoalText:
       'Backend Engineer — Thiết kế API hiệu năng cao với TypeScript, PostgreSQL ACID, Redis & Distributed Systems.',
     recommendedCourseId: 'backend-architecture-distributed-systems',
@@ -115,7 +115,7 @@ export const CAREER_GOAL_TRACKS: CareerGoalTrackOption[] = [
   {
     id: 'DATA_PIPELINE',
     title: 'Data Engineering & Lakehouse',
-    description: 'Streaming Pipeline với Kafka, DuckDB, Parquet & Data Quality.',
+    description: 'Xây dựng đường ống xử lý dữ liệu lớn.',
     defaultGoalText:
       'Data Engineer — Xây dựng đường ống dữ liệu thời gian thực (Streaming Pipeline) và kiến trúc Lakehouse.',
     recommendedCourseId: 'data-engineering-streaming-lakehouse',
@@ -124,7 +124,7 @@ export const CAREER_GOAL_TRACKS: CareerGoalTrackOption[] = [
   {
     id: 'PYTHON_SQL',
     title: 'Python & SQL Thực Chiến',
-    description: 'Nền tảng lập trình Python 3.12, Window Functions & tối ưu SQL cho Data/AI.',
+    description: 'Nền tảng lập trình Python và SQL cho Data/AI.',
     defaultGoalText:
       'Data & AI Foundation — Làm chủ lập trình Python 3.12, tối ưu truy vấn PostgreSQL và chuẩn hóa dữ liệu.',
     recommendedCourseId: 'python-sql-for-data-and-ai',
@@ -266,7 +266,7 @@ export const OnboardingWizardView: React.FC = () => {
       }));
 
       setSaveSuccessMessage(
-        'Đã lưu Hồ sơ Khởi đầu & Mục tiêu Nghề nghiệp vào cơ sở dữ liệu hệ thống.'
+        'Đã lưu hồ sơ của bạn.'
       );
       return true;
     } catch {
@@ -339,19 +339,16 @@ export const OnboardingWizardView: React.FC = () => {
   return (
     <div className="max-w-[960px] mx-auto px-4 sm:px-6 py-10 space-y-6">
       {/* Header Progress Bar */}
-      <div className="rounded-2xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-6 shadow-2xs space-y-4">
+      <div className="rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-6 shadow-card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 text-xs font-bold">
-              <Sparkles className="w-3.5 h-3.5 text-[#10B981]" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright text-xs font-bold">
+              <Sparkles className="w-3.5 h-3.5 text-brand" />
               <span>Thiết lập Hồ sơ Học viên Mới · Bước {step}/2</span>
-            </span>
-            <span className="text-xs font-mono text-[#475569] dark:text-[#94A3B8]">
-              Đồng bộ trực tiếp vào Hồ sơ Năng lực &amp; Chứng chỉ
             </span>
           </div>
           {currentUser?.email && (
-            <span className="text-xs font-mono text-[#059669] dark:text-[#34D399]">
+            <span className="text-xs tabular-nums text-brand-hover dark:text-brand-bright">
               Tài khoản: {currentUser.email}
             </span>
           )}
@@ -365,14 +362,14 @@ export const OnboardingWizardView: React.FC = () => {
             <div key={item.id} className="space-y-1.5">
               <div
                 className={`h-2 rounded-full transition-colors ${
-                  item.id <= step ? 'bg-[#10B981]' : 'bg-slate-200 dark:bg-slate-800'
+                  item.id <= step ? 'bg-brand' : 'bg-slate-200 dark:bg-slate-800'
                 }`}
               />
               <div
                 className={`text-xs font-semibold ${
                   item.id === step
-                    ? 'text-[#059669] dark:text-[#34D399]'
-                    : 'text-[#475569] dark:text-[#94A3B8]'
+                    ? 'text-brand-hover dark:text-brand-bright'
+                    : 'text-muted dark:text-muted-dark'
                 }`}
               >
                 {item.label}
@@ -386,15 +383,15 @@ export const OnboardingWizardView: React.FC = () => {
       {step === 1 && (
         <form
           onSubmit={handleCompleteAndEnterWorkspace}
-          className="rounded-2xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-6 sm:p-8 shadow-2xs space-y-7"
+          className="rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-6 sm:p-8 shadow-card space-y-7"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#E2ECE7] dark:border-[#1E2D24]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-line dark:border-line-dark">
             <div className="space-y-1">
-              <h1 className="text-2xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                Thiết Lập Hồ Sơ Khởi Đầu &amp; Mục Tiêu Nghề Nghiệp
+              <h1 className="text-2xl font-bold text-ink dark:text-ink-dark">
+                Thiết lập hồ sơ học viên
               </h1>
-              <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8]">
-                Hoàn tất thông tin định danh học viên trong 30 giây để hệ thống cá nhân hóa Góc học tập, Hồ sơ CV và cấp Chứng chỉ tốt nghiệp chính xác.
+              <p className="text-sm text-muted dark:text-muted-dark">
+                Mất 30 giây, để cá nhân hóa lộ trình và chứng chỉ của bạn.
               </p>
             </div>
             <CompetencyVerifiedShield className="w-12 h-12 shrink-0 hidden sm:block" />
@@ -412,26 +409,26 @@ export const OnboardingWizardView: React.FC = () => {
 
           {/* 1. ẢNH ĐẠI DIỆN (AVATAR UPLOAD HOẶC CHỌN NHANH TRONG 3 GIÂY) */}
           <div className="space-y-3">
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#059669] dark:text-[#34D399]">
-              1. Ảnh đại diện học viên (Avatar)
+            <label className="block text-xs font-bold text-brand-hover dark:text-brand-bright">
+              1. Ảnh đại diện
             </label>
 
-            <div className="p-4 sm:p-5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+            <div className="p-4 sm:p-5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
               {/* Current Avatar Preview + Upload Button */}
               <div className="flex items-center gap-4">
                 <AvatarWithFallback
                   src={selectedAvatarUrl}
                   name={fullName || 'Học viên 3T'}
-                  className="w-16 h-16 rounded-2xl shadow-xs"
+                  className="w-16 h-16 rounded-2xl shadow-card"
                 />
                 <div className="space-y-1.5">
-                  <div className="text-xs font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                  <div className="text-xs font-bold text-ink dark:text-ink-dark">
                     {uploadedFileName
                       ? `Đã tải ảnh: ${uploadedFileName}`
                       : 'Tải ảnh cá nhân hoặc chọn nhanh bộ Avatar Kỹ sư AI'}
                   </div>
-                  <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
-                    Hiển thị trên Header, Phòng học trực tuyến và Hồ sơ năng lực.
+                  <p className="text-[11px] text-muted dark:text-muted-dark">
+                    Ảnh hiển thị trong lớp học và hồ sơ của bạn.
                   </p>
                   <div>
                     <input
@@ -444,9 +441,9 @@ export const OnboardingWizardView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => avatarFileInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5] cursor-pointer transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand text-xs font-semibold text-ink dark:text-ink-dark cursor-pointer transition-colors"
                     >
-                      <Upload className="w-3.5 h-3.5 text-[#10B981]" />
+                      <Upload className="w-3.5 h-3.5 text-brand" />
                       <span>Tải ảnh từ máy tính</span>
                     </button>
                   </div>
@@ -455,8 +452,8 @@ export const OnboardingWizardView: React.FC = () => {
 
               {/* 6 Quick-Select Tech/AI Avatars */}
               <div className="w-full md:w-auto space-y-1.5">
-                <div className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
-                  Hoặc chọn nhanh Avatar phong cách Tech / AI (3 giây):
+                <div className="text-[11px] font-semibold text-muted dark:text-muted-dark">
+                  Hoặc chọn nhanh một avatar có sẵn:
                 </div>
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                   {TECH_AI_AVATAR_PRESETS.map((preset) => {
@@ -472,8 +469,8 @@ export const OnboardingWizardView: React.FC = () => {
                         title={`${preset.title} — ${preset.subtitle}`}
                         className={`p-1.5 rounded-xl border transition-all cursor-pointer flex flex-col items-center gap-1 ${
                           isSelected
-                            ? 'border-[#10B981] bg-[#D1FAE5]/50 dark:bg-emerald-950/60 ring-2 ring-[#10B981]/30'
-                            : 'border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#111A15] hover:border-[#10B981]/60'
+                            ? 'border-brand bg-brand-soft/50 dark:bg-brand-soft-dark ring-2 ring-brand/30'
+                            : 'border-line dark:border-line-dark bg-white dark:bg-surface-dark hover:border-brand/60'
                         }`}
                       >
                         <img
@@ -481,7 +478,7 @@ export const OnboardingWizardView: React.FC = () => {
                           alt={preset.title}
                           className="w-10 h-10 rounded-lg object-cover"
                         />
-                        <span className="text-[10px] font-semibold text-[#0F172A] dark:text-[#ECFDF5] truncate max-w-[68px]">
+                        <span className="text-[10px] font-semibold text-ink dark:text-ink-dark truncate max-w-[68px]">
                           {preset.title.split(' ')[0]}
                         </span>
                       </button>
@@ -497,7 +494,7 @@ export const OnboardingWizardView: React.FC = () => {
             <div className="space-y-2">
               <label
                 htmlFor="onboarding-fullname"
-                className="block text-xs font-bold uppercase tracking-wider text-[#059669] dark:text-[#34D399]"
+                className="block text-xs font-bold text-brand-hover dark:text-brand-bright"
               >
                 2. Họ và tên chính thức <span className="text-red-500">*</span>
               </label>
@@ -509,23 +506,23 @@ export const OnboardingWizardView: React.FC = () => {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Ví dụ: Nguyễn Văn An"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5] focus:outline-none focus:border-[#10B981]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-sm font-bold text-ink dark:text-ink-dark focus:outline-none focus:border-brand"
                 />
               </div>
               <p className="text-[11px] leading-relaxed text-amber-800 dark:text-amber-300 bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/50 rounded-lg px-3 py-2">
-                ⚠️ Vui lòng nhập đúng Họ và tên thật có dấu (ví dụ: Nguyễn Văn An) để in chính xác trên Chứng chỉ tốt nghiệp và Danh sách lớp học.
+                Nhập đúng tên thật có dấu để in trên chứng chỉ.
               </p>
             </div>
 
             <div className="space-y-2">
               <label
                 htmlFor="onboarding-phone"
-                className="block text-xs font-bold uppercase tracking-wider text-[#059669] dark:text-[#34D399]"
+                className="block text-xs font-bold text-brand-hover dark:text-brand-bright"
               >
                 3. Số điện thoại liên hệ / Zalo <span className="text-red-500">*</span>
               </label>
               <div className="relative flex items-center">
-                <Phone className="w-4 h-4 text-[#10B981] absolute left-3.5 pointer-events-none" />
+                <Phone className="w-4 h-4 text-brand absolute left-3.5 pointer-events-none" />
                 <input
                   id="onboarding-phone"
                   type="tel"
@@ -533,11 +530,11 @@ export const OnboardingWizardView: React.FC = () => {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="Ví dụ: 0908 123 456"
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] font-mono text-sm font-semibold text-[#0F172A] dark:text-[#ECFDF5] focus:outline-none focus:border-[#10B981]"
+                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark tabular-nums text-sm font-semibold text-ink dark:text-ink-dark focus:outline-none focus:border-brand"
                 />
               </div>
-              <p className="text-[11px] leading-relaxed text-[#475569] dark:text-[#94A3B8] bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] rounded-lg px-3 py-2">
-                Giáo vụ và Giảng viên dùng số Zalo này để thêm bạn vào nhóm lớp học trực tuyến, hỗ trợ kỹ thuật 1-1 và thông báo lịch học khẩn cấp.
+              <p className="text-[11px] leading-relaxed text-muted dark:text-muted-dark bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark rounded-lg px-3 py-2">
+                Dùng để thêm bạn vào nhóm lớp và hỗ trợ khi cần.
               </p>
             </div>
           </div>
@@ -547,11 +544,11 @@ export const OnboardingWizardView: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label
                 htmlFor="onboarding-career-goal"
-                className="block text-xs font-bold uppercase tracking-wider text-[#059669] dark:text-[#34D399]"
+                className="block text-xs font-bold text-brand-hover dark:text-brand-bright"
               >
-                4. Mục tiêu nghề nghiệp cốt lõi <span className="text-red-500">*</span>
+                4. Mục tiêu nghề nghiệp <span className="text-red-500">*</span>
               </label>
-              <span className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+              <span className="text-[11px] text-muted dark:text-muted-dark">
                 Chọn nhanh định hướng bên dưới hoặc nhập mục tiêu cụ thể của bạn
               </span>
             </div>
@@ -572,20 +569,20 @@ export const OnboardingWizardView: React.FC = () => {
                     onClick={() => handleSelectTrackCard(track)}
                     className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2.5 ${
                       active
-                        ? 'border-2 border-[#10B981] bg-[#D1FAE5]/35 dark:bg-emerald-950/40'
-                        : 'border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] hover:border-[#10B981]/60'
+                        ? 'border-2 border-brand bg-brand-soft/35 dark:bg-brand-soft-dark'
+                        : 'border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark hover:border-brand/60'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                        <TrackIcon className="w-4 h-4 text-[#10B981] shrink-0" />
+                      <span className="inline-flex items-center gap-1.5 text-sm font-bold text-ink dark:text-ink-dark">
+                        <TrackIcon className="w-4 h-4 text-brand shrink-0" />
                         <span>{track.title}</span>
                       </span>
                       {active && (
-                        <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-brand shrink-0" />
                       )}
                     </div>
-                    <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                    <p className="text-xs text-muted dark:text-muted-dark leading-relaxed">
                       {track.description}
                     </p>
                   </button>
@@ -594,7 +591,7 @@ export const OnboardingWizardView: React.FC = () => {
             </div>
 
             <div className="relative">
-              <Target className="w-4 h-4 text-[#10B981] absolute left-3.5 top-3 pointer-events-none" />
+              <Target className="w-4 h-4 text-brand absolute left-3.5 top-3 pointer-events-none" />
               <input
                 id="onboarding-career-goal"
                 type="text"
@@ -602,7 +599,7 @@ export const OnboardingWizardView: React.FC = () => {
                 value={careerGoal}
                 onChange={(e) => setCareerGoal(e.target.value)}
                 placeholder="Nhập mục tiêu nghề nghiệp cụ thể của bạn..."
-                className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#ECFDF5] focus:outline-none focus:border-[#10B981]"
+                className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs sm:text-sm font-semibold text-ink dark:text-ink-dark focus:outline-none focus:border-brand"
               />
             </div>
           </div>
@@ -612,18 +609,18 @@ export const OnboardingWizardView: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label
                 htmlFor="onboarding-bio"
-                className="block text-xs font-bold uppercase tracking-wider text-[#059669] dark:text-[#34D399]"
+                className="block text-xs font-bold text-brand-hover dark:text-brand-bright"
               >
-                5. Giới thiệu bản thân ngắn gọn (Bio) <span className="text-red-500">*</span>
+                5. Giới thiệu bản thân <span className="text-red-500">*</span>
               </label>
-              <span className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+              <span className="text-[11px] text-muted dark:text-muted-dark">
                 1–2 câu để Giảng viên và bạn cùng lớp hiểu rõ nền tảng của bạn
               </span>
             </div>
 
             {/* 3 Quick-Select Bio Suggestion Chips */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
+              <span className="text-[11px] font-semibold text-muted dark:text-muted-dark">
                 Gợi ý điền nhanh:
               </span>
               {BIO_QUICK_SUGGESTIONS.map((suggestion) => {
@@ -635,8 +632,8 @@ export const OnboardingWizardView: React.FC = () => {
                     onClick={() => setBioText(suggestion)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer text-left ${
                       isSelected
-                        ? 'bg-[#D1FAE5] dark:bg-emerald-950/90 border-[#10B981] text-[#065F46] dark:text-emerald-300 font-semibold'
-                        : 'bg-[#F7FBF9] dark:bg-[#090F0C] border-[#E2ECE7] dark:border-[#1E2D24] text-[#475569] dark:text-[#94A3B8] hover:border-[#10B981]'
+                        ? 'bg-brand-soft dark:bg-brand-soft-dark border-brand text-brand-strong dark:text-brand-bright font-semibold'
+                        : 'bg-canvas dark:bg-canvas-dark border-line dark:border-line-dark text-muted dark:text-muted-dark hover:border-brand'
                     }`}
                   >
                     + &ldquo;{suggestion}&rdquo;
@@ -646,7 +643,7 @@ export const OnboardingWizardView: React.FC = () => {
             </div>
 
             <div className="relative">
-              <FileText className="w-4 h-4 text-[#10B981] absolute left-3.5 top-3 pointer-events-none" />
+              <FileText className="w-4 h-4 text-brand absolute left-3.5 top-3 pointer-events-none" />
               <textarea
                 id="onboarding-bio"
                 rows={2}
@@ -654,17 +651,17 @@ export const OnboardingWizardView: React.FC = () => {
                 value={bioText}
                 onChange={(e) => setBioText(e.target.value)}
                 placeholder="Nhập 1–2 câu giới thiệu ngắn gọn về chuyên môn hoặc định hướng học tập của bạn..."
-                className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs sm:text-sm text-[#0F172A] dark:text-[#ECFDF5] leading-relaxed focus:outline-none focus:border-[#10B981]"
+                className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs sm:text-sm text-ink dark:text-ink-dark leading-relaxed focus:outline-none focus:border-brand"
               />
             </div>
           </div>
 
           {/* CTA FOOTER: HOÀN TẤT HỒ SƠ & VÀO GÓC HỌC TẬP HOẶC XEM GỢI Ý LỚP HỌC */}
-          <div className="pt-4 border-t border-[#E2ECE7] dark:border-[#1E2D24] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs text-[#475569] dark:text-[#94A3B8]">
-              <ShieldCheck className="w-4 h-4 text-[#10B981] shrink-0" />
+          <div className="pt-4 border-t border-line dark:border-line-dark flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs text-muted dark:text-muted-dark">
+              <ShieldCheck className="w-4 h-4 text-brand shrink-0" />
               <span>
-                Tặng <strong className="text-[#059669] dark:text-[#34D399]">04 lượt Phỏng vấn thử 1-1 cùng AI</strong> ngay khi ghi danh khóa học bất kỳ.
+                Tặng <strong className="text-brand-hover dark:text-brand-bright">04 lượt Phỏng vấn thử 1-1 cùng AI</strong> ngay khi ghi danh khóa học bất kỳ.
               </span>
             </div>
 
@@ -673,21 +670,19 @@ export const OnboardingWizardView: React.FC = () => {
                 type="button"
                 disabled={isSaving}
                 onClick={handleSaveAndViewRecommendedCohort}
-                className="px-4 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5] cursor-pointer transition-colors"
+                className="px-4 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-brand text-xs font-semibold text-ink dark:text-ink-dark cursor-pointer transition-colors"
               >
-                Lưu &amp; Xem Lớp Khai Giảng Gợi Ý →
+                Xem lớp gợi ý
               </button>
 
               <button
                 type="submit"
                 disabled={isSaving}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-60 text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer transition-colors"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-60 text-white text-xs sm:text-sm font-bold shadow-card cursor-pointer transition-colors"
               >
                 <UserCheck className="w-4 h-4" />
                 <span>
-                  {isSaving
-                    ? 'Đang lưu hồ sơ...'
-                    : 'Hoàn tất Hồ sơ & Vào Góc Học Tập'}
+                  {isSaving ? 'Đang lưu...' : 'Hoàn tất & vào học'}
                 </span>
                 <ArrowRight className="w-4 h-4" />
               </button>
@@ -698,19 +693,19 @@ export const OnboardingWizardView: React.FC = () => {
 
       {/* STEP 2: GỢI Ý LỘ TRÌNH & LỚP KHAI GIẢNG PHÙ HỢP VỚI MỤC TIÊU NGHỀ NGHIỆP */}
       {step === 2 && (
-        <div className="rounded-2xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-6 sm:p-8 shadow-2xs space-y-6">
+        <div className="rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-6 sm:p-8 shadow-card space-y-6">
           {saveSuccessMessage && (
             <div
               role="status"
-              className="p-3.5 rounded-xl bg-[#D1FAE5] dark:bg-emerald-950/90 border border-[#10B981] text-[#065F46] dark:text-emerald-300 text-xs font-semibold flex items-center gap-2"
+              className="p-3.5 rounded-xl bg-brand-soft dark:bg-brand-soft-dark border border-brand text-brand-strong dark:text-brand-bright text-xs font-semibold flex items-center gap-2"
             >
-              <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-brand shrink-0" />
               <span>{saveSuccessMessage}</span>
             </div>
           )}
 
           {/* Tóm tắt Hồ sơ vừa lưu */}
-          <div className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
               <AvatarWithFallback
                 src={selectedAvatarUrl}
@@ -719,17 +714,17 @@ export const OnboardingWizardView: React.FC = () => {
               />
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                  <span className="text-sm font-bold text-ink dark:text-ink-dark">
                     {fullName}
                   </span>
-                  <span className="font-mono text-xs text-[#059669] dark:text-[#34D399]">
+                  <span className="tabular-nums text-xs text-brand-hover dark:text-brand-bright">
                     · {phone}
                   </span>
                 </div>
-                <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-0.5">
+                <p className="text-xs text-muted dark:text-muted-dark mt-0.5">
                   {bioText}
                 </p>
-                <p className="text-[11px] font-semibold text-[#059669] dark:text-[#34D399] mt-0.5">
+                <p className="text-[11px] font-semibold text-brand-hover dark:text-brand-bright mt-0.5">
                   Mục tiêu: {careerGoal}
                 </p>
               </div>
@@ -737,52 +732,48 @@ export const OnboardingWizardView: React.FC = () => {
             <button
               type="button"
               onClick={() => setStep(1)}
-              className="px-3 py-1.5 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-semibold text-[#475569] dark:text-[#94A3B8] hover:border-[#10B981] cursor-pointer self-start sm:self-center shrink-0"
+              className="px-3 py-1.5 rounded-lg border border-line dark:border-line-dark text-xs font-semibold text-muted dark:text-muted-dark hover:border-brand cursor-pointer self-start sm:self-center shrink-0"
             >
               Chỉnh sửa lại hồ sơ
             </button>
           </div>
 
           <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 text-xs font-semibold">
-              <Sparkles className="w-3.5 h-3.5" />
-              Đề xuất cá nhân hóa theo Mục tiêu Nghề nghiệp của bạn
-            </span>
-            <h2 className="text-xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+            <h2 className="text-xl font-bold text-ink dark:text-ink-dark">
               Lộ Trình &amp; Đợt Học Khai Giảng Phù Hợp Nhất
             </h2>
           </div>
 
-          <div className="p-6 rounded-2xl bg-[#F7FBF9] dark:bg-[#090F0C] border-2 border-[#10B981] space-y-4">
+          <div className="p-6 rounded-2xl bg-canvas dark:bg-canvas-dark border-2 border-brand space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs font-bold text-[#059669] dark:text-[#34D399]">
+              <span className="tabular-nums text-xs font-bold text-brand-hover dark:text-brand-bright">
                 ĐỢT HỌC KHUYẾN NGHỊ: {recommendedCohort.code}
               </span>
-              <span className="text-xs font-mono text-[#475569] dark:text-[#94A3B8]">
+              <span className="text-xs tabular-nums text-muted dark:text-muted-dark">
                 Học phí trọn khóa: <strong>{formatVnd(recommendedCohort.tuitionVnd)}</strong>
               </span>
             </div>
 
-            <h3 className="text-lg font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+            <h3 className="text-lg font-bold text-ink dark:text-ink-dark">
               {recommendedCourse.title}
             </h3>
-            <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+            <p className="text-xs text-muted dark:text-muted-dark leading-relaxed">
               {recommendedCourse.shortDescription}
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs">
-              <div className="p-3 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] flex items-center gap-2.5">
-                <Calendar className="w-4 h-4 text-[#10B981] shrink-0" />
+              <div className="p-3 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card flex items-center gap-2.5">
+                <Calendar className="w-4 h-4 text-brand shrink-0" />
                 <div>
-                  <div className="text-[#475569] dark:text-[#94A3B8]">Lịch học trực tuyến</div>
-                  <div className="font-mono font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+                  <div className="text-muted dark:text-muted-dark">Lịch học trực tuyến</div>
+                  <div className="tabular-nums font-semibold text-ink dark:text-ink-dark">
                     {formatScheduleSlots(recommendedCohort.scheduleSlots)}
                   </div>
                 </div>
               </div>
-              <div className="p-3 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24]">
-                <div className="text-[#475569] dark:text-[#94A3B8]">Giảng viên phụ trách chính</div>
-                <div className="font-semibold text-[#0F172A] dark:text-[#ECFDF5] mt-0.5">
+              <div className="p-3 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card">
+                <div className="text-muted dark:text-muted-dark">Giảng viên phụ trách chính</div>
+                <div className="font-semibold text-ink dark:text-ink-dark mt-0.5">
                   {recommendedCohort.staff[0]?.fullName ?? 'TS. Lê Minh Khoa'}
                 </div>
               </div>
@@ -793,18 +784,18 @@ export const OnboardingWizardView: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/app')}
-              className="px-4 py-2.5 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5] cursor-pointer"
+              className="px-4 py-2.5 rounded-xl border border-line dark:border-line-dark hover:border-brand text-xs font-semibold text-ink dark:text-ink-dark cursor-pointer"
             >
-              Vào thẳng Góc Học Tập của tôi →
+              Vào thẳng Góc Học Tập của tôi
             </button>
             <button
               type="button"
               onClick={() => {
                 enrollInCohort(recommendedCohort.code);
               }}
-              className="px-6 py-3 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-bold cursor-pointer shadow-xs"
+              className="px-6 py-3 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-bold cursor-pointer shadow-card"
             >
-              Ghi Danh Đợt {recommendedCohort.code} ({formatVnd(recommendedCohort.tuitionVnd)}) →
+              Ghi Danh Đợt {recommendedCohort.code} ({formatVnd(recommendedCohort.tuitionVnd)})
             </button>
           </div>
         </div>

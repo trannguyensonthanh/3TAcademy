@@ -9,7 +9,6 @@ import {
   Sparkles,
   ArrowLeft,
   Award,
-  BookOpen,
 } from 'lucide-react';
 import { useAcademy } from '../context/AcademyContext';
 import { formatTimestamp, formatCleanSummaryText } from '../utils/academyLogic';
@@ -285,7 +284,9 @@ export const SessionVideoRoomView: React.FC<{
     };
   });
 
-  const [rightTab, setRightTab] = useState<'TRANSCRIPT' | 'AI_TUTOR' | 'CLASS_QA'>('AI_TUTOR');
+  const [leftTab, setLeftTab] = useState<'SUMMARY' | 'TRANSCRIPT' | 'RESOURCES' | 'DISCUSSION'>(
+    'SUMMARY'
+  );
   const [transcriptSearch, setTranscriptSearch] = useState<string>('');
   const [aiMessages, setAiMessages] = useState<AiTutorMessage[]>([]);
   const [aiInput, setAiInput] = useState<string>('');
@@ -441,8 +442,8 @@ export const SessionVideoRoomView: React.FC<{
   if (isPendingInitialLoad) {
     return (
       <div className="max-w-2xl mx-auto px-6 py-20 text-center space-y-3">
-        <div className="w-8 h-8 rounded-full border-2 border-[#10B981] border-t-transparent animate-spin mx-auto" />
-        <p className="text-sm font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+        <div className="w-8 h-8 rounded-full border-2 border-brand border-t-transparent animate-spin mx-auto" />
+        <p className="text-sm font-semibold text-ink dark:text-ink-dark">
           Đang tải phòng học video &amp; trợ giảng AI...
         </p>
       </div>
@@ -453,13 +454,13 @@ export const SessionVideoRoomView: React.FC<{
     return (
       <div className="max-w-2xl mx-auto px-6 py-16 text-center space-y-5">
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 font-mono text-xs font-bold">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 tabular-nums text-xs font-bold">
             KHÔNG THỂ TẢI PHÒNG HỌC VIDEO
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+          <h1 className="text-xl sm:text-2xl font-bold text-ink dark:text-ink-dark">
             Tạm thời không tải được bài giảng đợt {cohort.code || cohortId}
           </h1>
-          <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8]">
+          <p className="text-xs sm:text-sm text-muted dark:text-muted-dark">
             {sessionError}
           </p>
         </div>
@@ -467,14 +468,14 @@ export const SessionVideoRoomView: React.FC<{
           <button
             type="button"
             onClick={() => void refetchSession()}
-            className="px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-semibold cursor-pointer"
+            className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-semibold cursor-pointer"
           >
             Thử tải lại bài giảng
           </button>
           <button
             type="button"
             onClick={() => navigate(`/app/cohorts/${cohort.id || cohortId}`)}
-            className="px-4 py-2.5 rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs sm:text-sm font-semibold cursor-pointer"
+            className="px-4 py-2.5 rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card text-xs sm:text-sm font-semibold cursor-pointer"
           >
             Quay lại Không gian lớp học
           </button>
@@ -497,13 +498,13 @@ export const SessionVideoRoomView: React.FC<{
     return (
       <div className="max-w-2xl mx-auto px-6 py-16 text-center space-y-5">
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 font-mono text-xs font-bold">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 tabular-nums text-xs font-bold">
             PHÒNG HỌC VIDEO NỘI BỘ · YÊU CẦU GHI DANH
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+          <h1 className="text-xl sm:text-2xl font-bold text-ink dark:text-ink-dark">
             Bạn cần ghi danh vào đợt {cohort.code} để xem bài giảng này
           </h1>
-          <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8]">
+          <p className="text-xs sm:text-sm text-muted dark:text-muted-dark">
             Bài giảng video, lời giảng đồng bộ từng giây và Trợ giảng AI chỉ mở cho học viên chính thức của đợt học.
           </p>
         </div>
@@ -511,14 +512,14 @@ export const SessionVideoRoomView: React.FC<{
           <button
             type="button"
             onClick={() => navigate(`/checkout/${cohort.code}`)}
-            className="px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-semibold cursor-pointer"
+            className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-semibold cursor-pointer"
           >
             Đăng ký đợt học {cohort.code}
           </button>
           <button
             type="button"
             onClick={() => navigate('/courses')}
-            className="px-4 py-2.5 rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs sm:text-sm font-semibold cursor-pointer"
+            className="px-4 py-2.5 rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card text-xs sm:text-sm font-semibold cursor-pointer"
           >
             Quay lại Danh mục Khóa học
           </button>
@@ -554,22 +555,22 @@ export const SessionVideoRoomView: React.FC<{
     })();
 
     return (
-      <div className="min-h-screen bg-[#F7FBF9] dark:bg-[#090F0C] text-[#0F172A] dark:text-[#ECFDF5] py-16 px-6">
-        <div className="max-w-xl mx-auto rounded-2xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-8 text-center space-y-5 shadow-xs">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-[#475569] dark:text-[#94A3B8] text-xs font-semibold">
+      <div className="min-h-screen bg-canvas dark:bg-canvas-dark text-ink dark:text-ink-dark py-16 px-6">
+        <div className="max-w-xl mx-auto rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-8 text-center space-y-5 shadow-card">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-muted dark:text-muted-dark text-xs font-semibold">
             Buổi {session.sessionOrder.toString().padStart(2, '0')} · Chưa tới giờ mở lớp / Chưa có video bài giảng
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+          <h1 className="text-xl sm:text-2xl font-bold text-ink dark:text-ink-dark">
             Buổi {session.sessionOrder}: {cleanSessionTitle}
           </h1>
-          <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-            Buổi học này dự kiến diễn ra vào lúc <strong>{formattedStart}</strong>. Video bài giảng và bài kiểm tra cuối buổi sẽ được mở ngay sau khi giảng viên hoàn tất buổi dạy trực tuyến và lưu bản ghi.
+          <p className="text-xs sm:text-sm text-muted dark:text-muted-dark leading-relaxed">
+            Buổi học dự kiến diễn ra lúc <strong>{formattedStart}</strong>. Video và bài kiểm tra sẽ mở sau buổi dạy.
           </p>
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
               onClick={() => navigate(`/app/cohorts/${cohort.id}`)}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-semibold cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Quay lại Lộ trình lớp {cohort.code}</span>
@@ -581,19 +582,19 @@ export const SessionVideoRoomView: React.FC<{
   }
 
   return (
-    <div className="min-h-screen bg-[#F7FBF9] dark:bg-[#090F0C] text-[#0F172A] dark:text-[#ECFDF5] pb-24">
+    <div className="min-h-screen bg-canvas dark:bg-canvas-dark text-ink dark:text-ink-dark pb-24">
       {/* Slim Top Navigation Bar */}
-      <div className="h-14 px-6 bg-white dark:bg-[#111A15] border-b border-[#E2ECE7] dark:border-[#1E2D24] flex items-center justify-between gap-4 sticky top-0 z-30">
+      <div className="h-14 px-6 bg-white dark:bg-surface-dark border-b border-line dark:border-line-dark flex items-center justify-between gap-4 sticky top-0 z-30">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={() => navigate(`/app/cohorts/${cohort.id}`)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5] cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-brand text-xs font-semibold text-ink dark:text-ink-dark cursor-pointer shrink-0"
           >
-            <ArrowLeft className="w-3.5 h-3.5 text-[#10B981]" />
-            <span>Quay lại Lộ trình lớp {cohort.code}</span>
+            <ArrowLeft className="w-3.5 h-3.5 text-brand" />
+            <span className="hidden sm:inline">Lớp {cohort.code}</span>
           </button>
-          <div className="truncate text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+          <div className="truncate text-xs sm:text-sm font-bold text-ink dark:text-ink-dark">
             Buổi {session.sessionOrder.toString().padStart(2, '0')}: {cleanSessionTitle}
           </div>
         </div>
@@ -603,7 +604,7 @@ export const SessionVideoRoomView: React.FC<{
             <button
               type="button"
               onClick={() => navigate(`/live/${session.id}`)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EF4444] hover:bg-red-600 text-white text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-danger hover:bg-red-600 text-white text-xs font-bold cursor-pointer"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>Vào Phòng Live</span>
@@ -612,10 +613,10 @@ export const SessionVideoRoomView: React.FC<{
           <button
             type="button"
             onClick={() => navigate(`/app/assessments/${quizAssessmentId}`)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer"
           >
             <Award className="w-3.5 h-3.5" />
-            <span>Làm bài kiểm tra buổi học ({quizQuestionCount} câu A, B, C, D)</span>
+            <span>Làm bài kiểm tra</span>
           </button>
         </div>
       </div>
@@ -625,8 +626,8 @@ export const SessionVideoRoomView: React.FC<{
         {/* CỘT TRÁI (70% CHIỀU RỘNG) — TRÌNH PHÁT VIDEO TÁI SỬ DỤNG & MỞ KHÓA BUỔI HỌC */}
         <div className="lg:col-span-8 space-y-6">
           {seekBanner && (
-            <div className="px-4 py-2.5 rounded-xl bg-[#D1FAE5] dark:bg-emerald-950/70 border border-[#10B981]/50 text-[#065F46] dark:text-emerald-200 text-xs font-bold flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />
+            <div className="px-4 py-2.5 rounded-xl bg-brand-soft dark:bg-brand-soft-dark border border-brand/50 text-brand-strong dark:text-brand-bright text-xs font-bold flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-brand shrink-0" />
               <span>{seekBanner}</span>
             </div>
           )}
@@ -681,252 +682,312 @@ export const SessionVideoRoomView: React.FC<{
             }}
           />
 
-          {/* 2. THẺ "BÀI TẬP MỞ KHÓA BUỔI HỌC" */}
-          <div className="rounded-2xl bg-white dark:bg-[#111A15] border-2 border-[#10B981] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5 shadow-xs">
-            <div className="space-y-2 max-w-xl">
-              <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-[#059669] dark:text-[#34D399]">
-                <Award className="w-4 h-4 text-[#10B981]" />
-                <span>BÀI TẬP MỞ KHÓA BUỔI HỌC · {quizQuestionCount} CÂU TRẮC NGHIỆM (A, B, C, D)</span>
+          {/* Thanh mở khóa buổi học (gọn, một dòng) */}
+          <div className="rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                  session.isCompleted ? 'bg-brand/10 text-brand' : 'bg-amber-500/10 text-warning'
+                }`}
+              >
+                {session.isCompleted ? (
+                  <CheckCircle2 className="w-5 h-5" />
+                ) : (
+                  <Award className="w-5 h-5" />
+                )}
               </div>
-              <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                Hoàn thành {quizQuestionCount} câu trắc nghiệm (&ge;{' '}
-                {Math.round((sessionDetail.quizSummary?.passingScoreOutOf10 ?? 7) * 10)}%) để ghi nhận hoàn tất Buổi {session.sessionOrder}
-              </h2>
-              <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-                Bạn hãy hoàn thành bài kiểm tra ngắn ({quizQuestionCount} câu) bên dưới để hệ thống ghi nhận bạn đã nắm vững và hoàn tất buổi học này nhé!
-              </p>
+              <div className="min-w-0">
+                {session.isCompleted ? (
+                  <>
+                    <div className="text-sm font-bold text-ink dark:text-ink-dark">
+                      Đã hoàn thành buổi học
+                    </div>
+                    <div className="text-xs text-muted dark:text-muted-dark">
+                      Điểm kiểm tra {((session.quizScore ?? 100) / 10).toFixed(1)}/10
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="text-sm font-bold text-ink dark:text-ink-dark">
+                      Làm bài kiểm tra để hoàn tất Buổi {session.sessionOrder}
+                    </div>
+                    <div className="text-xs text-muted dark:text-muted-dark">
+                      {quizQuestionCount} câu trắc nghiệm · cần đạt ≥{' '}
+                      {Math.round((sessionDetail.quizSummary?.passingScoreOutOf10 ?? 7) * 10)}%
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
 
-            <div className="flex flex-col sm:items-end gap-2.5 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               {session.isCompleted ? (
                 <>
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 text-xs font-bold">
-                    <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
-                    <span>
-                      Đã hoàn thành buổi học — Đạt {((session.quizScore ?? 100) / 10).toFixed(1)}/10 điểm
-                    </span>
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        navigate(`/app/assessments/${quizAssessmentId}/results`)
-                      }
-                      className="px-3.5 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs font-semibold cursor-pointer"
-                    >
-                      Xem lại kết quả &amp; gợi ý ôn tập
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/app/assessments/${quizAssessmentId}`)}
-                      className="px-3.5 py-2 rounded-lg bg-[#10B981] text-white text-xs font-semibold cursor-pointer"
-                    >
-                      Làm lại bài kiểm tra ({quizQuestionCount} câu)
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/app/assessments/${quizAssessmentId}/results`)}
+                    className="px-3.5 py-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-brand text-xs font-semibold cursor-pointer"
+                  >
+                    Xem kết quả
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/app/assessments/${quizAssessmentId}`)}
+                    className="px-3.5 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Làm lại
+                  </button>
                 </>
               ) : (
                 <button
                   type="button"
                   onClick={() => navigate(`/app/assessments/${quizAssessmentId}`)}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-bold shadow-sm cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-bold cursor-pointer"
                 >
                   <Award className="w-4 h-4" />
-                  <span>Làm bài kiểm tra buổi học ({quizQuestionCount} câu)</span>
+                  <span>Làm bài kiểm tra</span>
                 </button>
               )}
             </div>
           </div>
 
-          {/* 3. TÓM TẮT TRỌNG TÂM BUỔI HỌC & TÀI LIỆU TẢI VỀ */}
-          <div className="rounded-2xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-6">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-base font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                  <BookOpen className="w-5 h-5 text-[#10B981]" />
-                  <h3>Tóm Tắt Trọng Tâm Buổi Học (Đồng bộ từ Giảng viên &amp; AI)</h3>
-                </div>
-                <span className="text-[11px] font-mono text-[#059669] dark:text-[#34D399]">
-                  Buổi {session.sessionOrder.toString().padStart(2, '0')} · {session.hostInstructorName}
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed whitespace-pre-line">
-                {formatCleanSummaryText(session.aiSummaryMd)}
-              </p>
-              {videoChapters.length > 0 && (
-                <ul className="space-y-2 text-xs sm:text-sm text-[#0F172A] dark:text-[#ECFDF5] pt-1">
-                  {videoChapters.map((chap) => (
-                    <li key={chap.id} className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
-                      <span>
-                        <strong className="font-mono text-[#059669] dark:text-[#34D399]">
-                          [{chap.label}]
-                        </strong>{' '}
-                        {chap.title}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+          {/* Nội dung phụ dạng tab (gộp mọi thứ thay vì xếp chồng nhiều thẻ) */}
+          <div className="rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark overflow-hidden">
+            <div
+              role="tablist"
+              aria-label="Nội dung buổi học"
+              className="flex gap-1 p-1.5 border-b border-line dark:border-line-dark bg-canvas/50 dark:bg-canvas-dark/40 overflow-x-auto"
+            >
+              {([
+                { id: 'SUMMARY', label: 'Tóm tắt' },
+                { id: 'TRANSCRIPT', label: 'Lời giảng' },
+                {
+                  id: 'RESOURCES',
+                  label: `Tài liệu${sessionAttachments.length ? ` (${sessionAttachments.length})` : ''}`,
+                },
+                { id: 'DISCUSSION', label: 'Thảo luận' },
+              ] as const).map((t) => (
+                <button
+                  key={t.id}
+                  role="tab"
+                  aria-selected={leftTab === t.id}
+                  type="button"
+                  onClick={() => setLeftTab(t.id)}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                    leftTab === t.id
+                      ? 'bg-brand text-white'
+                      : 'text-muted dark:text-muted-dark hover:text-ink dark:hover:text-white'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
             </div>
 
-            <div className="pt-4 border-t border-[#E2ECE7] dark:border-[#1E2D24] space-y-3">
-              <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                Tài Liệu Slide PDF &amp; Mã Nguồn Bài Tập Của Buổi Học
-              </h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {sessionAttachments.slice(0, 4).map((mat) => (
-                  <div
-                    key={mat.id}
-                    className="p-3.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] flex items-center justify-between gap-3"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <FileText className="w-4 h-4 text-[#10B981] shrink-0" />
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold truncate">{mat.title}</div>
-                        <div className="text-[11px] font-mono text-[#475569] dark:text-[#94A3B8]">
-                          {mat.fileType} · {mat.fileSize}
-                        </div>
-                      </div>
-                    </div>
-                    <a
-                      href={mat.downloadUrl || '#'}
-                      download={mat.title}
-                      onClick={(e) => {
-                        if (!mat.downloadUrl || mat.downloadUrl.startsWith('#')) {
-                          e.preventDefault();
-                        }
-                        setSeekBanner(`Đã tải tài liệu "${mat.title}" về máy của bạn!`);
-                        setTimeout(() => setSeekBanner(null), 3500);
-                      }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs font-semibold text-[#059669] dark:text-[#34D399] shrink-0 cursor-pointer"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>Tải về</span>
-                    </a>
+            {/* TÓM TẮT + các mốc chính */}
+            {leftTab === 'SUMMARY' && (
+              <div className="p-5 space-y-4">
+                <p className="text-sm text-prose dark:text-line-strong leading-relaxed whitespace-pre-line">
+                  {formatCleanSummaryText(session.aiSummaryMd)}
+                </p>
+                {videoChapters.length > 0 && (
+                  <div className="space-y-1.5 pt-1">
+                    <div className="text-xs font-bold text-ink dark:text-ink-dark">Các mốc chính</div>
+                    <ul className="space-y-0.5">
+                      {videoChapters.map((chap) => (
+                        <li key={chap.id}>
+                          <button
+                            type="button"
+                            onClick={() => handleJumpToSecond(chap.startSec, chap.title)}
+                            className="w-full flex items-start gap-2.5 p-2 rounded-lg hover:bg-canvas dark:hover:bg-canvas-dark text-left cursor-pointer group"
+                          >
+                            <span className="px-1.5 py-0.5 rounded bg-brand/10 text-brand-strong dark:text-brand-bright text-[11px] font-semibold tabular-nums shrink-0 mt-0.5">
+                              {formatTimestamp(chap.startSec)}
+                            </span>
+                            <span className="text-xs text-ink dark:text-ink-dark group-hover:text-brand-hover dark:group-hover:text-brand-bright">
+                              {chap.title}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                ))}
+                )}
               </div>
-            </div>
+            )}
+
+            {/* LỜI GIẢNG — bấm mốc để tua video */}
+            {leftTab === 'TRANSCRIPT' && (
+              <div className="p-4 space-y-3">
+                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark">
+                  <Search className="w-3.5 h-3.5 text-brand shrink-0" />
+                  <input
+                    type="text"
+                    value={transcriptSearch}
+                    onChange={(e) => setTranscriptSearch(e.target.value)}
+                    placeholder="Tìm trong lời giảng..."
+                    className="w-full bg-transparent text-xs focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-2 max-h-[460px] overflow-y-auto pr-1">
+                  {filteredTranscript.map((line, idx) => {
+                    const activeWindow =
+                      actualVideoDurationSec > 0 && actualVideoDurationSec <= 15 ? 1 : 8;
+                    const isActive = Math.abs(currentSec - line.sec) <= activeWindow;
+                    return (
+                      <button
+                        key={`${line.sec}-${idx}`}
+                        type="button"
+                        onClick={() => handleJumpToSecond(line.sec, `Slide trang ${line.slidePage}`)}
+                        className={`w-full text-left p-3 rounded-xl border transition-all cursor-pointer flex gap-3 ${
+                          isActive
+                            ? 'bg-brand-soft/60 dark:bg-brand-soft-dark border-brand'
+                            : 'bg-canvas dark:bg-canvas-dark border-line dark:border-line-dark hover:border-brand'
+                        }`}
+                      >
+                        <span className="text-[11px] font-semibold text-brand-strong dark:text-brand-bright tabular-nums shrink-0 mt-0.5">
+                          {line.timeLabel}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-xs font-semibold text-ink dark:text-ink-dark">
+                            {line.speaker}
+                          </span>
+                          <span className="block text-xs text-muted dark:text-muted-dark leading-relaxed">
+                            {line.text}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* TÀI LIỆU */}
+            {leftTab === 'RESOURCES' && (
+              <div className="p-4">
+                {sessionAttachments.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {sessionAttachments.slice(0, 6).map((mat) => (
+                      <div
+                        key={mat.id}
+                        className="p-3.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <FileText className="w-4 h-4 text-brand shrink-0" />
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold truncate">{mat.title}</div>
+                            <div className="text-[11px] text-muted dark:text-muted-dark">
+                              {mat.fileType} · {mat.fileSize}
+                            </div>
+                          </div>
+                        </div>
+                        <a
+                          href={mat.downloadUrl || '#'}
+                          download={mat.title}
+                          onClick={(e) => {
+                            if (!mat.downloadUrl || mat.downloadUrl.startsWith('#')) {
+                              e.preventDefault();
+                            }
+                            setSeekBanner(`Đã tải tài liệu "${mat.title}" về máy của bạn!`);
+                            setTimeout(() => setSeekBanner(null), 3500);
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark hover:border-brand text-xs font-semibold text-brand-hover dark:text-brand-bright shrink-0 cursor-pointer"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>Tải về</span>
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-6 text-center text-xs text-muted dark:text-muted-dark">
+                    Buổi học chưa có tài liệu đính kèm.
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* THẢO LUẬN LỚP */}
+            {leftTab === 'DISCUSSION' && (
+              <div className="p-4 space-y-4">
+                <form onSubmit={handlePostClassQa} className="flex gap-2">
+                  <input
+                    type="text"
+                    value={qaTitle}
+                    onChange={(e) => setQaTitle(e.target.value)}
+                    placeholder={`Hỏi tại mốc ${formatTimestamp(Math.floor(currentSec))}...`}
+                    className="flex-1 px-3 py-2 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs focus:outline-none focus:border-brand"
+                  />
+                  <button
+                    type="submit"
+                    className="px-3.5 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer shrink-0"
+                  >
+                    Đăng
+                  </button>
+                </form>
+                {effectiveDiscussions.length > 0 ? (
+                  <div className="space-y-3 max-h-[440px] overflow-y-auto pr-1">
+                    {effectiveDiscussions.slice(0, 8).map((th) => (
+                      <div
+                        key={th.id}
+                        className="p-3.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-2 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleJumpToSecond(th.videoTimestampSec ?? th.timestampSec ?? 25)
+                            }
+                            className="text-brand-strong dark:text-brand-bright font-semibold tabular-nums hover:underline cursor-pointer"
+                          >
+                            {th.timestampLabel}
+                          </button>
+                          {th.verifiedByStaff && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright font-semibold text-[11px]">
+                              <CheckCircle2 className="w-3 h-3 text-brand" />
+                              Giảng viên đã trả lời
+                            </span>
+                          )}
+                        </div>
+                        <div className="font-bold text-ink dark:text-ink-dark">{th.questionTitle}</div>
+                        {th.replies[0] && (
+                          <p className="text-muted dark:text-muted-dark leading-relaxed pt-1 border-t border-line dark:border-line-dark">
+                            {th.replies[0].content}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-6 text-center text-xs text-muted dark:text-muted-dark">
+                    Chưa có thảo luận nào. Đặt câu hỏi đầu tiên cho lớp nhé.
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
-        {/* ====================================================================
-            CỘT PHẢI (30% CHIỀU RỘNG) — KHUNG TƯƠNG TÁC 3 TAB GỌN GÀNG
-           ==================================================================== */}
-        <aside className="lg:col-span-4 rounded-2xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] overflow-hidden lg:sticky lg:top-20">
-          {/* 3-Tab Switcher */}
-          <div
-            role="tablist"
-            aria-label="Khung tương tác bài giảng"
-            className="grid grid-cols-3 gap-1 p-1.5 bg-[#F7FBF9] dark:bg-[#090F0C] border-b border-[#E2ECE7] dark:border-[#1E2D24]"
-          >
-            <button
-              role="tab"
-              aria-selected={rightTab === 'TRANSCRIPT'}
-              type="button"
-              onClick={() => setRightTab('TRANSCRIPT')}
-              className={`py-2 px-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                rightTab === 'TRANSCRIPT'
-                  ? 'bg-[#10B981] text-white'
-                  : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
-              }`}
-            >
-              Lời giảng
-            </button>
-
-            <button
-              role="tab"
-              aria-selected={rightTab === 'AI_TUTOR'}
-              type="button"
-              onClick={() => setRightTab('AI_TUTOR')}
-              className={`py-2 px-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                rightTab === 'AI_TUTOR'
-                  ? 'bg-[#10B981] text-white'
-                  : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
-              }`}
-            >
-              Hỏi Trợ giảng AI
-            </button>
-
-            <button
-              role="tab"
-              aria-selected={rightTab === 'CLASS_QA'}
-              type="button"
-              onClick={() => setRightTab('CLASS_QA')}
-              className={`py-2 px-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                rightTab === 'CLASS_QA'
-                  ? 'bg-[#10B981] text-white'
-                  : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
-              }`}
-            >
-              Thảo luận lớp
-            </button>
-          </div>
-
-          {/* TAB 1: LỜI GIẢNG (TRANSCRIPT) — BẤM VÀO LÀ TUA VIDEO THẬT */}
-          {rightTab === 'TRANSCRIPT' && (
-            <div className="p-4 space-y-3">
-              <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]">
-                <Search className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
-                <input
-                  type="text"
-                  value={transcriptSearch}
-                  onChange={(e) => setTranscriptSearch(e.target.value)}
-                  placeholder="Tìm từ khóa trong lời giảng..."
-                  className="w-full bg-transparent text-xs focus:outline-none"
-                />
-              </div>
-
-              <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
-                Bấm vào bất kỳ dòng thời gian nào bên dưới để khung phát video bài giảng bên trái nhảy thẳng tới đúng giây đó và phát tiếp:
-              </div>
-
-              <div className="space-y-2.5 max-h-[500px] overflow-y-auto pr-1">
-                {filteredTranscript.map((line, idx) => {
-                  const activeWindow = actualVideoDurationSec > 0 && actualVideoDurationSec <= 15 ? 1 : 8;
-                  const isActive = Math.abs(currentSec - line.sec) <= activeWindow;
-                  return (
-                    <button
-                      key={`${line.sec}-${idx}`}
-                      type="button"
-                      onClick={() => handleJumpToSecond(line.sec, `Slide trang ${line.slidePage}`)}
-                      className={`w-full text-left p-3.5 rounded-xl border transition-all cursor-pointer space-y-1.5 ${
-                        isActive
-                          ? 'bg-[#D1FAE5]/60 dark:bg-emerald-950/70 border-[#10B981]'
-                          : 'bg-[#F7FBF9] dark:bg-[#090F0C] border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981]'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-mono font-bold px-2 py-0.5 rounded bg-[#10B981] text-white">
-                          [{line.timeLabel}]
-                        </span>
-                        <span className="font-mono text-[11px] text-[#059669] dark:text-[#34D399]">
-                          Slide trang {line.slidePage}
-                        </span>
-                      </div>
-                      <div className="text-xs font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                        {line.speaker}
-                      </div>
-                      <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-                        {line.text}
-                      </p>
-                    </button>
-                  );
-                })}
+        {/* CỘT PHẢI — TRỢ GIẢNG AI LUÔN HIỂN THỊ (không còn chuyển tab mới tới được) */}
+        <aside className="lg:col-span-4 rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark overflow-hidden lg:sticky lg:top-20 flex flex-col">
+          <div className="px-4 py-3 border-b border-line dark:border-line-dark flex items-center gap-2.5">
+            <AiTutorCompanionSticker className="w-8 h-8 shrink-0" />
+            <div className="min-w-0">
+              <div className="text-sm font-bold text-ink dark:text-ink-dark">Trợ giảng AI</div>
+              <div className="text-[11px] text-muted dark:text-muted-dark">
+                Hỏi về bài giảng · bấm mốc giờ để tua video
               </div>
             </div>
-          )}
+          </div>
 
-          {/* TAB 2: HỎI TRỢ GIẢNG AI — ĐỒNG BỘ MỐC GIÂY VỚI THỜI LƯỢNG VIDEO THỰC TẾ */}
-          {rightTab === 'AI_TUTOR' && (
-            <div className="p-4 flex flex-col justify-between space-y-4 min-h-[540px]">
-              <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
-                <div className="p-3 rounded-xl bg-[#D1FAE5]/50 dark:bg-emerald-950/60 border border-[#10B981]/40 flex items-center gap-2.5 text-xs text-[#065F46] dark:text-emerald-300">
+          <div className="p-4 flex flex-col justify-between gap-4 min-h-[560px]">
+              <div className="space-y-3 flex-1 overflow-y-auto pr-1 max-h-[460px]">
+                <div className="p-3 rounded-xl bg-brand-soft/50 dark:bg-brand-soft-dark border border-brand/40 flex items-center gap-2.5 text-xs text-brand-strong dark:text-brand-bright">
                   <AiTutorCompanionSticker className="w-7 h-7 shrink-0" />
                   <span>
-                    Trợ giảng AI nắm rõ từng giây bài giảng ({formatTimestamp(effectiveMaxDurationSec)}). Bấm vào các mốc thời gian{' '}
-                    <strong>{sampleTimestampLabels.join(', ')}</strong> để tua trình phát video bên trái tới đúng giây đó nhé!
+                    Hỏi bất cứ điều gì về bài giảng. Bấm mốc thời gian{' '}
+                    <strong>{sampleTimestampLabels.join(', ')}</strong> để tua video.
                   </span>
                 </div>
 
@@ -935,13 +996,13 @@ export const SessionVideoRoomView: React.FC<{
                     key={msg.id}
                     className={`p-3.5 rounded-xl text-xs space-y-2.5 ${
                       msg.sender === 'STUDENT'
-                        ? 'bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]'
-                        : 'bg-white dark:bg-[#111A15] border-2 border-[#10B981]/60 shadow-2xs'
+                        ? 'bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark'
+                        : 'bg-white dark:bg-surface-dark border-2 border-brand/60 shadow-card'
                     }`}
                   >
-                    <div className="font-bold text-[#0F172A] dark:text-[#ECFDF5] flex items-center gap-1.5">
+                    <div className="font-bold text-ink dark:text-ink-dark flex items-center gap-1.5">
                       {msg.sender === 'AI_TUTOR' && (
-                        <Sparkles className="w-3.5 h-3.5 text-[#10B981]" />
+                        <Sparkles className="w-3.5 h-3.5 text-brand" />
                       )}
                       <span>
                         {msg.sender === 'STUDENT' ? 'Bạn hỏi:' : 'Trợ giảng AI giải đáp:'}
@@ -950,7 +1011,7 @@ export const SessionVideoRoomView: React.FC<{
 
                     <FormattedChatMessage
                       text={msg.text}
-                      className="text-xs text-[#475569] dark:text-[#94A3B8]"
+                      className="text-xs text-muted dark:text-muted-dark"
                     />
 
                     {msg.citations && msg.citations.length > 0 && (
@@ -971,7 +1032,7 @@ export const SessionVideoRoomView: React.FC<{
                               key={i}
                               type="button"
                               onClick={() => handleJumpToSecond(rawSec, cit.slideLabel)}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#D1FAE5] dark:bg-emerald-950 hover:bg-[#10B981] hover:text-white text-[#065F46] dark:text-emerald-300 font-mono text-[11px] font-bold transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-brand-soft dark:bg-brand-soft-dark hover:bg-brand hover:text-white text-brand-strong dark:text-brand-bright text-[11px] font-semibold tabular-nums transition-colors cursor-pointer"
                             >
                               <Play className="w-3 h-3 fill-current" />
                               <span>{displayCitLabel}</span>
@@ -984,11 +1045,11 @@ export const SessionVideoRoomView: React.FC<{
                 ))}
               </div>
 
-              <div className="space-y-2 pt-2 border-t border-[#E2ECE7] dark:border-[#1E2D24]">
+              <div className="space-y-2 pt-2 border-t border-line dark:border-line-dark">
                 <button
                   type="button"
                   onClick={() => setAiInput(suggestedAiPrompt)}
-                  className="text-left text-[11px] font-semibold text-[#059669] dark:text-[#34D399] hover:underline cursor-pointer"
+                  className="text-left text-[11px] font-semibold text-brand-hover dark:text-brand-bright hover:underline cursor-pointer"
                 >
                   + Gợi ý hỏi: {suggestedAiPrompt}
                 </button>
@@ -999,83 +1060,18 @@ export const SessionVideoRoomView: React.FC<{
                     value={aiInput}
                     onChange={(e) => setAiInput(e.target.value)}
                     placeholder="Hỏi Trợ giảng AI về bài giảng này..."
-                    className="flex-1 px-3 py-2 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs focus:outline-none focus:border-[#10B981]"
+                    className="flex-1 px-3 py-2 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs focus:outline-none focus:border-brand"
                   />
                   <button
                     type="submit"
                     aria-label="Gửi câu hỏi cho Trợ giảng AI"
-                    className="px-3.5 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
                   </button>
                 </form>
               </div>
             </div>
-          )}
-
-          {/* TAB 3: THẢO LUẬN LỚP HỌC */}
-          {rightTab === 'CLASS_QA' && (
-            <div className="p-4 space-y-4">
-              <form onSubmit={handlePostClassQa} className="space-y-2">
-                <div className="text-xs font-bold">
-                  Đặt câu hỏi tại mốc video [{formatTimestamp(Math.floor(currentSec))}]:
-                </div>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={qaTitle}
-                    onChange={(e) => setQaTitle(e.target.value)}
-                    placeholder="Nhập câu hỏi thảo luận cùng lớp..."
-                    className="flex-1 px-3 py-2 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs"
-                  />
-                  <button
-                    type="submit"
-                    className="px-3.5 py-2 rounded-xl bg-[#10B981] text-white text-xs font-bold cursor-pointer"
-                  >
-                    Đăng
-                  </button>
-                </div>
-              </form>
-
-              <div className="space-y-3 max-h-[440px] overflow-y-auto pr-1">
-                {effectiveDiscussions.slice(0, 6).map((th) => (
-                  <div
-                    key={th.id}
-                    className="p-3.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-2 text-xs"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleJumpToSecond(th.videoTimestampSec ?? th.timestampSec ?? 25)
-                        }
-                        className="font-mono font-bold text-[#059669] dark:text-[#34D399] hover:underline cursor-pointer"
-                      >
-                        Phút [{th.timestampLabel}]
-                      </button>
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 font-semibold text-[11px]">
-                        <CheckCircle2 className="w-3 h-3 text-[#10B981]" />
-                        {th.verifiedByStaff ? 'Giảng viên đã xác nhận' : 'Câu hỏi thảo luận'}
-                      </span>
-                    </div>
-                    <div className="font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                      {th.questionTitle}
-                    </div>
-                    {(th.contentMd || th.questionBody) && (
-                      <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
-                        {th.contentMd ?? th.questionBody}
-                      </p>
-                    )}
-                    {th.replies[0] && (
-                      <p className="text-[#475569] dark:text-[#94A3B8] leading-relaxed pt-1 border-t border-[#E2ECE7] dark:border-[#1E2D24]">
-                        {th.replies[0].content}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </aside>
       </div>
     </div>

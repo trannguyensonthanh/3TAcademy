@@ -125,43 +125,43 @@ export const AuthView: React.FC<{ initialMode: 'LOGIN' | 'REGISTER' }> = ({
 
   return (
     <div className="max-w-[1160px] mx-auto px-6 py-12">
-      <div className="grid grid-cols-1 lg:grid-cols-12 rounded-2xl overflow-hidden bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] shadow-sm">
+      <div className="grid grid-cols-1 lg:grid-cols-12 rounded-2xl overflow-hidden bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card">
         {/* Left 5 Columns: Botanical Editorial Brand Panel */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-[#D1FAE5]/80 via-[#F7FBF9] to-white dark:from-emerald-950/80 dark:via-[#111A15] dark:to-[#090F0C] p-8 flex flex-col justify-between space-y-8 border-b lg:border-b-0 lg:border-r border-[#E2ECE7] dark:border-[#1E2D24]">
+        <div className="lg:col-span-5 bg-gradient-to-br from-brand-soft/80 via-canvas to-white dark:from-brand-soft-dark dark:via-surface-dark dark:to-canvas-dark p-8 flex flex-col justify-between space-y-8 border-b lg:border-b-0 lg:border-r border-line dark:border-line-dark">
           <div className="space-y-4">
             <CompetencyVerifiedShield className="w-12 h-12" />
-            <h1 className="text-2xl font-bold text-[#0F172A] dark:text-[#ECFDF5] leading-snug">
-              Hệ Sinh Thái Học Tập Trực Tiếp &amp; Bảo Chứng Năng Lực Kỹ Sư Công Nghệ
+            <h1 className="text-2xl font-bold text-ink dark:text-ink-dark leading-snug">
+              Một tài khoản cho cả hành trình học của bạn
             </h1>
-            <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-              Một tài khoản duy nhất để tham gia lớp học trực tuyến theo đợt, hỏi bài cùng Trợ giảng AI 24/7, nộp bài tập thực hành và nhận Chứng chỉ tốt nghiệp của bạn.
+            <p className="text-sm text-muted dark:text-muted-dark leading-relaxed">
+              Học trực tiếp theo đợt, hỏi trợ giảng AI 24/7, nhận chứng chỉ tốt nghiệp.
             </p>
           </div>
 
-          <div className="space-y-3 text-xs text-[#0F172A] dark:text-[#ECFDF5]">
+          <div className="space-y-3 text-sm text-ink dark:text-ink-dark">
             {[
-              'Lưu lại tiến độ xem bài giảng trên cả máy tính và điện thoại',
-              'Làm bài tập ngắn cuối mỗi buổi để nắm chắc kiến thức thực tế',
-              'Được gợi ý lộ trình học vừa sức với mục tiêu công việc của bạn',
+              'Lưu tiến độ trên mọi thiết bị',
+              'Bài tập ngắn sau mỗi buổi',
+              'Gợi ý lộ trình đúng mục tiêu',
             ].map((item) => (
               <div key={item} className="flex items-center gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-brand shrink-0" />
                 <span>{item}</span>
               </div>
             ))}
           </div>
 
-          <div className="pt-4 border-t border-[#E2ECE7] dark:border-[#1E2D24] flex items-center gap-2 text-[11px] text-[#475569] dark:text-[#94A3B8]">
-            <ShieldCheck className="w-4 h-4 text-[#10B981]" />
-            <span>Kết nối đăng nhập an toàn &amp; bảo mật thông tin cá nhân</span>
+          <div className="pt-4 border-t border-line dark:border-line-dark flex items-center gap-2 text-[11px] text-muted dark:text-muted-dark">
+            <ShieldCheck className="w-4 h-4 text-brand" />
+            <span>Đăng nhập an toàn, bảo mật.</span>
           </div>
         </div>
 
         {/* Right 7 Columns: Streamlined Auth Form + Google OAuth 1-Tap */}
         <div className="lg:col-span-7 p-8 sm:p-10 space-y-6">
           {/* Mode Switcher Tabs (Max 2 tabs) */}
-          <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#E2ECE7] dark:border-[#1E2D24]">
-            <div className="inline-flex p-1 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]">
+          <div className="flex items-center justify-between gap-4 pb-4 border-b border-line dark:border-line-dark">
+            <div className="inline-flex p-1 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark">
               <button
                 type="button"
                 onClick={() => {
@@ -170,8 +170,8 @@ export const AuthView: React.FC<{ initialMode: 'LOGIN' | 'REGISTER' }> = ({
                 }}
                 className={`px-4 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                   mode === 'LOGIN'
-                    ? 'bg-white dark:bg-[#111A15] text-[#0F172A] dark:text-[#ECFDF5] shadow-2xs'
-                    : 'text-[#475569] dark:text-[#94A3B8]'
+                    ? 'bg-white dark:bg-surface-dark text-ink dark:text-ink-dark shadow-card'
+                    : 'text-muted dark:text-muted-dark'
                 }`}
               >
                 Đăng nhập
@@ -184,15 +184,15 @@ export const AuthView: React.FC<{ initialMode: 'LOGIN' | 'REGISTER' }> = ({
                 }}
                 className={`px-4 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                   mode === 'REGISTER'
-                    ? 'bg-white dark:bg-[#111A15] text-[#0F172A] dark:text-[#ECFDF5] shadow-2xs'
-                    : 'text-[#475569] dark:text-[#94A3B8]'
+                    ? 'bg-white dark:bg-surface-dark text-ink dark:text-ink-dark shadow-card'
+                    : 'text-muted dark:text-muted-dark'
                 }`}
               >
                 Tạo tài khoản mới
               </button>
             </div>
 
-            <span className="text-xs text-[#475569] dark:text-[#94A3B8]">
+            <span className="text-xs text-muted dark:text-muted-dark">
               Cổng tài khoản 3T Academy
             </span>
           </div>
@@ -202,7 +202,7 @@ export const AuthView: React.FC<{ initialMode: 'LOGIN' | 'REGISTER' }> = ({
             <button
               type="button"
               onClick={handleGoogleOneTap}
-              className="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#ECFDF5] transition-colors cursor-pointer"
+              className="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-brand text-xs sm:text-sm font-semibold text-ink dark:text-ink-dark transition-colors cursor-pointer"
             >
               <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -226,14 +226,14 @@ export const AuthView: React.FC<{ initialMode: 'LOGIN' | 'REGISTER' }> = ({
             </button>
           </div>
 
-          <div className="flex items-center gap-3 text-[11px] text-[#475569] dark:text-[#94A3B8]">
-            <div className="h-px flex-1 bg-[#E2ECE7] dark:bg-[#1E2D24]" />
-            <span>HOẶC SỬ DỤNG EMAIL HỌC VIÊN</span>
-            <div className="h-px flex-1 bg-[#E2ECE7] dark:bg-[#1E2D24]" />
+          <div className="flex items-center gap-3 text-[11px] text-muted dark:text-muted-dark">
+            <div className="h-px flex-1 bg-line dark:bg-line-dark" />
+            <span>HOẶC DÙNG EMAIL</span>
+            <div className="h-px flex-1 bg-line dark:bg-line-dark" />
           </div>
 
           {errorMsg && (
-            <div className="flex items-center gap-2 p-3 rounded-lg bg-red-500/10 border border-[#EF4444]/40 text-xs text-[#EF4444] font-medium">
+            <div className="flex items-center gap-2 p-3 rounded-lg bg-danger/10 border border-danger/40 text-xs text-danger font-medium">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
@@ -244,9 +244,9 @@ export const AuthView: React.FC<{ initialMode: 'LOGIN' | 'REGISTER' }> = ({
               <div className="space-y-1.5">
                 <label
                   htmlFor="auth-fullname"
-                  className="block text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5]"
+                  className="block text-xs font-semibold text-ink dark:text-ink-dark"
                 >
-                  Họ và tên đầy đủ (Hiển thị trên Chứng chỉ tốt nghiệp của bạn)
+                  Họ và tên (in trên chứng chỉ)
                 </label>
                 <input
                   id="auth-fullname"
@@ -254,7 +254,7 @@ export const AuthView: React.FC<{ initialMode: 'LOGIN' | 'REGISTER' }> = ({
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-sm text-[#0F172A] dark:text-[#ECFDF5]"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark transition-colors focus:outline-none focus:border-brand focus-visible:ring-2 focus-visible:ring-brand/30 text-sm text-ink dark:text-ink-dark"
                 />
               </div>
             )}
@@ -262,7 +262,7 @@ export const AuthView: React.FC<{ initialMode: 'LOGIN' | 'REGISTER' }> = ({
             <div className="space-y-1.5">
               <label
                 htmlFor="auth-email"
-                className="block text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5]"
+                className="block text-xs font-semibold text-ink dark:text-ink-dark"
               >
                 Địa chỉ Email
               </label>
@@ -272,16 +272,16 @@ export const AuthView: React.FC<{ initialMode: 'LOGIN' | 'REGISTER' }> = ({
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] font-mono text-sm text-[#0F172A] dark:text-[#ECFDF5]"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark transition-colors focus:outline-none focus:border-brand focus-visible:ring-2 focus-visible:ring-brand/30 tabular-nums text-sm text-ink dark:text-ink-dark"
               />
             </div>
 
             <div className="space-y-2">
               <label
                 htmlFor="auth-password"
-                className="block text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5]"
+                className="block text-xs font-semibold text-ink dark:text-ink-dark"
               >
-                Mật khẩu bảo mật
+                Mật khẩu
               </label>
               <input
                 id="auth-password"
@@ -289,7 +289,7 @@ export const AuthView: React.FC<{ initialMode: 'LOGIN' | 'REGISTER' }> = ({
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] font-mono text-sm text-[#0F172A] dark:text-[#ECFDF5]"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark transition-colors focus:outline-none focus:border-brand focus-visible:ring-2 focus-visible:ring-brand/30 tabular-nums text-sm text-ink dark:text-ink-dark"
               />
 
               {/* Live Red -> Amber -> Green Password Strength Bar */}
@@ -299,37 +299,37 @@ export const AuthView: React.FC<{ initialMode: 'LOGIN' | 'REGISTER' }> = ({
                     className={`rounded-full transition-colors ${
                       strength.score >= 1
                         ? strength.level === 'WEAK'
-                          ? 'bg-[#EF4444]'
+                          ? 'bg-danger'
                           : strength.level === 'MEDIUM'
-                          ? 'bg-[#F59E0B]'
-                          : 'bg-[#10B981]'
-                        : 'bg-slate-200 dark:bg-slate-800'
+                          ? 'bg-warning'
+                          : 'bg-brand'
+                        : 'bg-line dark:bg-line-dark'
                     }`}
                   />
                   <div
                     className={`rounded-full transition-colors ${
                       strength.score >= 2
                         ? strength.level === 'MEDIUM'
-                          ? 'bg-[#F59E0B]'
-                          : 'bg-[#10B981]'
-                        : 'bg-slate-200 dark:bg-slate-800'
+                          ? 'bg-warning'
+                          : 'bg-brand'
+                        : 'bg-line dark:bg-line-dark'
                     }`}
                   />
                   <div
                     className={`rounded-full transition-colors ${
-                      strength.score >= 3 ? 'bg-[#10B981]' : 'bg-slate-200 dark:bg-slate-800'
+                      strength.score >= 3 ? 'bg-brand' : 'bg-line dark:bg-line-dark'
                     }`}
                   />
                 </div>
                 <div
                   className={`text-[11px] font-medium ${
                     strength.level === 'WEAK'
-                      ? 'text-[#EF4444]'
+                      ? 'text-danger'
                       : strength.level === 'MEDIUM'
-                      ? 'text-[#F59E0B]'
+                      ? 'text-warning'
                       : strength.level === 'STRONG'
-                      ? 'text-[#10B981]'
-                      : 'text-[#475569] dark:text-[#94A3B8]'
+                      ? 'text-brand'
+                      : 'text-muted dark:text-muted-dark'
                   }`}
                 >
                   Độ mạnh mật khẩu: {strength.label}
@@ -340,13 +340,9 @@ export const AuthView: React.FC<{ initialMode: 'LOGIN' | 'REGISTER' }> = ({
             <div className="pt-2 flex flex-col sm:flex-row gap-3">
               <button
                 type="submit"
-                className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-sm font-semibold transition-colors cursor-pointer"
+                className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-5 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-semibold transition-colors cursor-pointer"
               >
-                <span>
-                  {mode === 'LOGIN'
-                    ? 'Đăng Nhập Vào Góc Học Tập'
-                    : 'Tạo Tài Khoản & Thiết Lập Hồ Sơ Học Viên'}
-                </span>
+                <span>{mode === 'LOGIN' ? 'Đăng nhập' : 'Tạo tài khoản'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

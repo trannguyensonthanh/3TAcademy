@@ -7,6 +7,8 @@ import {
   LogIn,
   LogOut,
   Menu,
+  Moon,
+  Sun,
   X,
 } from 'lucide-react';
 import { useAcademy } from '../context/AcademyContext';
@@ -14,7 +16,7 @@ import { authApi } from '../services/auth.api';
 import { AvatarWithFallback } from './BotanicalStickers';
 
 export const TopNavbar: React.FC = () => {
-  const { currentPath, navigate, role, setRole, setCommandPaletteOpen, currentUser } =
+  const { currentPath, navigate, role, setRole, setCommandPaletteOpen, currentUser, theme, toggleTheme } =
     useAcademy();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -63,7 +65,7 @@ export const TopNavbar: React.FC = () => {
   }
 
   return (
-    <header className="sticky top-0 z-40 h-16 bg-white/95 dark:bg-[#090F0C]/95 backdrop-blur-md border-b border-[#E2ECE7] dark:border-[#1E2D24] transition-colors">
+    <header className="sticky top-0 z-40 h-16 bg-white/95 dark:bg-canvas-dark/95 backdrop-blur-md border-b border-line dark:border-line-dark transition-colors">
       <div className="max-w-[1440px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
         {/* Brand Identity — Gọn gàng, không hiển thị số phiên bản nội bộ */}
         <button
@@ -71,14 +73,14 @@ export const TopNavbar: React.FC = () => {
           onClick={() => navigate('/')}
           className="flex items-center gap-2.5 text-left group cursor-pointer focus:outline-none shrink-0"
         >
-          <div className="w-9 h-9 rounded-lg bg-[#10B981] flex items-center justify-center text-white shadow-xs group-hover:bg-[#059669] transition-colors shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-brand flex items-center justify-center text-white shadow-card group-hover:bg-brand-hover transition-colors shrink-0">
             <GraduationCap className="w-5 h-5" />
           </div>
           <div className="leading-tight">
-            <div className="font-bold text-base tracking-tight text-[#0F172A] dark:text-[#ECFDF5] whitespace-nowrap">
+            <div className="font-bold text-base tracking-tight text-ink dark:text-ink-dark whitespace-nowrap">
               3T Academy
             </div>
-            <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] hidden sm:block whitespace-nowrap">
+            <p className="text-[11px] text-muted dark:text-muted-dark hidden sm:block whitespace-nowrap">
               Học công nghệ thực chiến
             </p>
           </div>
@@ -98,11 +100,11 @@ export const TopNavbar: React.FC = () => {
                 onClick={() => navigate(item.path)}
                 className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                   isActive
-                    ? 'bg-[#D1FAE5]/70 text-[#065F46] dark:bg-emerald-950/80 dark:text-emerald-300 font-semibold'
-                    : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#ECFDF5] hover:bg-slate-100/70 dark:hover:bg-white/5'
+                    ? 'bg-brand-soft/70 text-brand-strong dark:bg-brand-soft-dark dark:text-brand-bright font-semibold'
+                    : 'text-muted dark:text-muted-dark hover:text-ink dark:hover:text-ink-dark hover:bg-canvas dark:hover:bg-white/5'
                 }`}
               >
-                {item.highlight && <Sparkles className="w-3.5 h-3.5 text-[#10B981]" />}
+                {item.highlight && <Sparkles className="w-3.5 h-3.5 text-brand" />}
                 <span>{item.label}</span>
               </button>
             );
@@ -111,17 +113,31 @@ export const TopNavbar: React.FC = () => {
 
         {/* Right Actions: Quick Search + Role Workspace Button + Logout */}
         <div className="flex items-center gap-2 shrink-0">
+          {/* Ẩn ô tìm kiếm trùng trên trang Góc Học Tập (/app) — ở đó header riêng đã có ô Ctrl+K */}
+          {!cleanPath.startsWith('/app') && (
+            <button
+              type="button"
+              onClick={() => setCommandPaletteOpen(true)}
+              aria-label="Tìm kiếm nhanh khóa học và kỹ năng (Ctrl+K)"
+              className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs text-muted dark:text-muted-dark hover:border-brand transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Search className="w-3.5 h-3.5 text-brand" />
+              <span className="hidden lg:inline">Tìm khóa học...</span>
+              <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-white dark:bg-canvas-dark rounded border border-line dark:border-line-dark">
+                Ctrl K
+              </kbd>
+            </button>
+          )}
+
+          {/* Nút đổi giao diện Sáng/Tối */}
           <button
             type="button"
-            onClick={() => setCommandPaletteOpen(true)}
-            aria-label="Tìm kiếm nhanh khóa học và kỹ năng (Ctrl+K)"
-            className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs text-[#475569] dark:text-[#94A3B8] hover:border-[#10B981] transition-colors cursor-pointer whitespace-nowrap"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'}
+            title={theme === 'dark' ? 'Giao diện Sáng' : 'Giao diện Tối'}
+            className="flex items-center justify-center w-9 h-9 rounded-lg border border-line dark:border-line-dark text-muted dark:text-muted-dark hover:border-brand hover:text-brand transition-colors cursor-pointer"
           >
-            <Search className="w-3.5 h-3.5 text-[#10B981]" />
-            <span className="hidden lg:inline">Tìm khóa học...</span>
-            <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-white dark:bg-[#090F0C] rounded border border-[#E2ECE7] dark:border-[#1E2D24]">
-              Ctrl K
-            </kbd>
+            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
 
           {/* Hamburger menu — chỉ hiển thị dưới md, vì nav chính (navItems) đã bị ẩn trên mobile */}
@@ -130,7 +146,7 @@ export const TopNavbar: React.FC = () => {
             onClick={() => setIsMobileMenuOpen((prev) => !prev)}
             aria-label={isMobileMenuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
             aria-expanded={isMobileMenuOpen}
-            className="md:hidden flex items-center justify-center w-9 h-9 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] text-[#475569] dark:text-[#94A3B8] hover:border-[#10B981] hover:text-[#10B981] transition-colors cursor-pointer"
+            className="md:hidden flex items-center justify-center w-9 h-9 rounded-lg border border-line dark:border-line-dark text-muted dark:text-muted-dark hover:border-brand hover:text-brand transition-colors cursor-pointer"
           >
             {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -139,7 +155,7 @@ export const TopNavbar: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/login')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-semibold shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-semibold shadow-card transition-colors cursor-pointer whitespace-nowrap"
             >
               <LogIn className="w-4 h-4" />
               <span>Đăng nhập</span>
@@ -151,7 +167,7 @@ export const TopNavbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/app')}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-semibold shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-semibold shadow-card transition-colors cursor-pointer whitespace-nowrap"
               >
                 <AvatarWithFallback
                   src={currentUser?.avatarUrl}
@@ -165,7 +181,7 @@ export const TopNavbar: React.FC = () => {
                 type="button"
                 onClick={handleLogout}
                 title="Đăng xuất tài khoản"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#EF4444] text-xs font-semibold text-[#475569] dark:text-[#94A3B8] hover:text-[#EF4444] transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-canvas dark:bg-surface-dark border border-line dark:border-line-dark hover:border-danger text-xs font-semibold text-muted dark:text-muted-dark hover:text-danger transition-colors cursor-pointer whitespace-nowrap"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span className="hidden xl:inline">Đăng xuất</span>
@@ -178,7 +194,7 @@ export const TopNavbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate(role === 'ADMIN' ? '/admin' : '/teach')}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-semibold shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-semibold shadow-card transition-colors cursor-pointer whitespace-nowrap"
               >
                 <AvatarWithFallback
                   src={currentUser?.avatarUrl}
@@ -192,7 +208,7 @@ export const TopNavbar: React.FC = () => {
                 type="button"
                 onClick={handleLogout}
                 title="Đăng xuất tài khoản"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#F7FBF9] dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#EF4444] text-xs font-semibold text-[#475569] dark:text-[#94A3B8] hover:text-[#EF4444] transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-canvas dark:bg-surface-dark border border-line dark:border-line-dark hover:border-danger text-xs font-semibold text-muted dark:text-muted-dark hover:text-danger transition-colors cursor-pointer whitespace-nowrap"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span className="hidden xl:inline">Đăng xuất</span>
@@ -213,7 +229,7 @@ export const TopNavbar: React.FC = () => {
           />
           <nav
             aria-label="Điều hướng chính (mobile)"
-            className="md:hidden fixed top-16 inset-x-0 z-40 bg-white dark:bg-[#090F0C] border-b border-[#E2ECE7] dark:border-[#1E2D24] shadow-lg p-3 flex flex-col gap-1"
+            className="md:hidden fixed top-16 inset-x-0 z-40 bg-white dark:bg-canvas-dark border-b border-line dark:border-line-dark shadow-raised p-3 flex flex-col gap-1"
           >
             {navItems.map((item) => {
               const isActive =
@@ -227,11 +243,11 @@ export const TopNavbar: React.FC = () => {
                   onClick={() => handleMobileNavigate(item.path)}
                   className={`px-3 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer flex items-center gap-1.5 text-left ${
                     isActive
-                      ? 'bg-[#D1FAE5]/70 text-[#065F46] dark:bg-emerald-950/80 dark:text-emerald-300 font-semibold'
-                      : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#ECFDF5] hover:bg-slate-100/70 dark:hover:bg-white/5'
+                      ? 'bg-brand-soft/70 text-brand-strong dark:bg-brand-soft-dark dark:text-brand-bright font-semibold'
+                      : 'text-muted dark:text-muted-dark hover:text-ink dark:hover:text-ink-dark hover:bg-canvas dark:hover:bg-white/5'
                   }`}
                 >
-                  {item.highlight && <Sparkles className="w-3.5 h-3.5 text-[#10B981]" />}
+                  {item.highlight && <Sparkles className="w-3.5 h-3.5 text-brand" />}
                   <span>{item.label}</span>
                 </button>
               );
