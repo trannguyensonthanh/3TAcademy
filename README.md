@@ -97,6 +97,8 @@ cp .env.example .env
 npm run dev:infra
 ```
 
+> Nếu máy đã có Redis khác chiếm cổng `6379`, đổi `REDIS_PORT` (ví dụ `6380`) và cổng trong `REDIS_URL` ở `.env` — `docker-compose.dev.yml` đọc cổng từ biến này.
+
 ### Bước 3: Cài đặt thư viện, chạy Migration và khởi tạo dữ liệu mẫu
 ```bash
 npm install
@@ -143,6 +145,21 @@ Mở 3 cửa sổ dòng lệnh riêng biệt:
 npm run typecheck
 npm test
 ```
+
+Các test đối chiếu với AI Service (`courseRecommendation`, `learningAnalytics`) tự động **bỏ qua** phần gọi Python khi AI Service chưa chạy ở `AI_SERVICE_URL`, nên có thể kiểm thử riêng phần phần mềm.
+
+**Kiểm thử E2E trên API thật** (cần đã chạy Bước 2–4, dữ liệu seed sạch, API ở cổng `4000`):
+
+```bash
+# Phân quyền / chống IDOR (chỉ đọc, không đổi dữ liệu)
+cd apps/api && E2E_API_URL=http://localhost:4000/api/v1 npx vitest run tests/e2e
+
+# Luồng nghiệp vụ: mua khóa -> SePay webhook -> ghi danh -> làm bài -> admin (CÓ ghi dữ liệu)
+python3 scripts/qa/api_e2e_business.py
+npm --prefix apps/api run db:seed   # làm sạch lại dữ liệu sau khi chạy
+```
+
+> Dự án dùng **npm workspaces**: luôn chạy `npm install` ở thư mục gốc (chỉ một `package-lock.json` ở gốc).
 
 Để chạy kiểm thử đơn vị và bộ kịch bản đánh giá thực nghiệm các mô hình AI trong `apps/ai-service`:
 
