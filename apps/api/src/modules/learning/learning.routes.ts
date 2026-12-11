@@ -2470,7 +2470,7 @@ const trackInteractionSchema = z.object({
   sessionId: z.number().int().positive().optional(),
   queryText: z.string().max(300).optional(),
   weight: z.number().min(0.1).max(5).optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 learningRouter.post(

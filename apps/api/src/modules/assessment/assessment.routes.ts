@@ -1502,7 +1502,7 @@ const proctoringEventSchema = z.object({
   confidence: z.number().min(0).max(1).default(0.95),
   snapshotR2Key: z.string().optional(),
   snapshotNote: z.string().optional(),
-  details: z.record(z.unknown()).optional(),
+  details: z.record(z.string(), z.unknown()).optional(),
 });
 
 assessmentRouter.post(
