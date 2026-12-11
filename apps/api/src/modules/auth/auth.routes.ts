@@ -32,7 +32,7 @@ import { db } from '../../db/index.js';
 import { accounts, userProfiles, accountIdentities } from '../../db/schema/index.js';
 import { requireAuth } from '../../middlewares/auth.js';
 import { validate } from '../../middlewares/validate.js';
-import { authAttemptLimiter } from '../../middlewares/rateLimit.js';
+import { authAttemptLimiter, authAttemptLimiterByIp } from '../../middlewares/rateLimit.js';
 import { env } from '../../config/env.js';
 import { getAcademicCompletionPolicy } from '../../config/academicPolicy.js';
 
@@ -219,7 +219,7 @@ function formatUserResponse(
  * - **Đầu ra:** `{ accessToken, user, isNewUser: false }`.
  */
 // 1.1 POST /auth/login
-authRouter.post('/login', authAttemptLimiter, validate(loginSchema), async (req, res, next) => {
+authRouter.post('/login', authAttemptLimiterByIp, authAttemptLimiter, validate(loginSchema), async (req, res, next) => {
   try {
     // Bước 1: Chuẩn hóa email (chữ thường, cắt khoảng trắng) và tìm bản ghi tài khoản
     const { email, password } = req.body;
@@ -317,7 +317,7 @@ authRouter.post('/login', authAttemptLimiter, validate(loginSchema), async (req,
  * - **Đầu ra:** HTTP 201 `{ accessToken, user, isNewUser: true }`.
  */
 // 1.2 POST /auth/register
-authRouter.post('/register', authAttemptLimiter, validate(registerSchema), async (req, res, next) => {
+authRouter.post('/register', authAttemptLimiterByIp, authAttemptLimiter, validate(registerSchema), async (req, res, next) => {
   try {
     // Bước 1: Kiểm tra email đã tồn tại chưa (trả HTTP 409 nếu trùng)
     const { fullName, email, password, phone, careerGoal } = req.body;
@@ -508,7 +508,7 @@ async function verifyGoogleIdTokenPayload(idToken: string): Promise<{
  * - **Đầu ra:** `{ accessToken, user, isNewUser }`.
  */
 // 1.3 POST /auth/google
-authRouter.post('/google', authAttemptLimiter, validate(googleLoginSchema), async (req, res, next) => {
+authRouter.post('/google', authAttemptLimiterByIp, authAttemptLimiter, validate(googleLoginSchema), async (req, res, next) => {
   try {
     const { idToken } = req.body;
     const verifiedGoogle = await verifyGoogleIdTokenPayload(idToken);
