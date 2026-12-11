@@ -67,10 +67,19 @@ describe.skipIf(!BASE)('E2E authorization (IDOR) against seeded API', () => {
     ['POST', '/sessions/7/discussions', { contentMd: 'intruder post' }],
     ['PUT', '/sessions/7/progress', { lastPositionSec: 10 }],
     ['POST', '/assessments/14/start', {}],
+    ['POST', '/assessments/14/proctoring-events', { eventType: 'TAB_SWITCH' }],
+    ['POST', '/assessments/14/proctoring-snapshot', { imageBase64: 'A'.repeat(64) }],
+    ['POST', '/assessments/14/proctoring-audio', { audioBase64: 'A'.repeat(80) }],
+    ['POST', '/assessments/14/verify-checkin-face', { imageBase64: 'A'.repeat(80) }],
   ];
 
   it.each(nonEnrolledStudentRoutes)('non-enrolled student cannot %s %s', async (m, p, b) => {
     expect(await call(m, p, tokens.linh, b)).toBe(403);
+  });
+
+  it("a student cannot mark another student's notification as read", async () => {
+    // Seed: notification 1 belongs to An (account 4); Linh must get 404, not a fake success.
+    expect(await call('PATCH', '/me/notifications/1/read', tokens.linh)).toBe(404);
   });
 
   it('only students can create orders', async () => {

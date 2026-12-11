@@ -499,12 +499,24 @@ learningRouter.patch('/me/notifications/:notificationId/read', requireAuth, asyn
   try {
     const notifId = Number(req.params.notificationId);
     const now = new Date();
-    await db
+    const updated = await db
       .update(notifications)
       .set({ isRead: true, readAt: now })
       .where(
         and(eq(notifications.id, notifId), eq(notifications.recipientId, req.user!.id))
-      );
+      )
+      .returning({ id: notifications.id });
+    // Không báo "thành công" cho thông báo không tồn tại hoặc thuộc về người khác
+    if (updated.length === 0) {
+      res.status(404).json({
+        success: false,
+        status: 404,
+        code: 'NOTIFICATION_NOT_FOUND',
+        message: 'Không tìm thấy thông báo',
+        error: { code: 'NOTIFICATION_NOT_FOUND', message: 'Không tìm thấy thông báo' },
+      });
+      return;
+    }
     res.json({ id: String(notifId), isRead: true, readAt: now.toISOString() });
   } catch (err) {
     next(err);

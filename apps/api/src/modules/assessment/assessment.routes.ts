@@ -1522,6 +1522,14 @@ assessmentRouter.post(
         return;
       }
 
+      // Chỉ học viên đã ghi danh (hoặc giảng viên phụ trách / admin) mới được gửi dữ liệu giám sát:
+      // chặn người ngoài lớp tự tạo lượt thi và đẩy ảnh/âm thanh sang AI Service.
+      await verifyAssessmentAccess({
+        assessment,
+        userId: req.user!.id,
+        userRole: String(req.user!.role || '').toUpperCase(),
+      });
+
       const accountId = req.user!.id;
       const { tier, eventType, videoOffsetSec, confidence, snapshotR2Key, snapshotNote, details } =
         req.body;
@@ -1742,6 +1750,14 @@ assessmentRouter.post(
         return;
       }
 
+      // Chỉ học viên đã ghi danh (hoặc giảng viên phụ trách / admin) mới được gửi dữ liệu giám sát:
+      // chặn người ngoài lớp tự tạo lượt thi và đẩy ảnh/âm thanh sang AI Service.
+      await verifyAssessmentAccess({
+        assessment,
+        userId: req.user!.id,
+        userRole: String(req.user!.role || '').toUpperCase(),
+      });
+
       const accountId = req.user!.id;
       const { imageBase64, videoOffsetSec, escalateVlm } = req.body;
 
@@ -1897,6 +1913,14 @@ assessmentRouter.post(
         return;
       }
 
+      // Chỉ học viên đã ghi danh (hoặc giảng viên phụ trách / admin) mới được gửi dữ liệu giám sát:
+      // chặn người ngoài lớp tự tạo lượt thi và đẩy ảnh/âm thanh sang AI Service.
+      await verifyAssessmentAccess({
+        assessment,
+        userId: req.user!.id,
+        userRole: String(req.user!.role || '').toUpperCase(),
+      });
+
       const [prof] = await db
         .select({
           faceReferenceR2Key: userProfiles.faceReferenceR2Key,
@@ -1919,14 +1943,29 @@ assessmentRouter.post(
         return;
       }
 
-      const verifyRes = await aiServiceClient.verifyReferenceFace(
-        {
-          imageBase64: req.body.imageBase64,
-          referenceEmbedding512: prof.faceEmbedding,
-          threshold: 0.38,
-        },
-        req.correlationId
-      );
+      let verifyRes: Awaited<ReturnType<typeof aiServiceClient.verifyReferenceFace>>;
+      try {
+        verifyRes = await aiServiceClient.verifyReferenceFace(
+          {
+            imageBase64: req.body.imageBase64,
+            referenceEmbedding512: prof.faceEmbedding,
+            threshold: 0.38,
+          },
+          req.correlationId
+        );
+      } catch {
+        // Không thể tự cho qua khi thiếu AI (sẽ thành lỗ hổng thi hộ) -> báo rõ 503 thay vì lỗi 500 chung chung.
+        const message =
+          'Dịch vụ xác minh khuôn mặt tạm thời không khả dụng. Vui lòng thử lại sau ít phút hoặc liên hệ giảng viên.';
+        res.status(503).json({
+          success: false,
+          status: 503,
+          code: 'AI_SERVICE_UNAVAILABLE',
+          message,
+          error: { code: 'AI_SERVICE_UNAVAILABLE', message },
+        });
+        return;
+      }
 
       res.json({
         verified: Boolean(verifyRes.matched),
@@ -1970,6 +2009,14 @@ assessmentRouter.post(
         });
         return;
       }
+
+      // Chỉ học viên đã ghi danh (hoặc giảng viên phụ trách / admin) mới được gửi dữ liệu giám sát:
+      // chặn người ngoài lớp tự tạo lượt thi và đẩy ảnh/âm thanh sang AI Service.
+      await verifyAssessmentAccess({
+        assessment,
+        userId: req.user!.id,
+        userRole: String(req.user!.role || '').toUpperCase(),
+      });
 
       const accountId = req.user!.id;
       const { audioBase64, extHint, videoOffsetSec } = req.body;
