@@ -1334,6 +1334,11 @@ learningRouter.get('/cohorts/:cohortId/workspace', requireAuth, async (req, res,
       })),
       finalExamId: finalExam ? String(finalExam.id) : undefined,
       finalExamPassed: Boolean(studentEnrollment?.finalExamPassed || finalExamAttempt),
+      // Cho Frontend biết đã có bài thi cuối khóa được nộp hay chưa -> tránh gọi `/result` vô ích (HTTP 404 ATTEMPT_NOT_FOUND)
+      finalExamAttempted: Boolean(
+        finalExam &&
+          attemptList.some((att) => att.assessmentId === finalExam.id && att.submittedAt !== null)
+      ),
       eligibleForFinalExam,
       requiredSessionsCount,
       academicPolicy: policy,

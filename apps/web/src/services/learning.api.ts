@@ -205,6 +205,7 @@ export const learningApi = {
       materials: CohortMaterial[];
       finalExamId?: string;
       finalExamPassed?: boolean;
+      finalExamAttempted?: boolean;
       eligibleForFinalExam?: boolean;
       requiredSessionsCount?: number;
       academicPolicy?: {
