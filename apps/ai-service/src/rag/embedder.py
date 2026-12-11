@@ -49,7 +49,7 @@ _batch_vector_cache: Dict[Tuple[str, bool, str], Tuple[float, ...]] = {}
 
 _db_sync_lock = asyncio.Lock()
 _db_synced_for_model: Optional[str] = None
-_db_synced_signature: Optional[Tuple[str, int, int, str]] = None
+_db_synced_signature: Optional[Tuple[str, int, int, str, int, int, int, int]] = None
 
 
 def _to_int32(n: int) -> int:
@@ -425,10 +425,34 @@ async def sync_all_db_embeddings_neural(pool: Any, force: bool = False) -> Dict[
                     FROM knowledge_chunks
                     """
                 )
+                # Chữ ký phải tổng hợp cả `courses` và `assessment_items`, chứ không chỉ `knowledge_chunks`:
+                # nếu không, thêm khóa học/câu hỏi mới mà không chạm `knowledge_chunks` sẽ không bao giờ
+                # kích hoạt full-resync, khiến vector của các bản ghi mới đó bị bỏ sót vô thời hạn.
+                other_sig_row = await conn.fetchrow(
+                    """
+                    SELECT (SELECT count(*) FROM courses)::int AS c_cnt,
+                           coalesce((SELECT max(id) FROM courses), 0)::int AS c_max_id,
+                           (SELECT count(*) FROM assessment_items)::int AS i_cnt,
+                           coalesce((SELECT max(id) FROM assessment_items), 0)::int AS i_max_id
+                    """
+                )
                 cur_cnt = int(sig_row["cnt"]) if sig_row else 0
                 cur_max_id = int(sig_row["max_id"]) if sig_row else 0
                 cur_tail = str(sig_row["tail_vec"] or "") if sig_row else ""
-                probe_sig = (active_model, cur_cnt, cur_max_id, cur_tail)
+                c_cnt = int(other_sig_row["c_cnt"]) if other_sig_row else 0
+                c_max_id = int(other_sig_row["c_max_id"]) if other_sig_row else 0
+                i_cnt = int(other_sig_row["i_cnt"]) if other_sig_row else 0
+                i_max_id = int(other_sig_row["i_max_id"]) if other_sig_row else 0
+                probe_sig = (
+                    active_model,
+                    cur_cnt,
+                    cur_max_id,
+                    cur_tail,
+                    c_cnt,
+                    c_max_id,
+                    i_cnt,
+                    i_max_id,
+                )
                 needs_full_resync = force or (_db_synced_for_model != active_model) or (_db_synced_signature != probe_sig)
 
                 if needs_full_resync:
@@ -502,12 +526,24 @@ async def sync_all_db_embeddings_neural(pool: Any, force: bool = False) -> Dict[
                     FROM knowledge_chunks
                     """
                 )
-                if post_sig:
+                post_other_sig = await conn.fetchrow(
+                    """
+                    SELECT (SELECT count(*) FROM courses)::int AS c_cnt,
+                           coalesce((SELECT max(id) FROM courses), 0)::int AS c_max_id,
+                           (SELECT count(*) FROM assessment_items)::int AS i_cnt,
+                           coalesce((SELECT max(id) FROM assessment_items), 0)::int AS i_max_id
+                    """
+                )
+                if post_sig and post_other_sig:
                     _db_synced_signature = (
                         active_model,
                         int(post_sig["cnt"]),
                         int(post_sig["max_id"]),
                         str(post_sig["tail_vec"] or ""),
+                        int(post_other_sig["c_cnt"]),
+                        int(post_other_sig["c_max_id"]),
+                        int(post_other_sig["i_cnt"]),
+                        int(post_other_sig["i_max_id"]),
                     )
 
             _db_synced_for_model = active_model

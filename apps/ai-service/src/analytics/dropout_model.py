@@ -327,12 +327,19 @@ def evaluate_dropout_risk(
             base_log_odds = float(contrib[-1])
 
             # Miễn trừ ân hạn 72 giờ đầu cho học viên mới đăng ký chưa trượt bài nào
-            if days_enrolled <= 3.0 and failed_attempts == 0 and early_pause_cnt == 0:
+            is_grace_capped = days_enrolled <= 3.0 and failed_attempts == 0 and early_pause_cnt == 0 and prob > 0.18
+            if is_grace_capped:
                 prob = min(prob, 0.18)
 
             score_v2 = round(max(0.02, min(0.99, prob)), 4)
             lvl_v2 = classify_risk_level(score_v2, medium_threshold=0.38, high_threshold=0.65)
-            reasons_v2 = _format_shap_driven_reasons_vi(features, x_vec, shap_phi)
+            # Khi điểm hiển thị đã bị trần ân hạn giữ ở mức thấp, không dùng lý do SHAP tính từ xác suất
+            # chưa bị trần (có thể nêu "rủi ro cao") — tránh hiển thị mâu thuẫn LOW nhưng lý do lại HIGH.
+            reasons_v2 = (
+                ["Trong giai đoạn ân hạn 72 giờ đầu — chưa đủ dữ liệu để đánh giá rủi ro"]
+                if is_grace_capped
+                else _format_shap_driven_reasons_vi(features, x_vec, shap_phi)
+            )
 
             return {
                 "enrollmentId": str(features.enrollment_id),
@@ -345,10 +352,14 @@ def evaluate_dropout_risk(
                     "videoDropoff": round(float(x_vec[4]), 4),
                     "synergyBoost": 0.0,
                 },
-                "shapContributions": {
-                    name: round(float(shap_phi[idx]), 4)
-                    for idx, name in enumerate(LGBM_FEATURE_NAMES)
-                },
+                "shapContributions": (
+                    {k: 0.0 for k in LGBM_FEATURE_NAMES}
+                    if is_grace_capped
+                    else {
+                        name: round(float(shap_phi[idx]), 4)
+                        for idx, name in enumerate(LGBM_FEATURE_NAMES)
+                    }
+                ),
                 "shapBaseLogOdds": round(base_log_odds, 4),
                 "riskReasonsVi": reasons_v2,
                 "modelVariant": "V2",

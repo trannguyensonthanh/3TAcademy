@@ -164,7 +164,7 @@ try:
         EMBEDDING_MODEL_NAME: str = Field(
             default="intfloat/multilingual-e5-large"
         )
-        RERANKER_MODEL_NAME: str = Field(default="BAAI/bge-reranker-v2-m3-int8")
+        RERANKER_MODEL_NAME: str = Field(default="Xenova/ms-marco-MiniLM-L-6-v2")
 
     settings = Settings()
     settings.GEMINI_MODEL = resolve_gemini_model_name(settings.GEMINI_MODEL)
@@ -224,7 +224,7 @@ except ImportError:
         )
         RERANKER_MODEL_NAME: str = os.environ.get(
             "RERANKER_MODEL_NAME",
-            "BAAI/bge-reranker-v2-m3-int8",
+            "Xenova/ms-marco-MiniLM-L-6-v2",
         )
 
     settings = _FallbackSettings()  # type: ignore[assignment]

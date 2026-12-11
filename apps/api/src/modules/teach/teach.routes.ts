@@ -811,11 +811,12 @@ teachRouter.get('/teach/schedule', async (req, res, next) => {
         const primaryPhotoEvt = mergedEvents.find((e) => Boolean(e.snapshotUrl));
         const primaryEvt = primaryPhotoEvt || mergedEvents[0];
 
-        const cameraFlagReason =
-          att.verdictNote ||
-          (primaryEvt
-            ? primaryEvt.note
-            : 'Không phát hiện dấu hiệu bất thường trong suốt ca thi.');
+        // Lý do AI phát hiện ban đầu — giữ tách biệt với `verdictNote` (ghi chú của giảng viên)
+        // để hậu kiểm/mở lại xem xét không bị mất bằng chứng gốc do AI ghi nhận.
+        const aiDetectedReason = primaryEvt
+          ? primaryEvt.note
+          : 'Không phát hiện dấu hiệu bất thường trong suốt ca thi.';
+        const cameraFlagReason = att.verdictNote || aiDetectedReason;
 
         return {
           id: String(att.id),
@@ -836,6 +837,8 @@ teachRouter.get('/teach/schedule', async (req, res, next) => {
           autoClean: !hasAlerts && att.integrityStatus === 'CLEAN',
           integrityStatus: att.integrityStatus,
           cameraFlagReason,
+          aiDetectedReason,
+          instructorReviewNote: att.verdictNote || '',
           cameraTimestamp: primaryEvt ? primaryEvt.timestamp : '00:00',
           snapshotNote: cameraFlagReason,
           evidencePhotoUrl: primaryPhotoEvt?.snapshotUrl || '',
@@ -2304,7 +2307,7 @@ teachRouter.post('/teach/sessions/:sessionId/generate-quiz', async (req, res, ne
     // Ở chế độ REPLACE (mặc định khi giảng viên bấm tạo bộ đề mới), dọn các câu nháp cũ chưa có lịch sử làm bài tham chiếu
     const shouldReplaceDraft =
       generationMode === 'REPLACE' &&
-      (req.body?.forceRegenerate !== false);
+      Boolean(req.body?.forceRegenerate);
 
     if (shouldReplaceDraft && existingItems.length > 0) {
       const existingIds = existingItems.map((it) => it.id);
@@ -2683,7 +2686,7 @@ teachRouter.put(
 
       let finalCount = 0;
 
-      if (Array.isArray(items)) {
+      if (Array.isArray(items) && items.length > 0) {
         const [existingDbItems, allSkills, [assessmentCohort]] = await Promise.all([
           db
             .select()

@@ -762,7 +762,7 @@ def _detect_prohibited_objects_yolo(
                     "bbox": nms_boxes[idx],
                 }
             )
-        elif cid in prohibited_map and conf >= 0.30:
+        elif cid in prohibited_map and conf >= 0.42:
             label, ev_type, risk_delta = prohibited_map[cid]
             benign_pairs = [
                 (float(row_scores[b_cid]), b_name)

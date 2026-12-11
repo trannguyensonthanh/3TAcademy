@@ -222,7 +222,11 @@ export const SessionVideoRoomView: React.FC<{
 
   const roundTenth = (val: number): number => Math.round(Math.max(0, val) * 10) / 10;
 
-  const scaleTimestampToActualDuration = (rawSec: number): number => {
+  const scaleTimestampToActualDuration = (
+    rawSec: number,
+    index?: number,
+    totalItems?: number
+  ): number => {
     const cleanRaw = roundTenth(rawSec || 0);
     // Giữ nguyên mốc thời gian thật từ Whisper / VTT; chỉ co giãn tuyến tính khi mốc lớn vượt quá thời lượng video thực > 2 giây
     if (actualVideoDurationSec <= 0 || rawMaxPointSec <= actualVideoDurationSec + 2) {
@@ -233,6 +237,20 @@ export const SessionVideoRoomView: React.FC<{
     const maxPlayableSec = Math.max(0, actualVideoDurationSec - 0.2);
     if (maxPlayableSec <= 0) {
       return 0;
+    }
+    // Khi có đủ chỉ mục (>= 2 mốc) và video đủ dài để giãn đều từng mốc tối thiểu 1 giây,
+    // ưu tiên phân bố đều theo chỉ mục thay vì tỉ lệ thuần theo giá trị thô: tránh dồn hầu hết
+    // phụ đề/chương vào một khoảng hẹp khi mốc thời gian thô phân bố không đều (cụm đầu, khoảng trống lớn...).
+    if (
+      typeof index === 'number' &&
+      typeof totalItems === 'number' &&
+      totalItems > 1 &&
+      maxPlayableSec >= totalItems - 1
+    ) {
+      return Math.min(
+        maxPlayableSec,
+        roundTenth((index / (totalItems - 1)) * maxPlayableSec)
+      );
     }
     return Math.min(
       maxPlayableSec,
@@ -246,7 +264,7 @@ export const SessionVideoRoomView: React.FC<{
 
   const transcriptLines: TranscriptLine[] = rawTranscriptLines.map((line, idx, arr) => {
     const rawStart = line.startSec ?? line.sec ?? 0;
-    const scaledSec = scaleTimestampToActualDuration(rawStart);
+    const scaledSec = scaleTimestampToActualDuration(rawStart, idx, arr.length);
     const nextLine = arr[idx + 1];
     const nextRawStart = nextLine ? (nextLine.startSec ?? nextLine.sec ?? rawStart + 3) : rawStart + 5;
     const fallbackEndRaw =
@@ -270,9 +288,9 @@ export const SessionVideoRoomView: React.FC<{
   const videoChapters: VideoChapterItem[] =
     sessionDetail.chapters && sessionDetail.chapters.length > 0
       ? sessionDetail.chapters.map((ch, idx, arr) => {
-          const startSec = Math.floor(scaleTimestampToActualDuration(ch.sec));
+          const startSec = Math.floor(scaleTimestampToActualDuration(ch.sec, idx, arr.length));
           const nextStartSec = arr[idx + 1]
-            ? Math.floor(scaleTimestampToActualDuration(arr[idx + 1].sec))
+            ? Math.floor(scaleTimestampToActualDuration(arr[idx + 1].sec, idx + 1, arr.length))
             : Math.floor(effectiveMaxDurationSec);
           const timeLabel = formatTimestamp(startSec);
           return {

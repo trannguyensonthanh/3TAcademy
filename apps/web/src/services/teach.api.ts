@@ -71,6 +71,8 @@ export interface ExamCameraReviewItem {
   autoClean?: boolean;
   integrityStatus?: string;
   cameraFlagReason: string;
+  aiDetectedReason?: string;
+  instructorReviewNote?: string;
   cameraTimestamp: string;
   snapshotNote: string;
   evidencePhotoUrl?: string;

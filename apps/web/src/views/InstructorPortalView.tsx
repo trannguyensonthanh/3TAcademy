@@ -1114,9 +1114,14 @@ export const InstructorPortalView: React.FC = () => {
       ...prev,
       [activeSession.id]: res.status,
     }));
-    if (editingQuestionIdx === removeIdx) {
-      setShowAddSessionQForm(false);
-      setEditingQuestionIdx(null);
+    if (editingQuestionIdx !== null) {
+      if (editingQuestionIdx === removeIdx) {
+        setShowAddSessionQForm(false);
+        setEditingQuestionIdx(null);
+      } else if (editingQuestionIdx > removeIdx) {
+        // Danh sách đã dồn lại 1 vị trí sau khi xóa câu phía trước, nên form đang sửa phải trỏ lại đúng câu
+        setEditingQuestionIdx(editingQuestionIdx - 1);
+      }
     }
     setQuizNotice(
       `Đã xóa Câu hỏi số ${removeIdx + 1} (còn ${nextList.length} câu ở trạng thái Bản nháp). Hãy bấm "Duyệt & Xuất bản đề" khi hoàn tất.`
@@ -1335,7 +1340,7 @@ export const InstructorPortalView: React.FC = () => {
           ? {
               ...item,
               decision,
-              ...(note && note.trim() ? { cameraFlagReason: note.trim() } : {}),
+              ...(note && note.trim() ? { instructorReviewNote: note.trim() } : {}),
             }
           : item
       )

@@ -42,6 +42,8 @@ export interface ProctoredExamReviewItem {
   autoClean?: boolean;
   integrityStatus?: string;
   cameraFlagReason: string;
+  aiDetectedReason?: string;
+  instructorReviewNote?: string;
   cameraTimestamp: string;
   snapshotNote: string;
   evidencePhotoUrl?: string;
@@ -851,8 +853,14 @@ export const InstructorExamProctoringWorkbench: React.FC<Props> = ({
                           <span>Đã hủy kết quả & yêu cầu học viên thi lại</span>
                         </div>
                       )}
-                      <div className="text-[11px] text-[#64748B]">
-                        Ghi chú: {activeReview.cameraFlagReason}
+                      <div className="text-[11px] text-[#64748B] space-y-0.5">
+                        <div>
+                          Lý do AI phát hiện ban đầu:{' '}
+                          {activeReview.aiDetectedReason || activeReview.cameraFlagReason}
+                        </div>
+                        {activeReview.instructorReviewNote && (
+                          <div>Ghi chú giảng viên: {activeReview.instructorReviewNote}</div>
+                        )}
                       </div>
                     </div>
 

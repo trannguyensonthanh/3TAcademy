@@ -39,10 +39,14 @@ _runtime_reranker_override: str = ""
 
 
 def get_active_reranker_model_name() -> str:
+    # "BAAI/bge-reranker-v2-m3-int8" không có trong danh sách model gốc của `fastembed`
+    # và chưa được đăng ký custom-model (nguồn ONNX quantized), nên tải sẽ âm thầm thất bại
+    # và rơi về Tier 2 (calibrated cross-scorer) mà không có cảnh báo rõ ràng. Giữ mặc định
+    # là model fastembed hỗ trợ sẵn cho tới khi nguồn ONNX của bge-reranker-v2-m3 được xác minh.
     return (
         _runtime_reranker_override
         or settings.RERANKER_MODEL_NAME
-        or "BAAI/bge-reranker-v2-m3-int8"
+        or "Xenova/ms-marco-MiniLM-L-6-v2"
     ).strip()
 
 
