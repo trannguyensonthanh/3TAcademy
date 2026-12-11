@@ -3,14 +3,13 @@
  * TỆP: apps/api/src/integrations/r2.service.ts
  * VAI TRÒ TRONG KIẾN TRÚC 3 TẦNG:
  *   - Tầng Backend (`apps/api`) — Dịch vụ lưu trữ đối tượng Cloudflare R2 (tương thích chuẩn S3)
- *     phục vụ upload và phân phối video bài giảng / bản ghi livestream (Replay MP4/WebM).
+ *     phục vụ upload và phân phối video bài giảng (Replay MP4/WebM).
  *   - Tự cài đặt thuần chuẩn chữ ký số **AWS Signature Version 4 (AWS4-HMAC-SHA256)** bằng
  *     module `node:crypto` có sẵn của Node.js, giúp tối ưu dung lượng bundle mà không cần
  *     cài thêm bộ AWS SDK nặng nề.
  *
  * LIÊN KẾT CHÉO (CROSS-LAYER):
  *   - Nhận gọi từ:
- *     + `apps/api/src/integrations/livekit.service.ts` (lấy endpoint S3 & URL công khai cho LiveKit Egress)
  *     + `apps/api/src/modules/teach/teach.routes.ts` (ký URL upload trực tiếp `createR2PresignedPutUrl`
  *       khi bắt đầu ghi hình và `uploadBufferToR2` khi nhận file ghi hình từ trình duyệt Giảng viên)
  *   - Gọi tiếp sang:

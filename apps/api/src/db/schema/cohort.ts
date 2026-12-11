@@ -78,7 +78,6 @@ export const classSessions = pgTable(
     scheduledStart: timestamp('scheduled_start', { withTimezone: true }),
     scheduledEnd: timestamp('scheduled_end', { withTimezone: true }),
     status: sessionStatusEnum('status').notNull().default('SCHEDULED'),
-    livekitRoomName: varchar('livekit_room_name', { length: 120 }).unique(),
     videoProvider: videoSourceProviderEnum('video_provider'),
     videoR2Key: text('video_r2_key'),
     durationSeconds: integer('duration_seconds'),

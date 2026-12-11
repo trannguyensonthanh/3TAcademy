@@ -32,7 +32,7 @@ Course (Khóa học gốc) ➔ Cohort (Đợt mở lớp: K01, K02...) ➔ Class
 
 3. **ClassSession (Buổi học):**
    - Là đơn vị học tập bên trong một Cohort (không có cờ học thử miễn phí `is_free_preview` và không dùng link YouTube ngoài `external_youtube_id`).
-   - Mặc định là buổi học trực tuyến (Livestream qua LiveKit Cloud); sau khi kết thúc buổi học sẽ có bản ghi video (`.mp4` lưu trên Cloudflare R2 qua cột `video_r2_key`) để học viên xem lại (`REPLAY_READY`), hoặc là buổi học bổ trợ dùng video quay sẵn.
+   - Mỗi buổi học có bản ghi video bài giảng (`.mp4` lưu trên Cloudflare R2 qua cột `video_r2_key`) để học viên xem lại (`REPLAY_READY`).
    - Mỗi buổi học đi kèm: Tài liệu đính kèm (Slide PDF, tài liệu hướng dẫn), Phụ đề đồng bộ kèm mốc thời gian, Bản tóm tắt trọng tâm buổi học (`ai_summary_md`), Hỏi đáp gắn mốc giây video (`discussion_threads`), và Bài kiểm tra trắc nghiệm cuối buổi học (`SESSION_ASSIGNMENT`).
 
 ---
@@ -42,17 +42,13 @@ Course (Khóa học gốc) ➔ Cohort (Đợt mở lớp: K01, K02...) ➔ Class
 Hệ thống tách biệt hoàn toàn giao diện và quyền hạn của 3 nhóm vai trò tài khoản (Giảng viên và Admin sử dụng giao diện quản trị Left Sidebar riêng biệt, tuyệt đối không dùng chung hay nhảy nhầm sang giao diện Góc học tập của Học viên):
 
 ### 3.1. Vai trò Tài khoản Hệ thống (`accounts.role`)
-- **STUDENT (Học viên):** Tự đăng ký qua Email/Mật khẩu hoặc Google OAuth. Học tập tại `/app`, tham gia phòng học trực tuyến `/live/:sessionId`, xem lại video bài giảng, hỏi Trợ giảng AI, làm bài kiểm tra trắc nghiệm mở khóa buổi học, thi cuối khóa nhận Chứng chỉ và sử dụng Credit để luyện phỏng vấn giọng nói với AI.
-- **INSTRUCTOR (Giảng viên):** Do Admin cấp tài khoản. Làm việc độc lập tại cổng `/teach`: Quản lý các lớp (`Cohort`) được phân công phụ trách (`cohorts.instructor_id`), mở phòng dạy trực tuyến, tạo link mời Diễn giả khách mời, tải tài liệu bài giảng, tạo/duyệt bộ câu hỏi trắc nghiệm từ bài giảng bằng AI, giải đáp thắc mắc của học viên và xem xét cảnh báo ca thi cuối khóa.
+- **STUDENT (Học viên):** Tự đăng ký qua Email/Mật khẩu hoặc Google OAuth. Học tập tại `/app`, xem video bài giảng, hỏi Trợ giảng AI, làm bài kiểm tra trắc nghiệm mở khóa buổi học, thi cuối khóa nhận Chứng chỉ và sử dụng Credit để luyện phỏng vấn giọng nói với AI.
+- **INSTRUCTOR (Giảng viên):** Do Admin cấp tài khoản. Làm việc độc lập tại cổng `/teach`: Quản lý các lớp (`Cohort`) được phân công phụ trách (`cohorts.instructor_id`), tải lên & công bố video bài giảng, tạo/duyệt bộ câu hỏi trắc nghiệm từ bài giảng bằng AI, giải đáp thắc mắc của học viên và xem xét cảnh báo ca thi cuối khóa.
 - **ADMIN (Ban Tổ Chức / Quản trị viên Học viện):** Đại diện cho Học viện, làm việc tại cổng `/admin`: Quản lý danh mục, từ điển kỹ năng, thiết kế khung chương trình học (`Course`), mở đợt học mới (`Cohort`) kèm lịch học cố định hàng tuần, phân công Giảng viên phụ trách, quản lý tài khoản, đối soát học phí chuyển khoản tự động và duyệt cấp/thu hồi chứng chỉ.
 
 ### 3.2. Phân công Giảng viên Tinh gọn (1 Giảng viên / Cohort & Chống trùng lịch Buổi học)
 - Mặc định mỗi Đợt học (`Cohort`) do **1 Giảng viên chính (`cohorts.instructor_id`)** trực tiếp phụ trách xuyên suốt (lược bỏ bảng trung gian `cohort_instructors` và vai trò `TA` ở giai đoạn đầu để tinh gọn).
 - Mỗi buổi học (`class_sessions`) lưu `instructor_id` (mặc định gán theo `cohorts.instructor_id`, và cho phép Admin đổi sang giảng viên khác nếu có buổi cần dạy thay đột xuất) kèm ràng buộc `EXCLUDE USING gist` chống trùng lịch dạy dưới DB.
-
-### 3.3. Cơ chế Mời Diễn Giả Khách Mời Ngoài (LiveKit One-Time Guest Link)
-- Không tạo role `GUEST` trong CSDL. Khi buổi học có chuyên gia khách mời tham gia chia sẻ, Giảng viên bấm tạo Link mời khách mời (`/live/guest?token=...`).
-- Hệ thống sinh JWT LiveKit có hiệu lực tạm thời. Khách mời bấm vào link, nhập tên hiển thị là vào thẳng phòng học trực tuyến với quyền bật Mic/Camera/Chia sẻ màn hình mà không cần tạo tài khoản.
 
 ---
 
@@ -80,8 +76,7 @@ Hệ thống tách biệt hoàn toàn giao diện và quyền hạn của 3 nhó
 - Khi sang năm mới (ví dụ từ khóa 2025 sang khóa 2026) cần cập nhật công nghệ mới, Admin mở một `Cohort` mới với `curriculum_version` mới (ví dụ `v2026.1`) và danh sách `class_sessions` mới dành riêng cho Cohort đó. Toàn bộ đề cương, video, tài liệu và kho tri thức RAG của các Cohort cũ (`K01 - 2025`) được bảo toàn nguyên vẹn 100%.
 
 ### Quyết định 5: Lưu trữ Video `.mp4` Tinh gọn & Pipeline Phiên âm Chuẩn Thuật ngữ
-- Sử dụng LiveKit Cloud cho phòng học trực tuyến (không tiêu tốn RAM/CPU máy cục bộ).
-- Bản ghi buổi học hoặc video bài giảng được lưu trực tiếp dưới định dạng `.mp4` trên Cloudflare R2 (`class_sessions.video_r2_key`), loại bỏ bước băm nhỏ HLS AES-128 nặng nề.
+- Video bài giảng được lưu trực tiếp dưới định dạng `.mp4` trên Cloudflare R2 (`class_sessions.video_r2_key`), loại bỏ bước băm nhỏ HLS AES-128 nặng nề.
 - Để trích xuất phụ đề tiếng Việt pha thuật ngữ tiếng Anh chuyên ngành (như *Pandas, FastAPI, pgvector, Overfitting*) chính xác tuyệt đối mà không làm tràn VRAM máy cục bộ, hệ thống sử dụng mô hình Whisper Large qua Cloud API (hoặc `faster-whisper` có truyền danh sách từ khóa chuyên ngành `initial_prompt`), sau đó băm đoạn kèm mốc giây (`start_sec`, `end_sec`) lưu vào bảng `knowledge_chunks`.
 
 ### Quyết định 6: Hoàn thành Buổi học Dựa trên Bài Kiểm tra Hiểu bài (Competency-Based Completion)

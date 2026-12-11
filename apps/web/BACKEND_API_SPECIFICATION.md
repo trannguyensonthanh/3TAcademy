@@ -29,7 +29,7 @@
    - `GET /certificates` — Lấy danh sách Chứng chỉ cá nhân của Học viên đang đăng nhập
    - `GET /certificates/verify/:code` — Tra cứu & Xác thực Chứng chỉ số
    - `POST /advisor/ask` — Trợ lý AI tư vấn chọn khóa học & đợt khai giảng phù hợp
-4. [Nhóm 3: Không gian Học tập Học viên, Phòng học Video, Livestream, AI Tutor & Hỏi đáp theo Mốc thời gian (`learning.api.ts`)](#4-nhóm-3-không-gian-học-tập-học-viên-phòng-học-video-ai-tutor--hỏi-đáp-theo-mốc-thời-gian-learningapits)
+4. [Nhóm 3: Không gian Học tập Học viên, Phòng học Video, AI Tutor & Hỏi đáp theo Mốc thời gian (`learning.api.ts`)](#4-nhóm-3-không-gian-học-tập-học-viên-phòng-học-video-ai-tutor--hỏi-đáp-theo-mốc-thời-gian-learningapits)
    - `GET /me/dashboard` — Tổng quan Góc học tập Học viên hôm nay
    - `GET /me/enrollments` — Danh sách Lớp học đã ghi danh & Biên lai của Học viên
    - `GET /cohorts/:cohortId/workspace` — Không gian Lớp học (Lộ trình buổi học, Tài liệu, Kỳ thi cuối khóa — Có kiểm soát quyền ghi danh)
@@ -39,9 +39,6 @@
    - `POST /ai/tutor/ask` — Hỏi Trợ giảng AI 24/7 kèm trích dẫn mốc thời gian Video, trang Slide & Tóm tắt 10 phút vừa qua cho học viên vào muộn
    - `GET /sessions/:sessionId/discussions` — Lấy danh sách Thảo luận / Hỏi đáp của Buổi học
    - `POST /sessions/:sessionId/discussions` — Tạo câu hỏi thảo luận mới gắn mốc thời gian Video
-   - `GET /sessions/:sessionId/chat-messages` — Lấy danh sách Tin nhắn Trò chuyện Trực tiếp (Live Chat) trong phòng Livestream
-   - `POST /sessions/:sessionId/chat-messages` — Gửi Tin nhắn Trò chuyện Trực tiếp (Live Chat) trong phòng Livestream
-   - `POST /live/guest/verify` — Xác thực Token tham gia nhanh 1 chạm của Diễn giả khách mời (`/live/guest`)
 5. [Nhóm 4: Bài kiểm tra Mở khóa (10 câu), Thi Tốt nghiệp Cuối khóa (25 câu) & Giám sát Camera AI (`assessment.api.ts`)](#5-nhóm-4-bài-kiểm-tra-mở-khóa-10-câu-thi-tốt-nghiệp-cuối-khóa-25-câu--giám-sát-camera-ai-assessmentapits)
    - `GET /assessments/:assessmentId` — Lấy đề kiểm tra / đề thi cho Học viên (Đã lọc bỏ đáp án đúng)
    - `POST /assessments/:assessmentId/submit` — Nộp bài trắc nghiệm & Chấm điểm tức thì (0 giây)
@@ -69,7 +66,6 @@
    - `PUT /teach/sessions/:sessionId/materials` — Cập nhật Tóm tắt buổi học, Đổi lịch buổi học & Tải lên Tài liệu mới
    - `POST /teach/sessions/:sessionId/generate-quiz` — AI tạo tự động 10 câu hỏi trắc nghiệm từ nội dung buổi học (`DRAFT`)
    - `PUT /teach/assessments/:assessmentId/publish` — Lưu bản nháp câu hỏi (`DRAFT`) hoặc Duyệt & Xuất bản đề (`PUBLISHED`)
-   - `POST /teach/sessions/:sessionId/guest-link` — Tạo đường dẫn tham gia nhanh 1 chạm cho Diễn giả khách mời
    - `POST /teach/discussions/:threadId/reply` — Giảng viên trả lời & Xác nhận câu trả lời chuẩn (`verifiedByStaff`)
    - `PUT /teach/exam-reviews/:reviewId` — Giảng viên duyệt hoặc yêu cầu thi lại đối với ca thi có cờ cảnh báo Camera
    - `POST /teach/enrollments/:enrollmentId/ai-reminder` — Gửi thông báo nhắc nhở học tập cá nhân hóa cho Học viên chậm tiến độ
@@ -1439,7 +1435,7 @@ File dịch vụ Frontend: `src/services/learning.api.ts` (Export cả `learning
 - **HTTP Method:** `GET`
 - **Endpoint:** `/sessions/:sessionId/discussions`
 - **Nhóm chức năng:** Session Discussions & Q&A
-- **Nơi sử dụng trên Frontend:** `src/views/SessionVideoRoomView.tsx`, `src/views/LivestreamClassView.tsx`, `src/context/AcademyContext.tsx`.
+- **Nơi sử dụng trên Frontend:** `src/views/SessionVideoRoomView.tsx`, `src/context/AcademyContext.tsx`.
 - **Yêu cầu xác thực:** Bearer Token (`STUDENT` / `INSTRUCTOR` / `ADMIN`).
 
 #### Request – Dữ liệu đầu vào
@@ -1517,7 +1513,7 @@ File dịch vụ Frontend: `src/services/learning.api.ts` (Export cả `learning
 - **HTTP Method:** `POST`
 - **Endpoint:** `/sessions/:sessionId/discussions`
 - **Nhóm chức năng:** Session Discussions & Q&A
-- **Nơi sử dụng trên Frontend:** `src/views/SessionVideoRoomView.tsx`, `src/views/CohortWorkspaceView.tsx`, `src/views/LivestreamClassView.tsx`, `src/context/AcademyContext.tsx`.
+- **Nơi sử dụng trên Frontend:** `src/views/SessionVideoRoomView.tsx`, `src/views/CohortWorkspaceView.tsx`, `src/context/AcademyContext.tsx`.
 - **Yêu cầu xác thực:** Bearer Token (`STUDENT`).
 
 #### Request – Dữ liệu đầu vào
@@ -1582,88 +1578,6 @@ File dịch vụ Frontend: `src/services/learning.api.ts` (Export cả `learning
         }
       ]
     }
-  }
-}
-```
-
----
-
-### API 3.10: Lấy danh sách Tin nhắn Trò chuyện Trực tiếp (Live Chat) trong Phòng Livestream
-- **Tên API:** `learningApi.getLiveSessionChat`
-- **HTTP Method:** `GET`
-- **Endpoint:** `/sessions/:sessionId/chat-messages`
-- **Nhóm chức năng:** Livestream Classroom Real-time Interaction
-- **Nơi sử dụng trên Frontend:** `src/views/LivestreamClassView.tsx`
-- **Yêu cầu xác thực:** Bearer Token (`STUDENT` đã ghi danh / `INSTRUCTOR` / `ADMIN` hoặc Guest Speaker Token).
-
-#### Request – Dữ liệu đầu vào
-- **Path Parameters:** `sessionId` (`string`, bắt buộc).
-
-#### Response – Dữ liệu đầu ra (`LiveSessionChatMessage[]`)
-- **HTTP Status Code:** `200 OK`.
-
-| Tên trường | Kiểu dữ liệu | Bắt buộc | Ý nghĩa |
-| :--- | :--- | :---: | :--- |
-| `id` | `string` | Có | Mã tin nhắn chat trực tiếp. |
-| `sender` | `string` | Có | Tên hiển thị của người gửi. |
-| `roleLabel` | `string` | Không | Nhãn vai trò nếu là `'Giảng viên'` hoặc `'Khách mời'`. |
-| `time` | `string` | Có | Nhãn thời gian gửi tin nhắn (`HH:mm`). |
-| `text` | `string` | Có | Nội dung tin nhắn trao đổi trên lớp. |
-
----
-
-### API 3.11: Gửi Tin nhắn Trò chuyện Trực tiếp (Live Chat) trong Phòng Livestream
-- **Tên API:** `learningApi.sendLiveSessionChat`
-- **HTTP Method:** `POST`
-- **Endpoint:** `/sessions/:sessionId/chat-messages`
-- **Nhóm chức năng:** Livestream Classroom Real-time Interaction
-- **Nơi sử dụng trên Frontend:** `src/views/LivestreamClassView.tsx`
-- **Yêu cầu xác thực:** Bearer Token hoặc Guest Speaker Token.
-
-#### Request – Dữ liệu đầu vào
-- **Path Parameters:** `sessionId` (`string`, bắt buộc).
-- **Request Body (`application/json`):**
-
-| Tên trường | Kiểu dữ liệu | Bắt buộc | Ý nghĩa |
-| :--- | :--- | :---: | :--- |
-| `text` | `string` | Có | Nội dung tin nhắn gửi vào phòng học trực tuyến. |
-| `sender` | `string` | Không | Tên người gửi (nếu là Diễn giả khách mời). |
-| `roleLabel` | `string` | Không | Nhãn vai trò hiển thị (`'Giảng viên'`, `'Khách mời'`). |
-
-#### Response – Dữ liệu đầu ra
-- **HTTP Status Code:** `201 Created` hoặc `200 OK`.
-- Trả về `{ "message": LiveSessionChatMessage }`.
-
----
-
-### API 3.12: Xác thực Token Tham gia nhanh 1 chạm của Diễn giả Khách mời (`verifyGuestSpeakerToken`)
-- **Tên API:** `learningApi.verifyGuestSpeakerToken`
-- **HTTP Method:** `POST`
-- **Endpoint:** `/live/guest/verify`
-- **Nhóm chức năng:** Livestream Classroom Guest Speaker Access
-- **Nơi sử dụng trên Frontend:** `src/views/LivestreamClassView.tsx` (`/live/guest`)
-- **Yêu cầu xác thực:** Public (Xác thực bằng `inviteToken` do Giảng viên tạo từ `POST /teach/sessions/:sessionId/guest-link`).
-
-#### Request – Dữ liệu đầu vào
-| Tên trường | Kiểu dữ liệu | Bắt buộc | Ý nghĩa |
-| :--- | :--- | :---: | :--- |
-| `inviteToken` | `string` | Có | Mã token mời diễn giả khách mời (`guest_speaker_Constraint` / `live_guest_tokens`). |
-| `guestDisplayName` | `string` | Có | Họ tên và học vị hiển thị của diễn giả trên sân khấu lớp học. |
-| `guestRoleHeadline` | `string` | Không | Chức danh / Đơn vị công tác của diễn giả. |
-
-#### Response – Dữ liệu đầu ra
-- **HTTP Status Code:** `200 OK`, `401 Unauthorized` (Token hết hạn hoặc không hợp lệ).
-
-```json
-{
-  "success": true,
-  "data": {
-    "verified": true,
-    "sessionId": "sess-k01-05",
-    "cohortId": "cohort-ai-k01",
-    "guestDisplayName": "ThS. Lê Quốc Bảo (Chuyên gia Khách mời)",
-    "guestRoleHeadline": "Kiến trúc sư Hệ thống AI Doanh nghiệp",
-    "joinedAt": "2026-11-12T19:35:00.000Z"
   }
 }
 ```
@@ -2926,33 +2840,6 @@ File dịch vụ Frontend: `src/services/teach.api.ts`
     "status": "PUBLISHED",
     "publishedCount": 10,
     "publishedAt": "Vừa duyệt & xuất bản chính thức cho học viên"
-  }
-}
-```
-
----
-
-### API 7.8: Tạo Link Tham gia Nhanh 1 chạm cho Diễn giả Khách mời (`createGuestSpeakerLink`)
-- **Tên API:** `teachApi.createGuestSpeakerLink`
-- **HTTP Method:** `POST`
-- **Endpoint:** `/teach/sessions/:sessionId/guest-link`
-- **Nhóm chức năng:** Livestream Classroom & Guest Speaker Access
-- **Nơi sử dụng trên Frontend:** `src/views/InstructorPortalView.tsx`
-- **Yêu cầu xác thực:** Bearer Token (`INSTRUCTOR` / `ADMIN`).
-
-#### Request – Dữ liệu đầu vào
-- **Path Parameters:** `sessionId` (`string`, bắt buộc).
-
-#### Response – Dữ liệu đầu ra
-- **HTTP Status Code:** `200 OK`.
-
-```json
-{
-  "success": true,
-  "data": {
-    "sessionId": "sess-k01-05",
-    "oneTimeGuestUrl": "https://3tacademy.vn/live/guest?token=K01-GUEST-8492",
-    "expiresInHours": 4
   }
 }
 ```

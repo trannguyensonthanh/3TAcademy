@@ -4,7 +4,6 @@
  * VAI TRÒ:
  *   Bộ máy Nhắc nhở Học tập Thông minh bằng AI (AI Study Reminder Engine & Scheduler):
  *   1. Chẩn đoán chính xác vấn đề thực tế của từng học viên trên DB:
- *      - `UPCOMING_LIVE_SESSION`: Buổi học trực tuyến sắp diễn ra trong ~60 phút tới.
  *      - `QUIZ_STRUGGLE`: Đã làm bài kiểm tra mở khóa nhưng trượt (`scorePct < 70%`), kẹt chưa qua bài.
  *      - `PAUSED_VIDEO`: Đang xem dở video bài giảng ở mốc `[MM:SS]` nhưng bỏ dở chưa hoàn thành.
  *      - `FINAL_EXAM_READY`: Đã hoàn thành đủ `6/6` buổi nhưng chưa vào phòng Thi sát hạch cuối khóa.
@@ -45,7 +44,6 @@ import {
 import { recomputeAndPersistCohortEnrollmentRisk } from './learningAnalytics.service.js';
 
 export type StudyReminderReason =
-  | 'UPCOMING_LIVE_SESSION'
   | 'QUIZ_STRUGGLE'
   | 'PAUSED_VIDEO'
   | 'FINAL_EXAM_READY'
@@ -123,8 +121,7 @@ export function isInReminderCooldown(
  * Phân tích trạng thái học tập thực tế của 1 bản ghi `enrollment` để tìm điểm đang kẹt hoặc buổi sắp học.
  */
 export async function diagnoseEnrollmentStudyState(
-  enrollmentId: number,
-  now = new Date()
+  enrollmentId: number
 ): Promise<EnrollmentStudyDiagnosis | null> {
   const [enrRow] = await db
     .select({
@@ -204,40 +201,6 @@ export async function diagnoseEnrollmentStudyState(
 
   const completedSessionsCount = completedSessionIds.size;
   const progressPercent = Math.round((completedSessionsCount / totalSessionsCount) * 100);
-
-  // 1. Kiểm tra buổi Livestream sắp diễn ra trong vòng 90 phút tới
-  const upcomingLive = sessions.find((s) => {
-    if (s.status !== 'SCHEDULED' || !s.scheduledStart) return false;
-    const diffMin = (s.scheduledStart.getTime() - now.getTime()) / 60000;
-    return diffMin >= -15 && diffMin <= 90;
-  });
-
-  if (upcomingLive) {
-    return {
-      enrollmentId: enrollment.id,
-      accountId: account.id,
-      studentEmail: account.email,
-      studentName,
-      cohortId: cohort.id,
-      cohortCode: cohort.code,
-      courseTitle: course.title,
-      scheduleLabel,
-      completedSessionsCount,
-      totalSessionsCount,
-      progressPercent,
-      needsReminder: true,
-      reason: 'UPCOMING_LIVE_SESSION',
-      reasonBadge: 'Sắp vào lớp trực tuyến',
-      targetSessionId: upcomingLive.id,
-      targetSessionOrder: upcomingLive.sessionOrder,
-      targetSessionTitle: upcomingLive.title,
-      actionPath: `/live/${upcomingLive.id}`,
-      ctaLabel: `Vào phòng Live Buổi ${upcomingLive.sessionOrder}`,
-      defaultSubject: `⏰ [3T Academy] Sắp tới giờ học trực tuyến Buổi ${upcomingLive.sessionOrder} lớp ${cohort.code}!`,
-      defaultHeadline: `Hẹn gặp ${studentName} tại lớp trực tuyến Buổi ${upcomingLive.sessionOrder}`,
-      defaultBody: `Buổi ${upcomingLive.sessionOrder} ("${upcomingLive.title}") của lớp ${cohort.code} sắp bắt đầu. Bạn mở sẵn tài liệu PDF và vào phòng học sớm vài phút để trao đổi trực tiếp cùng giảng viên nhé!`,
-    };
-  }
 
   const policy = await getAcademicCompletionPolicy();
   const requiredSessionsCount = computeRequiredSessionsCount(
@@ -540,7 +503,7 @@ export async function dispatchAiStudyReminderForEnrollment(
     }
   }
 
-  const diag = await diagnoseEnrollmentStudyState(enrollmentId, now);
+  const diag = await diagnoseEnrollmentStudyState(enrollmentId);
   if (!diag) return null;
 
   if (!options?.forceManual && !diag.needsReminder) {

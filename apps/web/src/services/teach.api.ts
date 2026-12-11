@@ -6,17 +6,15 @@
  * Vai trò:
  *   - Cung cấp toàn bộ API đặc quyền cho vai trò Giảng viên (`INSTRUCTOR`) và Quản trị viên (`ADMIN`):
  *     1. Quản lý lịch dạy, danh sách đợt học phụ trách, chi tiết lớp & chi tiết từng buổi học.
- *     2. Biên tập tài liệu, tóm tắt bài giảng AI, cập nhật trạng thái phát trực tiếp (`LIVE` / `REPLAY_READY`).
- *     3. Điều phối phòng học LiveKit SFU (tắt mic học viên, mời ra khỏi phòng, tạo link Diễn giả khách mời)
- *        và quản lý ghi hình buổi học lên Cloudflare R2 (LiveKit Egress hoặc Browser Upload).
- *     4. Soạn & công bố đề kiểm tra — bao gồm tính năng gọi AI tự động sinh đề trắc nghiệm nháp từ transcript.
- *     5. Xác thực hỏi đáp Q&A, hậu kiểm ca thi bị AI Proctoring gắn cờ và gửi lời nhắc học cá nhân hóa bằng AI.
+ *     2. Biên tập tài liệu, tóm tắt bài giảng AI, tải lên & công bố video bài giảng (`SCHEDULED` / `REPLAY_READY`).
+ *     3. Soạn & công bố đề kiểm tra — bao gồm tính năng gọi AI tự động sinh đề trắc nghiệm nháp từ transcript.
+ *     4. Xác thực hỏi đáp Q&A, hậu kiểm ca thi bị AI Proctoring gắn cờ và gửi lời nhắc học cá nhân hóa bằng AI.
  *
  * Liên kết chéo (Cross-layer):
- *   - Được gọi bởi: `InstructorPortalView.tsx`, `LivestreamClassView.tsx`, `AcademyContext.tsx`.
+ *   - Được gọi bởi: `InstructorPortalView.tsx`, `AcademyContext.tsx`.
  *   - Gọi sang Backend: `apps/api/src/modules/teach/teach.routes.ts`
  *     (được bảo vệ bởi `requireAuth` + `requireRole(['INSTRUCTOR', 'ADMIN'])`;
- *     phối hợp `livekit.service.ts`, `r2.service.ts`, `liveRoom.helpers.ts`, `skillMasteryModel.ts`).
+ *     phối hợp `r2.service.ts`, `skillMasteryModel.ts`).
  *   - Kết nối tầng AI Service: Endpoint `POST /teach/sessions/:sessionId/generate-quiz` gọi qua
  *     `aiServiceClient.generateQuizDraft` tới `POST /api/v1/ai/assessments/generate-quiz`
  *     (định nghĩa tại `apps/ai-service/src/api/routes/grading_ai.py`, route `/generate-quiz`).
@@ -85,7 +83,6 @@ export const teachApi = {
    */
   getInstructorSchedule: () =>
     httpRequest<{
-      liveSession: ClassSession | null;
       upcomingSessions: ClassSession[];
       allSessions: ClassSession[];
       examReviews: ExamCameraReviewItem[];
@@ -246,180 +243,6 @@ export const teachApi = {
   },
 
   /**
-   * **Mục tiêu:** Chuyển trạng thái phát sóng buổi học (`SCHEDULED` -> `LIVE` -> `REPLAY_READY`), gắn link video replay R2 hoặc cập nhật slide/ghi chú đang giảng để đồng bộ ngay qua SSE tới toàn bộ học viên.
-   * **Liên kết luồng (Cross-layer):**
-   *   - Gọi từ: `InstructorPortalView.tsx`, `LivestreamClassView.tsx`.
-   *   - Gọi tới: `PUT /api/v1/teach/sessions/:sessionId/live-status` (`apps/api/src/modules/teach/teach.routes.ts` -> `updateHostBroadcastState` & `broadcastLiveRoomEvent`).
-   * **Đầu vào / Đầu ra (Input / Output):** Input: `sessionId`, `payload`; Output: Trạng thái mới, URL phát video và `hostBroadcast`.
-   */
-  updateSessionLiveStatus: (
-    sessionId: string,
-    payload: {
-      status?: 'LIVE' | 'SCHEDULED' | 'REPLAY_READY';
-      videoR2Key?: string;
-      activeSlideLabel?: string;
-      liveTopicNote?: string;
-    }
-  ) =>
-    httpRequest<{
-      sessionId: string;
-      status: 'LIVE' | 'SCHEDULED' | 'REPLAY_READY';
-      videoUrl: string;
-      playbackType: 'MP4' | 'HLS' | 'NONE';
-      hostBroadcast: {
-        activeSlideLabel: string;
-        liveTopicNote: string;
-        updatedAt: string;
-      };
-      updatedAt: string;
-    }>(`/teach/sessions/${encodeURIComponent(sessionId)}/live-status`, {
-      method: 'PUT',
-      body: JSON.stringify(payload),
-    }),
-
-  /**
-   * **Mục tiêu:** Điều khiển tắt/mở micro của một học viên cụ thể hoặc tắt mic toàn bộ học viên (`muteAllStudents`) ngay trên máy chủ LiveKit SFU và đồng bộ trạng thái qua SSE.
-   * **Liên kết luồng (Cross-layer):**
-   *   - Gọi từ: `LivestreamClassView.tsx`.
-   *   - Gọi tới: `POST /api/v1/teach/sessions/:sessionId/mute-participant` (`apps/api/src/modules/teach/teach.routes.ts` -> `muteLiveKitParticipantsAudio` ở `livekit.service.ts`).
-   * **Đầu vào / Đầu ra (Input / Output):** Input: `sessionId`, `payload`; Output: Danh sách `mutedIdentities` và số track đã tắt trên SFU (`sfuMutedTracks`).
-   */
-  muteSessionParticipant: (
-    sessionId: string,
-    payload: {
-      targetIdentity?: string;
-      accountId?: string;
-      muteAllStudents?: boolean;
-      muted?: boolean;
-    }
-  ) =>
-    httpRequest<{
-      sessionId: string;
-      roomName: string;
-      muted: boolean;
-      muteAllStudents: boolean;
-      mutedIdentities: string[];
-      sfuMutedTracks: number;
-      sfuSynced: boolean;
-    }>(`/teach/sessions/${encodeURIComponent(sessionId)}/mute-participant`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-
-  /**
-   * **Mục tiêu:** Mời (hoặc gỡ chặn) một người tham gia ra khỏi phòng học trực tuyến trên cả LiveKit SFU lẫn luồng sự kiện SSE.
-   * **Liên kết luồng (Cross-layer):**
-   *   - Gọi từ: `LivestreamClassView.tsx`.
-   *   - Gọi tới: `POST /api/v1/teach/sessions/:sessionId/kick-participant` (`apps/api/src/modules/teach/teach.routes.ts` -> `kickLiveKitParticipant` ở `livekit.service.ts`).
-   * **Đầu vào / Đầu ra (Input / Output):** Input: `sessionId`, `payload`; Output: Danh sách `kickedIdentities` và cờ `sfuRemoved`.
-   */
-  kickSessionParticipant: (
-    sessionId: string,
-    payload: {
-      targetIdentity?: string;
-      accountId?: string;
-      kicked?: boolean;
-    }
-  ) =>
-    httpRequest<{
-      sessionId: string;
-      roomName: string;
-      kicked: boolean;
-      targetIdentity: string;
-      kickedIdentities: string[];
-      sfuRemoved: boolean;
-    }>(`/teach/sessions/${encodeURIComponent(sessionId)}/kick-participant`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-
-  /**
-   * **Mục tiêu:** Khởi động ghi hình buổi học trực tuyến: ưu tiên LiveKit Egress xuất thẳng MP4 sang Cloudflare R2, hoặc trả về `presignedUploadUrl` cho chế độ ghi hình phía trình duyệt (`BROWSER_R2`).
-   * **Liên kết luồng (Cross-layer):**
-   *   - Gọi từ: `LivestreamClassView.tsx`.
-   *   - Gọi tới: `POST /api/v1/teach/sessions/:sessionId/recording/start` (`apps/api/src/modules/teach/teach.routes.ts` -> `startLiveKitRoomRecordingToR2` & `createR2PresignedPutUrl`).
-   * **Đầu vào / Đầu ra (Input / Output):** Input: `sessionId`; Output: Trạng thái `recording` (`mode`, `egressId`, `objectKey`) và `presignedUploadUrl?`.
-   */
-  startSessionRecording: (sessionId: string) =>
-    httpRequest<{
-      sessionId: string;
-      roomName: string;
-      recording: {
-        isRecording: boolean;
-        egressId?: string;
-        objectKey?: string;
-        publicUrl?: string;
-        mode?: 'LIVEKIT_EGRESS' | 'BROWSER_R2';
-        startedAt?: string;
-      };
-      presignedUploadUrl?: string;
-    }>(`/teach/sessions/${encodeURIComponent(sessionId)}/recording/start`, {
-      method: 'POST',
-    }),
-
-  /**
-   * **Mục tiêu:** Dừng tiến trình ghi hình buổi học, gắn tệp video R2 vào buổi học và (nếu `markReplayReady: true`) mở ngay trạng thái Xem lại (`REPLAY_READY`) cho học viên.
-   * **Liên kết luồng (Cross-layer):**
-   *   - Gọi từ: `LivestreamClassView.tsx`.
-   *   - Gọi tới: `POST /api/v1/teach/sessions/:sessionId/recording/stop` (`apps/api/src/modules/teach/teach.routes.ts` -> `stopLiveKitRoomRecording`).
-   * **Đầu vào / Đầu ra (Input / Output):** Input: `sessionId`, `payload?` (`objectKey`, `markReplayReady`); Output: Trạng thái buổi học và `videoUrl` / `r2PublicUrl`.
-   */
-  stopSessionRecording: (
-    sessionId: string,
-    payload?: { objectKey?: string; markReplayReady?: boolean }
-  ) =>
-    httpRequest<{
-      sessionId: string;
-      status: 'LIVE' | 'SCHEDULED' | 'REPLAY_READY';
-      recording: {
-        isRecording: boolean;
-        egressId?: string;
-        objectKey?: string;
-        publicUrl?: string;
-        stoppedAt?: string;
-      };
-      videoUrl: string;
-      playbackType: 'MP4' | 'HLS' | 'NONE';
-      r2PublicUrl: string;
-    }>(`/teach/sessions/${encodeURIComponent(sessionId)}/recording/stop`, {
-      method: 'POST',
-      body: JSON.stringify(payload || {}),
-    }),
-
-  /**
-   * **Mục tiêu:** Tải dữ liệu bản ghi video (mã hóa Base64 từ trình duyệt) qua Backend để đẩy lên kho lưu trữ đối tượng Cloudflare R2 trong trường hợp không upload trực tiếp bằng Presigned URL.
-   * **Liên kết luồng (Cross-layer):**
-   *   - Gọi từ: `LivestreamClassView.tsx`.
-   *   - Gọi tới: `POST /api/v1/teach/sessions/:sessionId/recording/upload` (`apps/api/src/modules/teach/teach.routes.ts` -> `uploadBufferToR2` ở `r2.service.ts`).
-   * **Đầu vào / Đầu ra (Input / Output):** Input: `sessionId`, `payload` (`base64Data`, `fileName?`, `contentType?`, `markReplayReady?`); Output: `objectKey`, `videoUrl`, `sizeBytes`.
-   */
-  uploadSessionRecordingToR2: (
-    sessionId: string,
-    payload: {
-      fileName?: string;
-      contentType?: string;
-      base64Data: string;
-      markReplayReady?: boolean;
-    }
-  ) =>
-    httpRequest<{
-      sessionId: string;
-      status: 'LIVE' | 'SCHEDULED' | 'REPLAY_READY';
-      objectKey: string;
-      videoUrl: string;
-      sizeBytes: number;
-      recording: {
-        isRecording: boolean;
-        objectKey?: string;
-        publicUrl?: string;
-        stoppedAt?: string;
-      };
-    }>(`/teach/sessions/${encodeURIComponent(sessionId)}/recording/upload`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-
-  /**
    * **Mục tiêu:** Tải tệp video bài giảng thay thế (.mp4 / .webm luồng nhị phân lên tới 500MB, hoặc URL) ở chế độ NHÁP (`SCHEDULED`) để giảng viên kiểm tra trước khi công bố cho học viên.
    */
   uploadSessionDraftVideo: (
@@ -541,22 +364,6 @@ export const teachApi = {
     }>(`/teach/assessments/${encodeURIComponent(assessmentId)}/publish`, {
       method: 'PUT',
       body: JSON.stringify({ status, items }),
-    }),
-
-  /**
-   * **Mục tiêu:** Tạo đường dẫn mời Diễn giả khách mời (One-time Guest Speaker Link) có chữ ký JWT giới hạn thời gian để chuyên gia bên ngoài vào giảng cùng trong phòng Live.
-   * **Liên kết luồng (Cross-layer):**
-   *   - Gọi từ: `InstructorPortalView.tsx`.
-   *   - Gọi tới: `POST /api/v1/teach/sessions/:sessionId/guest-link` (`apps/api/src/modules/teach/teach.routes.ts` — liên kết chéo với `learningApi.verifyGuestSpeakerToken`).
-   * **Đầu vào / Đầu ra (Input / Output):** Input: `sessionId`; Output: `{ sessionId, oneTimeGuestUrl, expiresInHours }`.
-   */
-  createGuestSpeakerLink: (sessionId: string) =>
-    httpRequest<{
-      sessionId: string;
-      oneTimeGuestUrl: string;
-      expiresInHours: number;
-    }>(`/teach/sessions/${encodeURIComponent(sessionId)}/guest-link`, {
-      method: 'POST',
     }),
 
   /**

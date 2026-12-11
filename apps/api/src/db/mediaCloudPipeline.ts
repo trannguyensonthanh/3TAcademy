@@ -8,8 +8,8 @@
  *   3. Hỗ trợ chế độ `--demo-matrix` (chuẩn Production Demo đa tình huống):
  *      - `PY-SQL-2026-K01` (`COMPLETED`): Mở đủ `6/6` Replay + PDF (`an` đã tốt nghiệp, `linh` đủ `6/6` sẵn sàng vào Phòng thi cuối kỳ).
  *      - `AI-ENG-2026-K01` & `SWE-ARCH-2026-K01` (`ONGOING`): Mở `4/6` buổi đầu (`s01..s04` có Replay + PDF + Whisper + RAG),
- *        giữ `s05` & `s06` ở `SCHEDULED` để test trực tiếp **Livestream** (Buổi 5) và **Upload Video/PDF tay trên UI** (Buổi 6).
- *      - `AI-ENG-2026-K02` & `DATA-PIPE-2026-K01` (`OPENING`): Giữ `0/6` ở `SCHEDULED` để test khai giảng Livestream từ Buổi 1.
+ *        giữ `s05` & `s06` ở `SCHEDULED` để test **Upload Video/PDF tay trên UI** (Buổi 5, 6).
+ *      - `AI-ENG-2026-K02` & `DATA-PIPE-2026-K01` (`OPENING`): Giữ `0/6` ở `SCHEDULED` để test khai giảng từ Buổi 1.
  *   4. Chờ đồng bộ (`await`) toàn bộ tác vụ Faster-Whisper ASR + Auto-Chapters + 2D PDF Layout + Neural 1024-dim Embedding
  *      hoàn tất 100%, đồng bộ lại mốc giây `reviewJumpSec` của câu hỏi Quiz và tiến độ xem đa tài khoản khớp thời lượng thật.
  * ============================================================================
@@ -397,7 +397,6 @@ async function reconcileQuizTimestampsAndDemoAccounts(demoMatrix: boolean) {
         sessionId: sess.id,
         lastPositionSec: opts.completed ? 0 : pos,
         maxWatchedSec: pos,
-        attendedLive: opts.completed,
         isCompleted: opts.completed,
         completedAt: opts.completed ? new Date() : null,
         lastActivityAt: new Date(),
@@ -544,7 +543,7 @@ async function runPushCloudAndRag(options: {
       const found = await findSessionFilesAcrossRoots(spec, order);
       if (!found.videoPath && !found.pdfPath) continue;
 
-      // Trong chế độ --demo-matrix, các buổi giữ trống để giảng viên test Livestream / Upload tay trên Web UI
+      // Trong chế độ --demo-matrix, các buổi giữ trống để giảng viên test Upload tay trên Web UI
       // sẽ KHÔNG cần đẩy trước video lên cho những lớp không dùng tới (ví dụ data-pipe chỉ có lớp OPENING giữ 0/6).
       const matchingSessions = allSessions.filter(
         (s) => s.sessionOrder === order && courseCohorts.some((c) => c.id === s.cohortId)
@@ -712,7 +711,7 @@ async function runPushCloudAndRag(options: {
 
         await db.transaction(async (tx) => {
           if (skipVideo) {
-            // Đảm bảo các buổi chừa lại test Livestream / Upload tay sạch sẽ ở trạng thái SCHEDULED
+            // Đảm bảo các buổi chừa lại test Upload tay sạch sẽ ở trạng thái SCHEDULED
             await tx
               .delete(knowledgeChunks)
               .where(

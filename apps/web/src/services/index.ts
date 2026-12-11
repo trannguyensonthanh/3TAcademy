@@ -26,7 +26,7 @@ export * from './auth.api';
 export * from './catalog.api';
 // Miền Thanh toán VietQR SePay & Lịch sử đơn hàng (`/api/v1/orders/*`)
 export * from './order.api';
-// Miền Học tập, Lớp trực tuyến LiveKit/SSE, Tiến độ video & Trợ giảng AI (`/api/v1/me/*`, `/cohorts/*`, `/live/*`, `/ai/tutor/ask`)
+// Miền Học tập, Tiến độ video & Trợ giảng AI (`/api/v1/me/*`, `/cohorts/*`, `/ai/tutor/ask`)
 export * from './learning.api';
 // Miền Đánh giá năng lực, Chấm điểm IRT & Giám sát thi Proctoring CV (`/api/v1/assessments/*`)
 export * from './assessment.api';

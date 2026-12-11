@@ -115,7 +115,6 @@ export const sessionProgress = pgTable(
       .references(() => classSessions.id, { onDelete: 'cascade' }),
     lastPositionSec: integer('last_position_sec').notNull().default(0),
     maxWatchedSec: integer('max_watched_sec').notNull().default(0),
-    attendedLive: boolean('attended_live').notNull().default(false),
     isCompleted: boolean('is_completed').notNull().default(false),
     completedAt: timestamp('completed_at', { withTimezone: true }),
     lastActivityAt: timestamp('last_activity_at', { withTimezone: true }).notNull().defaultNow(),

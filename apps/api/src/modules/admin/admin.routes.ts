@@ -81,7 +81,6 @@ import {
   buildInstructorStaffMap,
 } from '../../db/helpers.js';
 import { buildCertificateRecords } from '../catalog/catalog.routes.js';
-import { broadcastLiveRoomEvent } from '../learning/liveRoom.helpers.js';
 import { computeWeightedCohortScorePct } from '../assessment/skillMasteryModel.js';
 import {
   computeRequiredSessionsCount,
@@ -1098,7 +1097,6 @@ adminRouter.post('/admin/cohorts', validate(createCohortSchema), async (req, res
         topics?: string[];
       };
       const ordNum = mod.order ?? idx + 1;
-      const ordPad = String(ordNum).padStart(2, '0');
       const dtPair = generatedDates[idx];
       const [sess] = await db
         .insert(classSessions)
@@ -1113,7 +1111,6 @@ adminRouter.post('/admin/cohorts', validate(createCohortSchema), async (req, res
             (Array.isArray(mod.topics) ? mod.topics.join(', ') : ''),
           scheduledStart: dtPair?.start ?? null,
           scheduledEnd: dtPair?.end ?? null,
-          livekitRoomName: `${created!.code.toLowerCase()}-s${ordPad}`,
           activityTags: ['THEORY', 'LIVE_CODING'],
           status: 'SCHEDULED',
           durationSeconds: null,
@@ -1951,13 +1948,6 @@ adminRouter.post('/admin/sessions/:sessionId/reset-recording', async (req, res, 
           .catch(() => undefined);
       }
     }
-
-    broadcastLiveRoomEvent(session.id, 'session_status', {
-      sessionId: String(session.id),
-      status: 'SCHEDULED',
-      videoUrl: '',
-      playbackType: 'NONE',
-    });
 
     res.json({
       sessionId: String(session.id),

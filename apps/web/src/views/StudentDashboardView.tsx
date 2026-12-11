@@ -200,7 +200,6 @@ export const StudentDashboardView: React.FC = () => {
     }
   };
 
-  const fallbackLive = sessions.find((s) => s.status === 'LIVE') ?? null;
   const fallbackResume =
     sessions.find((s) => s.status === 'REPLAY_READY' && !s.isCompleted) ??
     sessions.find((s) => s.status === 'REPLAY_READY') ??
@@ -210,7 +209,6 @@ export const StudentDashboardView: React.FC = () => {
   const { data: dashboardSummary } = useAsyncQuery(
     () => studentLearningApi.getDashboardSummary(),
     {
-      liveSession: fallbackLive,
       resumeSession: fallbackResume,
       upcomingTasks,
       streakDays: 0,
@@ -292,12 +290,6 @@ export const StudentDashboardView: React.FC = () => {
     { id: 'SETTINGS', label: 'Tài khoản', path: '/app/settings', icon: Settings },
   ];
 
-  const liveSession =
-    dashboardSummary.liveSession !== undefined
-      ? dashboardSummary.liveSession?.status === 'LIVE'
-        ? dashboardSummary.liveSession
-        : null
-      : fallbackLive;
   const rawResume =
     dashboardSummary.resumeSession !== undefined
       ? dashboardSummary.resumeSession
@@ -330,10 +322,6 @@ export const StudentDashboardView: React.FC = () => {
   const resumeCohort =
     (resumeSession
       ? myEnrolledCohorts.find((c) => String(c.id) === String(resumeSession.cohortId))
-      : undefined) || primaryCohort;
-  const liveCohort =
-    (liveSession
-      ? myEnrolledCohorts.find((c) => String(c.id) === String(liveSession.cohortId))
       : undefined) || primaryCohort;
   const effectiveReceipts =
     orderHistoryData && orderHistoryData.length > 0
@@ -478,7 +466,7 @@ export const StudentDashboardView: React.FC = () => {
               className="relative p-2 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-brand cursor-pointer"
             >
               <Bell className="w-4 h-4 text-ink dark:text-ink-dark" />
-              {(notifications.some((n) => !n.isRead) || Boolean(liveSession)) && (
+              {notifications.some((n) => !n.isRead) && (
                 <span className="w-2 h-2 rounded-full bg-brand absolute top-1.5 right-1.5" />
               )}
             </button>
@@ -499,18 +487,6 @@ export const StudentDashboardView: React.FC = () => {
                     </button>
                   )}
                 </div>
-                {liveSession && liveSession.status === 'LIVE' && liveCohort && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowNotifPopover(false);
-                      navigate(`/live/${liveSession.id}`);
-                    }}
-                    className="w-full text-left p-2.5 rounded-lg bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-300 font-medium cursor-pointer"
-                  >
-                    • Lớp {liveCohort.code} đang diễn ra trực tuyến: {liveSession.title}
-                  </button>
-                )}
                 {notifications.length > 0 ? (
                   <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
                     {notifications.slice(0, 8).map((n) => (
@@ -812,61 +788,6 @@ export const StudentDashboardView: React.FC = () => {
                     </div>
                   </section>
                 </div>
-              )}
-
-              {/* BLOCK 1: LIVE EVENT BANNER (CHỈ HIỂN THỊ KHI GIẢNG VIÊN ĐANG BẬT LIVE) */}
-              {liveSession && liveSession.status === 'LIVE' && liveCohort && (
-                <section
-                  aria-label="Sự kiện lớp học trực tiếp hôm nay"
-                  className="rounded-xl bg-ink text-white border border-slate-800 p-6 space-y-5 shadow-card"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-red-500/20 border border-danger/50 text-danger tabular-nums text-xs font-bold">
-                      <span className="w-2.5 h-2.5 rounded-full bg-danger animate-pulse" />
-                      <span>ĐANG HỌC TRỰC TUYẾN · {liveCohort.name.toUpperCase()}</span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <h2 className="text-xl sm:text-2xl font-bold text-white leading-snug">
-                      ĐANG LIVE — Buổi {liveSession.sessionOrder}: {liveSession.title}
-                    </h2>
-                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-3xl">
-                      Cùng {liveCohort.staff[0]?.fullName || liveSession.hostInstructorName} thực hành và hỏi đáp trực tiếp.
-                    </p>
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-slate-800">
-                    <div className="flex flex-wrap items-center gap-4">
-                      {liveCohort.staff.map((st) => (
-                        <div key={st.id} className="flex items-center gap-2.5">
-                          <AvatarWithFallback
-                            src={st.avatarUrl}
-                            name={st.fullName}
-                            className="w-8 h-8 rounded-full"
-                          />
-                          <div className="text-xs">
-                            <div className="font-semibold text-white">{st.fullName}</div>
-                            <div className="text-[11px] text-slate-400">
-                              Giảng viên phụ trách chính
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/live/${liveSession.id}`)}
-                        className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
-                      >
-                        <Play className="w-4 h-4 fill-current" />
-                        <span>Vào Phòng Học Live Ngay</span>
-                      </button>
-                    </div>
-                  </div>
-                </section>
               )}
 
               {/* BLOCK 2: CONTINUE LEARNING & 7-DAY STREAK */}
@@ -1281,12 +1202,9 @@ export const StudentDashboardView: React.FC = () => {
 
             const totalSessionsCount = sessions.length;
             const completedSessionsCount = sessions.filter((s) => s.isCompleted).length;
-            const liveSessionsCount = sessions.filter(
-              (s) => s.status === 'LIVE' && !s.isCompleted
-            ).length;
             const remainingSessionsCount = Math.max(
               0,
-              totalSessionsCount - completedSessionsCount - liveSessionsCount
+              totalSessionsCount - completedSessionsCount
             );
             const completionRatioPct =
               totalSessionsCount > 0
@@ -1302,13 +1220,6 @@ export const StudentDashboardView: React.FC = () => {
                       countText: `${completedSessionsCount}/${totalSessionsCount} buổi học`,
                       color: '#10B981',
                       description: 'Đã xem video bài giảng và vượt qua bài kiểm tra cuối buổi.',
-                    },
-                    {
-                      label: 'Đang diễn ra trực tuyến',
-                      value: liveSessionsCount,
-                      countText: `${liveSessionsCount}/${totalSessionsCount} buổi học`,
-                      color: '#0EA5E9',
-                      description: 'Đang tham gia ca học trực tuyến cùng giảng viên.',
                     },
                     {
                       label: 'Chưa hoàn thành / Sắp mở lớp',
