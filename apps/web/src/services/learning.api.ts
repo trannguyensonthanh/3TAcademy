@@ -33,11 +33,24 @@ import {
 } from '../types/domain';
 import { QuizEvaluationOutput } from '../utils/academyLogic';
 
+export interface StreakCalendarDayDto {
+  date: string;
+  dayLabel: string;
+  shortDate: string;
+  active: boolean;
+  isToday: boolean;
+}
+
 /** Dữ liệu tổng hợp cho màn hình Bảng điều khiển học viên (`StudentDashboardView`). */
 export interface StudentDashboardSummaryResponse {
   resumeSession: ClassSession | null;
   upcomingTasks: UpcomingTaskItem[];
   streakDays: number;
+  studiedToday?: boolean;
+  streakAtRiskToday?: boolean;
+  longestStreakDays?: number;
+  totalActiveDays?: number;
+  last7Days?: StreakCalendarDayDto[];
   sessions?: ClassSession[];
   notifications?: Notification[];
   attemptTrend?: {

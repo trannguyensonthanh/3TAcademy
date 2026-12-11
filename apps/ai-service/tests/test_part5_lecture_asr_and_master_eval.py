@@ -48,6 +48,9 @@ class _FakeDbConn:
     async def fetch(self, query: str, *args):
         return [{"content": "Tài liệu slide `pgvector`, `HNSW`, `Cross-Encoder`."}]
 
+    async def fetchval(self, query: str, *args):
+        return True
+
     async def execute(self, query: str, *args):
         self.executed_queries.append((query, args))
         return "OK"

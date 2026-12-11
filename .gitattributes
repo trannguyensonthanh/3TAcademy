@@ -1,0 +1,2 @@
+# Preserve exact LF byte offsets for LightGBM serialized model files (tree_sizes byte offsets break under CRLF)
+apps/ai-service/models/analytics/*.txt -text

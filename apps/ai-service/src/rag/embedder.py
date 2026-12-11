@@ -42,9 +42,14 @@ _embed_executor = ThreadPoolExecutor(
 _embedder_lock = threading.Lock()
 _neural_embedder: Any = None
 _loaded_model_name: Optional[str] = None
+_failed_model_name: Optional[str] = None
+_runtime_embedding_override: Optional[str] = None
+_custom_bge_m3_registered: bool = False
+_batch_vector_cache: Dict[Tuple[str, bool, str], Tuple[float, ...]] = {}
 
 _db_sync_lock = asyncio.Lock()
 _db_synced_for_model: Optional[str] = None
+_db_synced_signature: Optional[Tuple[str, int, int, str]] = None
 
 
 def _to_int32(n: int) -> int:
@@ -128,37 +133,133 @@ def compute_feature_hash_embedding_1024(text: str, dims: int = 1024) -> List[flo
     return [round(v / norm, 6) for v in vec]
 
 
+def _ensure_custom_onnx_models_registered() -> None:
+    """Đăng ký sẵn các bản Quantized INT8 ONNX 1024-dim (`multilingual-e5-large` & `BAAI/bge-m3`) vào `FastEmbed`."""
+    global _custom_bge_m3_registered
+    if _custom_bge_m3_registered or not has_package("fastembed"):
+        return
+    try:
+        from fastembed import TextEmbedding
+        from fastembed.common.model_description import ModelSource, PoolingType
+
+        existing = {m["model"].lower() for m in TextEmbedding.list_supported_models()}
+        if "xenova/multilingual-e5-large" not in existing:
+            TextEmbedding.add_custom_model(
+                model="Xenova/multilingual-e5-large",
+                pooling=PoolingType.MEAN,
+                normalization=True,
+                sources=ModelSource(hf="Xenova/multilingual-e5-large"),
+                dim=1024,
+                model_file="onnx/model_quantized.onnx",
+                description="Multilingual-E5-Large 1024-dim Asymmetric Bi-Encoder (Quantized INT8 ONNX, ~536 MB)",
+                license="MIT",
+                size_in_gb=0.54,
+            )
+        for alias in ("BAAI/bge-m3", "Xenova/bge-m3"):
+            if alias.lower() not in existing:
+                TextEmbedding.add_custom_model(
+                    model=alias,
+                    pooling=PoolingType.CLS,
+                    normalization=True,
+                    sources=ModelSource(hf="Xenova/bge-m3"),
+                    dim=1024,
+                    model_file="onnx/model_quantized.onnx",
+                    description="BAAI BGE-M3 Multilingual 1024-dim Dense Bi-Encoder (Quantized INT8 ONNX, ~543 MB)",
+                    license="MIT",
+                    size_in_gb=0.55,
+                )
+        _custom_bge_m3_registered = True
+    except Exception as exc:
+        logger.debug("Custom ONNX model registration note: %s", exc)
+
+
+def _resolve_fastembed_model_id(target_model: str) -> str:
+    """Ánh xạ `intfloat/multilingual-e5-large` sang gói Quantized INT8 ONNX tự chứa (`536 MB`) thay vì bản `.tar.gz` FP32 `2.24 GB` cũ."""
+    if target_model.strip().lower() == "intfloat/multilingual-e5-large":
+        return "Xenova/multilingual-e5-large"
+    return target_model.strip()
+
+
 def get_active_embedding_model_name() -> str:
     return (
-        settings.EMBEDDING_MODEL_NAME
-        or "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+        _runtime_embedding_override
+        or settings.EMBEDDING_MODEL_NAME
+        or "intfloat/multilingual-e5-large"
     ).strip()
 
 
+def set_runtime_embedding_model(model_name: Optional[str]) -> None:
+    """Cho phép chuyển đổi động mô hình Embedding khi chạy Benchmark 3 Backbone và giải phóng sạch RAM."""
+    global _neural_embedder, _loaded_model_name, _failed_model_name, _runtime_embedding_override
+    import gc
+
+    cleaned = (model_name or "").strip() or None
+    if cleaned != _runtime_embedding_override:
+        _runtime_embedding_override = cleaned
+        with _embedder_lock:
+            _neural_embedder = None
+            _loaded_model_name = None
+            _failed_model_name = None
+        _cached_single_neural_1024.cache_clear()
+        _batch_vector_cache.clear()
+        gc.collect()
+
+
 def _get_neural_embedder() -> Any:
-    """Khởi tạo lười singleton `fastembed.TextEmbedding` (tự động nhận CUDA hoặc CPU theo `AI_DEVICE`)."""
-    global _neural_embedder, _loaded_model_name
+    """Khởi tạo lười singleton `fastembed.TextEmbedding` (tự động hạ cấp CUDA -> CPU khi thiếu VRAM/VirtualMem)."""
+    global _neural_embedder, _loaded_model_name, _failed_model_name
     target_model = get_active_embedding_model_name()
     if _neural_embedder is not None and _loaded_model_name == target_model:
         return _neural_embedder
-    if not has_package("fastembed"):
+    if _failed_model_name == target_model or not has_package("fastembed"):
         return None
 
     with _embedder_lock:
         if _neural_embedder is not None and _loaded_model_name == target_model:
             return _neural_embedder
+        if _failed_model_name == target_model:
+            return None
         try:
             from fastembed import TextEmbedding
 
+            _ensure_custom_onnx_models_registered()
             EMBEDDING_MODELS_DIR.mkdir(parents=True, exist_ok=True)
-            _neural_embedder = TextEmbedding(
-                model_name=target_model,
-                cache_dir=str(EMBEDDING_MODELS_DIR),
-                providers=resolve_onnx_providers(),
+            fastembed_id = _resolve_fastembed_model_id(target_model)
+            # Các gói FastEmbed ONNX lượng tử hóa động INT8 (`MatMulInteger` / `DynamicQuantizeLinear`)
+            # chạy thuần trên `CPUExecutionProvider` (AVX2/VNNI) nhanh và tiết kiệm bộ nhớ hơn nhiều so với
+            # `CUDAExecutionProvider` (vốn chèn 336 nút `MemcpyToHost` qua PCIe và cấp phát đệm pinned lớn).
+            is_int8_quantized = (
+                fastembed_id.lower().startswith("xenova/")
+                or "bge-m3" in fastembed_id.lower()
+                or "minilm-l12-v2" in fastembed_id.lower()
+                or fastembed_id.lower().endswith("-q")
             )
+            cpu_threads = max(2, min(4, os.cpu_count() or 4))
+            chosen_providers = (
+                ["CPUExecutionProvider"] if is_int8_quantized else resolve_onnx_providers()
+            )
+            try:
+                _neural_embedder = TextEmbedding(
+                    model_name=fastembed_id,
+                    cache_dir=str(EMBEDDING_MODELS_DIR),
+                    providers=chosen_providers,
+                    threads=cpu_threads,
+                )
+            except Exception as cuda_exc:
+                if "CPUExecutionProvider" in chosen_providers and len(chosen_providers) > 1:
+                    logger.warning("CUDA FastEmbed alloc tight (%s), retrying on CPUExecutionProvider", cuda_exc)
+                    _neural_embedder = TextEmbedding(
+                        model_name=fastembed_id,
+                        cache_dir=str(EMBEDDING_MODELS_DIR),
+                        providers=["CPUExecutionProvider"],
+                        threads=cpu_threads,
+                    )
+                else:
+                    raise
             _loaded_model_name = target_model
             return _neural_embedder
         except Exception as exc:
+            _failed_model_name = target_model
             logger.warning("FastEmbed neural model load failed, using hash fallback: %s", exc)
             return None
 
@@ -231,9 +332,15 @@ def embed_texts_neural_1024(
     if non_empty_indices:
         batch_inputs = [prepared_list[i] for i in non_empty_indices]
         with _embedder_lock:
-            raw_vectors = list(model.embed(batch_inputs))
+            raw_vectors = list(model.embed(batch_inputs, batch_size=8))
+        if len(_batch_vector_cache) > 4096:
+            _batch_vector_cache.clear()
         for idx, raw_vec in zip(non_empty_indices, raw_vectors):
-            results[idx] = project_to_1024_isometric(raw_vec, 1024)
+            proj = project_to_1024_isometric(raw_vec, 1024)
+            results[idx] = proj
+            raw_clean = re.sub(r"\s+", " ", (texts[idx] or "").strip())
+            if raw_clean:
+                _batch_vector_cache[(model_name, is_query, raw_clean)] = tuple(proj)
 
     return results
 
@@ -247,9 +354,13 @@ def compute_semantic_embedding_1024(
         return make_deterministic_vector(1, dims)
 
     if dims == 1024:
+        active_model = get_active_embedding_model_name()
+        pre_cached = _batch_vector_cache.get((active_model, is_query, raw_clean))
+        if pre_cached is not None:
+            return list(pre_cached)
         try:
             cached = _cached_single_neural_1024(
-                get_active_embedding_model_name(), is_query, raw_clean
+                active_model, is_query, raw_clean
             )
             if cached is not None:
                 return list(cached)
@@ -281,15 +392,22 @@ async def embed_query_1024(text: str) -> List[float]:
 
 
 async def sync_all_db_embeddings_neural(pool: Any, force: bool = False) -> Dict[str, int]:
-    """Đồng bộ toàn bộ các bảng có cột `vector(1024)` (`knowledge_chunks`, `courses`, `assessment_items`) sang cùng 1 không gian Neural ONNX."""
-    global _db_synced_for_model
+    """Đồng bộ toàn bộ các bảng có cột `vector(1024)` (`knowledge_chunks`, `courses`, `assessment_items`) sang cùng 1 không gian Neural ONNX.
+
+    Tự động phát hiện cả 2 trường hợp:
+    1. Đổi `EMBEDDING_MODEL_NAME` trong `.env` (ví dụ `MiniLM` <-> `multilingual-e5-large` <-> `BAAI/bge-m3`).
+    2. Người dùng chạy lại `db:seed` hoặc nạp thêm bản ghi mới trong khi service đang hoạt động (kiểm tra chữ ký O(1) `< 0.5ms`).
+    """
+    global _db_synced_for_model, _db_synced_signature
     active_model = get_active_embedding_model_name()
     embedder = _get_neural_embedder()
     if embedder is None:
         _db_synced_for_model = active_model
         return {"chunks": 0, "courses": 0, "assessmentItems": 0}
 
-    is_padded_subspace = "e5-large" not in active_model.lower() and "1024" not in active_model.lower()
+    is_padded_subspace = not any(
+        kw in active_model.lower() for kw in ("e5-large", "bge-m3", "jina-embeddings-v3", "1024")
+    )
 
     async with _db_sync_lock:
         try:
@@ -299,12 +417,25 @@ async def sync_all_db_embeddings_neural(pool: Any, force: bool = False) -> Dict[
             updated_items = 0
 
             async with pool.acquire() as conn:
-                if force or _db_synced_for_model != active_model:
+                sig_row = await conn.fetchrow(
+                    """
+                    SELECT count(*)::int AS cnt,
+                           coalesce(max(id), 0)::int AS max_id,
+                           coalesce((SELECT left(embedding::text, 32) FROM knowledge_chunks ORDER BY id DESC LIMIT 1), '') AS tail_vec
+                    FROM knowledge_chunks
+                    """
+                )
+                cur_cnt = int(sig_row["cnt"]) if sig_row else 0
+                cur_max_id = int(sig_row["max_id"]) if sig_row else 0
+                cur_tail = str(sig_row["tail_vec"] or "") if sig_row else ""
+                probe_sig = (active_model, cur_cnt, cur_max_id, cur_tail)
+                needs_full_resync = force or (_db_synced_for_model != active_model) or (_db_synced_signature != probe_sig)
+
+                if needs_full_resync:
                     chunk_rows = await conn.fetch(
                         "SELECT id, content FROM knowledge_chunks ORDER BY id ASC"
                     )
                 elif is_padded_subspace:
-                    # Phát hiện tức thì các bản ghi mới bị chèn bằng vector băm dự phòng (có thành phần đuôi #1024 khác 0)
                     chunk_rows = await conn.fetch(
                         "SELECT id, content FROM knowledge_chunks WHERE abs((embedding::real[])[1024]) > 1e-6 ORDER BY id ASC"
                     )
@@ -322,7 +453,7 @@ async def sync_all_db_embeddings_neural(pool: Any, force: bool = False) -> Dict[
                     )
                     updated_chunks = len(chunk_rows)
 
-                if force or _db_synced_for_model != active_model:
+                if needs_full_resync:
                     course_rows = await conn.fetch(
                         "SELECT id, title, short_description, slug FROM courses ORDER BY id ASC"
                     )
@@ -362,6 +493,22 @@ async def sync_all_db_embeddings_neural(pool: Any, force: bool = False) -> Dict[
                             [(int(r["id"]), format_pgvector_literal(v)) for r, v in zip(item_rows, i_vecs)],
                         )
                         updated_items = len(item_rows)
+
+                post_sig = await conn.fetchrow(
+                    """
+                    SELECT count(*)::int AS cnt,
+                           coalesce(max(id), 0)::int AS max_id,
+                           coalesce((SELECT left(embedding::text, 32) FROM knowledge_chunks ORDER BY id DESC LIMIT 1), '') AS tail_vec
+                    FROM knowledge_chunks
+                    """
+                )
+                if post_sig:
+                    _db_synced_signature = (
+                        active_model,
+                        int(post_sig["cnt"]),
+                        int(post_sig["max_id"]),
+                        str(post_sig["tail_vec"] or ""),
+                    )
 
             _db_synced_for_model = active_model
             return {

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { aiServiceClient } from '../src/integrations/aiService.client.js';
 import { evaluateDropoutRiskDeterministic } from '../src/integrations/learningAnalytics.service.js';
 
-describe('Learning Analytics & Explainable Early-Warning Dropout Model (V1)', () => {
-  it('keeps newly opened cohorts with 0 REPLAY_READY sessions at LOW risk (zero false alarm) and matches Python AI Service 100%', async () => {
+describe('Learning Analytics & Explainable Early-Warning Dropout Model (V1 Fallback + V2 LightGBM TreeSHAP)', () => {
+  it('keeps newly opened cohorts with 0 REPLAY_READY sessions at LOW risk (zero false alarm) across TS V1 & Python V2', async () => {
     const newOpeningInput = {
       enrollmentId: '901',
       status: 'ACTIVE',
@@ -28,7 +28,7 @@ describe('Learning Analytics & Explainable Early-Warning Dropout Model (V1)', ()
     const pyResp = await aiServiceClient.scoreEnrollmentsDropoutRisk([newOpeningInput]);
     const pyPred = pyResp.predictions[0]!;
     expect(pyPred.riskLevel).toBe('LOW');
-    expect(pyPred.dropoutRiskScore).toBeCloseTo(localPred.dropoutRiskScore, 4);
+    expect(pyPred.dropoutRiskScore).toBeLessThan(0.1);
   }, 15000);
 
   it('detects active academic strugglers early (recent login + repeated failed quizzes + behind pace) with Vietnamese explanations', async () => {
@@ -59,7 +59,8 @@ describe('Learning Analytics & Explainable Early-Warning Dropout Model (V1)', ()
     const pyResp = await aiServiceClient.scoreEnrollmentsDropoutRisk([strugglerInput]);
     const pyPred = pyResp.predictions[0]!;
     expect(pyPred.riskLevel).toBe('HIGH');
-    expect(pyPred.dropoutRiskScore).toBeCloseTo(localPred.dropoutRiskScore, 4);
+    expect(pyPred.dropoutRiskScore).toBeGreaterThanOrEqual(0.65);
+    expect(pyPred.riskReasonsVi.some((r) => r.includes('Buổi 2'))).toBe(true);
   }, 15000);
 
   it('always assigns LOW risk (0.02) to completed or graduated enrollments', () => {

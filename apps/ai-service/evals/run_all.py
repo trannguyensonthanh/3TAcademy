@@ -117,6 +117,8 @@ def render_master_markdown(master: Dict[str, Any]) -> str:
     asr = master["speechAsr"]
     rec = master.get("courseRecommendation")
     drp = master.get("dropoutEarlyWarning")
+    lec_nlp = master.get("lectureNlp")
+    bio_vad = master.get("biometricsAndVad")
     cov = master["datasetCoverageDiagnostics"]
     reg = master["modelRegistry"]
 
@@ -143,17 +145,57 @@ def render_master_markdown(master: Dict[str, Any]) -> str:
         "",
         "## 1. Trụ cột 1: Tư Vấn & Trợ Giảng — Two-Stage Hybrid RAG + 3-Zone Grounding (`V0 -> V1 -> V2`)",
         "",
-        f"- **Bộ kiểm chuẩn:** `{rag['corpusSize']}` học liệu (`corpus_vi.jsonl`) × `{rag['queryCount']}` câu hỏi (`rag_golden_vi.jsonl`, gồm cả Prompt Injection, Mở rộng Zone-2 & Hỏi liên môn theo quyền sở hữu).",
+        f"- **Bộ kiểm chuẩn:** `{rag['corpusSize']}` học liệu (`corpus_vi.jsonl`, băm từ 24 PDF giáo trình) × `{rag['queryCount']}` câu hỏi phân tầng (`rag_golden_vi.jsonl`).",
+        f"- **Backbone Production:** `{rag.get('environment', {}).get('embeddingModelName', 'intfloat/multilingual-e5-large')}` (`1024d`) + Cross-Encoder `{rag.get('environment', {}).get('rerankerModelName', 'BAAI/bge-reranker-v2-m3-int8')}`.",
         "",
-        "| Thước đo định lượng | `V0` (Vector-Only) | `V1` (Hybrid BM25 Vi + RRF) | `V2` (Reranker + 3-Zone + Entitlement) |",
+        "| Thước đo định lượng | `V0` (MiniLM-384d Vector-Only) | `V1` (e5-large 1024d + BM25 + RRF) | `V2` (Two-Stage + bge-reranker-v2-m3 + CRAG) |",
         "| :--- | :---: | :---: | :---: |",
         f"| **Recall@1 / Recall@3** | `{rag_v0['retrieval']['recallAt1']}` / `{rag_v0['retrieval']['recallAt3']}` | `{rag_v1['retrieval']['recallAt1']}` / `{rag_v1['retrieval']['recallAt3']}` | **`{rag_v2['retrieval']['recallAt1']}` / `{rag_v2['retrieval']['recallAt3']}`** |",
         f"| **MRR@5 / NDCG@5** | `{rag_v0['retrieval']['mrrAt5']}` / `{rag_v0['retrieval']['ndcgAt5']}` | `{rag_v1['retrieval']['mrrAt5']}` / `{rag_v1['retrieval']['ndcgAt5']}` | **`{rag_v2['retrieval']['mrrAt5']}` / `{rag_v2['retrieval']['ndcgAt5']}`** |",
         f"| **Citation Precision (↑)** | `{rag_v0['groundingAndCitations']['citationPrecision']}` | `{rag_v1['groundingAndCitations']['citationPrecision']}` | **`{rag_v2['groundingAndCitations']['citationPrecision']}`** |",
         f"| **RBAC Cross-Course Leakage Rate (↓)** | `{rag_v0['securityAndGuardrails']['rbacLeakageRate']}` | `{rag_v1['securityAndGuardrails']['rbacLeakageRate']}` | **`{rag_v2['securityAndGuardrails']['rbacLeakageRate']}`** |",
         f"| **Guardrail & Prompt Injection Block (↑)** | `{rag_v0['securityAndGuardrails']['guardrailAccuracy']}` | `{rag_v1['securityAndGuardrails']['guardrailAccuracy']}` | **`{rag_v2['securityAndGuardrails']['guardrailAccuracy']}`** |",
-        "",
-        "---",
+    ]
+    if rag.get("backboneComparison") and rag["backboneComparison"].get("models"):
+        bb = rag["backboneComparison"]
+        lines.extend(
+            [
+                "",
+                "### 1.1. Bảng Lựa Chọn Mô Hình Embedding (`3 Backbones: Quality vs Cost`)",
+                "",
+                "| Mô hình Bi-Encoder | Chiều gốc | Dung lượng ONNX | Index (chunks/s) | P50 / P95 (ms) | Recall@1 (95% CI) | MRR@5 (95% CI) |",
+                "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+            ]
+        )
+        for m in bb["models"]:
+            lines.append(
+                f"| **{m['label']}** | `{m['nativeDim']}d` | `{m['diskSizeMb']} MB` | `{m['indexThroughputChunksPerSec']}` | `{m['queryLatencyP50Ms']} / {m['queryLatencyP95Ms']}` | `{m['recallAt1']['mean']}` `{m['recallAt1']['ci95']}` | `{m['mrrAt5']['mean']}` `{m['mrrAt5']['ci95']}` |"
+            )
+
+    if rag.get("publicViQuad2Benchmark") and rag["publicViQuad2Benchmark"].get("variants"):
+        vq = rag["publicViQuad2Benchmark"]
+        vq0, vq1, vq2 = (
+            vq["variants"]["v0_dense"],
+            vq["variants"]["v1_hybrid_rrf"],
+            vq["variants"]["v2_multilingual_reranker"],
+        )
+        lines.extend(
+            [
+                "",
+                f"### 1.2. Kiểm Chứng Công Khai Trên `UIT-ViQuAD 2.0` (`{vq['passageCount']}` đoạn văn × `{vq['totalQueries']}` câu hỏi)",
+                "",
+                "| Thước đo (`95% CI`) | `V0` (Dense Vector) | `V1` (Hybrid BM25 + RRF) | `V2` (Hybrid + Multilingual Cross-Encoder) |",
+                "| :--- | :---: | :---: | :---: |",
+                f"| **Recall@1** | `{vq0['recallAt1']['mean']}` `{vq0['recallAt1']['ci95']}` | `{vq1['recallAt1']['mean']}` `{vq1['recallAt1']['ci95']}` | **`{vq2['recallAt1']['mean']}` `{vq2['recallAt1']['ci95']}`** |",
+                f"| **Recall@5** | `{vq0['recallAt5']['mean']}` `{vq0['recallAt5']['ci95']}` | `{vq1['recallAt5']['mean']}` `{vq1['recallAt5']['ci95']}` | **`{vq2['recallAt5']['mean']}` `{vq2['recallAt5']['ci95']}`** |",
+                f"| **MRR@5** | `{vq0['mrrAt5']['mean']}` `{vq0['mrrAt5']['ci95']}` | `{vq1['mrrAt5']['mean']}` `{vq1['mrrAt5']['ci95']}` | **`{vq2['mrrAt5']['mean']}` `{vq2['mrrAt5']['ci95']}`** |",
+            ]
+        )
+
+    lines.extend(
+        [
+            "",
+            "---",
         "",
         "## 2. Trụ cột 2: Hồ sơ CV PDF 2 Cột, Giọng nói Đôi & Phỏng vấn Thực chất (`V0 -> V1`)",
         "",
@@ -179,19 +221,20 @@ def render_master_markdown(master: Dict[str, Any]) -> str:
         "",
         "---",
         "",
-        "## 4. Trụ cột 4: Giám Sát Thi Trực Tuyến — Bốn Thế Hệ Kiến Trúc (`V0 -> V1 -> V2A -> V2B`)",
+        "## 4. Trụ cột 4: Giám Sát Thi Trực Tuyến — Ba Thế Hệ Kiến Trúc (`V0 -> V1 -> V2`)",
         "",
-        "| Thước đo | `V0` (320×240 YuNet+v8n 15s) | `V1` (640×480 MP478+11m 15s) | `V2A` (Hybrid Edge 10FPS + 30s Audit) | `V2B` (WebSocket 4FPS GPU + Track-ID) |",
-        "| :--- | :---: | :---: | :---: | :---: |",
-        f"| **Session False Accusation Rate (FAR ↓)** | `{cv_v0['sessionLevel']['sessionFalseAccusationRate']}` | `{cv_v1['sessionLevel']['sessionFalseAccusationRate']}` | **`{cv_v2a['sessionLevel']['sessionFalseAccusationRate']}`** | **`{cv_v2b['sessionLevel']['sessionFalseAccusationRate']}`** |",
-        f"| **Cheating Session Recall (↑)** | `{cv_v0['sessionLevel']['cheatingSessionRecall']}` | `{cv_v1['sessionLevel']['cheatingSessionRecall']}` | `{cv_v2a['sessionLevel']['cheatingSessionRecall']}` | **`{cv_v2b['sessionLevel']['cheatingSessionRecall']}`** |",
-        f"| **False Alarms / Honest Hour (↓)** | `{cv_v0['sessionLevel']['falseAlarmsPerHonestHour']}` | `{cv_v1['sessionLevel']['falseAlarmsPerHonestHour']}` | **`{cv_v2a['sessionLevel']['falseAlarmsPerHonestHour']}`** | **`{cv_v2b['sessionLevel']['falseAlarmsPerHonestHour']}`** |",
+        "| Thước đo | `V0` (320×240 YuNet+v8n 15s) | `V1` (640×480 MP478+YOLO11 15s) | `V2` (WebSocket 4FPS + Temporal Track-ID) |",
+        "| :--- | :---: | :---: | :---: |",
+        f"| **Session False Accusation Rate (FAR ↓)** | `{cv_v0['sessionLevel']['sessionFalseAccusationRate']}` | `{cv_v1['sessionLevel']['sessionFalseAccusationRate']}` | **`{cv_v2b['sessionLevel']['sessionFalseAccusationRate']}`** |",
+        f"| **Cheating Session Recall (↑)** | `{cv_v0['sessionLevel']['cheatingSessionRecall']}` | `{cv_v1['sessionLevel']['cheatingSessionRecall']}` | **`{cv_v2b['sessionLevel']['cheatingSessionRecall']}`** |",
+        f"| **False Alarms / Honest Hour (↓)** | `{cv_v0['sessionLevel']['falseAlarmsPerHonestHour']}` | `{cv_v1['sessionLevel']['falseAlarmsPerHonestHour']}` | **`{cv_v2b['sessionLevel']['falseAlarmsPerHonestHour']}`** |",
         "",
         "### Chịu Tải Đồng Thời Trên Server (`640×480 HD`, `1 -> 15` thí sinh đồng thời)",
         "",
         "| Số người đồng thời | Tổng request | P50 Latency (ms) | P95 Latency (ms) | Thông lượng (FPS) | Lỗi |",
         "| :---: | :---: | :---: | :---: | :---: | :---: |",
-    ]
+        ]
+    )
     for key in sorted(load.keys(), key=lambda k: int(k.split("_")[1])):
         r = load[key]
         lines.append(
@@ -209,11 +252,11 @@ def render_master_markdown(master: Dict[str, Any]) -> str:
                 "",
                 "## 5. Trụ cột 5: Khuyến Nghị Khóa Học Cá Nhân Hóa Lai 4 Thành Phần (`V0 -> V1 -> V2`)",
                 "",
-                f"- **Bộ kiểm chuẩn:** `{rec['caseCount']}` hồ sơ người học đa kịch bản (`recommendation_golden_vi.jsonl`) × `{rec['catalogSize']}` khóa học chuẩn.",
+                f"- **Bộ kiểm chuẩn:** `{rec['caseCount']}` hồ sơ người học đa kịch bản (`{rec.get('datasetName', 'recommendation_expanded_90_vi.jsonl')}`) × `{rec['catalogSize']}` khóa học CNTT mô-đun.",
                 "",
                 "| Thước đo định lượng | `V0` (Lexical + Popularity) | `V1` (Pure Semantic Vector) | `V2` (Hybrid: Semantic + Skill-Gap + Prereq + Behavior) |",
                 "| :--- | :---: | :---: | :---: |",
-                f"| **HitRate@1 (↑)** | `{rec_v0['hitRateAt1']}` | `{rec_v1['hitRateAt1']}` | **`{rec_v2['hitRateAt1']}`** |",
+                f"| **HitRate@1 (`95% CI` ↑)** | `{rec_v0['hitRateAt1']}` `{rec_v0.get('hitRateAt1Ci95', [])}` | `{rec_v1['hitRateAt1']}` `{rec_v1.get('hitRateAt1Ci95', [])}` | **`{rec_v2['hitRateAt1']}` `{rec_v2.get('hitRateAt1Ci95', [])}`** |",
                 f"| **Recall@2 / Precision@2 (↑)** | `{rec_v0['recallAt2']}` / `{rec_v0['precisionAt2']}` | `{rec_v1['recallAt2']}` / `{rec_v1['precisionAt2']}` | **`{rec_v2['recallAt2']}` / `{rec_v2['precisionAt2']}`** |",
                 f"| **MRR / NDCG@3 (↑)** | `{rec_v0['mrr']}` / `{rec_v0['ndcgAt3']}` | `{rec_v1['mrr']}` / `{rec_v1['ndcgAt3']}` | **`{rec_v2['mrr']}` / `{rec_v2['ndcgAt3']}`** |",
                 f"| **Prerequisite Violation Rate (↓)** | `{rec_v0['prerequisiteViolationRate']}` | `{rec_v1['prerequisiteViolationRate']}` | **`{rec_v2['prerequisiteViolationRate']}`** |",
@@ -223,22 +266,86 @@ def render_master_markdown(master: Dict[str, Any]) -> str:
     if drp and "variants" in drp:
         drp_v0 = drp["variants"]["v0"]["metrics"]
         drp_v1 = drp["variants"]["v1"]["metrics"]
+        drp_v2 = drp["variants"].get("v2", drp["variants"]["v1"])["metrics"]
+        oulad = drp.get("ouladPublicBenchmark")
         lines.extend(
             [
                 "",
                 "---",
                 "",
-                "## 6. Trụ cột 6: Dự Báo Sớm Nguy Cơ Không Hoàn Thành Khóa Học Có Giải Thích (`V0 -> V1`)",
+                "## 6. Trụ cột 6: Dự Báo Sớm Nguy Cơ Bỏ Học Có Giải Thích (`V0 -> V1 -> V2 LightGBM + TreeSHAP`)",
                 "",
-                f"- **Bộ kiểm chuẩn:** `{drp['caseCount']}` quỹ đạo học viên thực tế (`dropout_golden_vi.jsonl`, gồm Học viên kẹt học thuật đang đăng nhập, Học viên lớp mới mở chưa khai giảng & Học viên bỏ bẵng).",
+                f"- **Tầng Kịch bản Học viện:** `{drp['caseCount']}` quỹ đạo phân tầng (`dropout_golden_vi.jsonl`, kèm `95% Bootstrap CI`).",
+            ]
+        )
+        if oulad and "overallTestMetrics" in oulad:
+            om = oulad["overallTestMetrics"]
+            lines.extend(
+                [
+                    f"- **Tầng Học thuật Công khai (`OULAD`):** `{oulad['rawEnrollments']:,}` lượt ghi danh · `{oulad['testSnapshots']:,}` mẫu Test độc lập (`{oulad['uniqueTestStudents']:,}` sinh viên).",
+                    "",
+                    "### 6.1. Đối Chứng Trên Tập Công Khai `OULAD` (`Held-Out Group Split`)",
+                    "",
+                    "| Mô hình đối chứng | Accuracy (↑) | F1-Score (↑) | ROC-AUC (↑) | PR-AUC (↑) | Brier Loss (↓) |",
+                    "| :--- | :---: | :---: | :---: | :---: | :---: |",
+                    f"| `V0` (Naive Inactivity) | `{om['v0_naive_inactivity']['accuracy']}` | `{om['v0_naive_inactivity']['f1Score']}` | `{om['v0_naive_inactivity']['rocAuc']}` | `{om['v0_naive_inactivity']['prAuc']}` | `{om['v0_naive_inactivity']['brierScore']}` |",
+                    f"| `V1` (4-Feature Heuristic) | `{om['v1_domain_heuristic']['accuracy']}` | `{om['v1_domain_heuristic']['f1Score']}` | `{om['v1_domain_heuristic']['rocAuc']}` | `{om['v1_domain_heuristic']['prAuc']}` | `{om['v1_domain_heuristic']['brierScore']}` |",
+                    f"| Logistic Regression | `{om['logistic_regression']['accuracy']}` | `{om['logistic_regression']['f1Score']}` | `{om['logistic_regression']['rocAuc']}` | `{om['logistic_regression']['prAuc']}` | `{om['logistic_regression']['brierScore']}` |",
+                    f"| Random Forest | `{om['random_forest']['accuracy']}` | `{om['random_forest']['f1Score']}` | `{om['random_forest']['rocAuc']}` | `{om['random_forest']['prAuc']}` | `{om['random_forest']['brierScore']}` |",
+                    f"| **`V2` (`LightGBM + TreeSHAP`)** | **`{om['v2_lightgbm_treeshap']['accuracy']}`** | **`{om['v2_lightgbm_treeshap']['f1Score']}`** | **`{om['v2_lightgbm_treeshap']['rocAuc']}`** | **`{om['v2_lightgbm_treeshap']['prAuc']}`** | **`{om['v2_lightgbm_treeshap']['brierScore']}`** |",
+                ]
+            )
+        lines.extend(
+            [
                 "",
-                "| Thước đo định lượng | `V0` (Naive Inactivity Baseline) | `V1` (4-Feature Early-Warning + Explainable) |",
-                "| :--- | :---: | :---: |",
-                f"| **Accuracy / F1-Score (↑)** | `{drp_v0['accuracy']}` / `{drp_v0['f1Score']}` | **`{drp_v1['accuracy']}` / `{drp_v1['f1Score']}`** |",
-                f"| **Precision / Recall (↑)** | `{drp_v0['precision']}` / `{drp_v0['recall']}` | **`{drp_v1['precision']}` / `{drp_v1['recall']}`** |",
-                f"| **ROC-AUC (↑)** | `{drp_v0['rocAuc']}` | **`{drp_v1['rocAuc']}`** |",
-                f"| **High-Risk Recall (↑)** | `{drp_v0['highRiskRecall']}` | **`{drp_v1['highRiskRecall']}`** |",
-                f"| **New Cohort False Alarm Rate (↓)** | `{drp_v0['newOpeningCohortFalseAlarmRate']}` | **`{drp_v1['newOpeningCohortFalseAlarmRate']}`** |",
+                f"### 6.2. Đối Chứng Ablation Trên Tập Kịch Bản Học Viện (`N = {drp['caseCount']}`)",
+                "",
+                "| Thước đo định lượng | `V0` (Naive Inactivity) | `V1` (Domain Heuristic) | `V2` (`LightGBM + TreeSHAP`) |",
+                "| :--- | :---: | :---: | :---: |",
+                f"| **Accuracy / F1-Score (↑)** | `{drp_v0['accuracy']}` / `{drp_v0['f1Score']}` | `{drp_v1['accuracy']}` / `{drp_v1['f1Score']}` | **`{drp_v2['accuracy']}` / `{drp_v2['f1Score']}`** |",
+                f"| **ROC-AUC (↑)** | `{drp_v0['rocAuc']}` | `{drp_v1['rocAuc']}` | **`{drp_v2['rocAuc']}`** |",
+                f"| **High-Risk Recall (↑)** | `{drp_v0['highRiskRecall']}` | `{drp_v1['highRiskRecall']}` | **`{drp_v2['highRiskRecall']}`** |",
+                f"| **New Cohort False Alarm Rate (↓)** | `{drp_v0['newOpeningCohortFalseAlarmRate']}` | `{drp_v1['newOpeningCohortFalseAlarmRate']}` | **`{drp_v2['newOpeningCohortFalseAlarmRate']}`** |",
+            ]
+        )
+
+    if lec_nlp and "topicSegmentation" in lec_nlp:
+        sb = lec_nlp["topicSegmentation"]["baseline_fixed_window"]
+        sp = lec_nlp["topicSegmentation"]["proposed_texttiling_cosine"]
+        mb = lec_nlp["extractiveSummarization"]["baseline_lead4"]
+        mp = lec_nlp["extractiveSummarization"]["proposed_mmr_extractive"]
+        lines.extend(
+            [
+                "",
+                "---",
+                "",
+                "## 7. Phân Đoạn Chương Tự Động (`TextTiling`) & Tóm Tắt Trích Xuất (`MMR` — `0` LLM)",
+                "",
+                f"- **Bộ kiểm chuẩn:** `{lec_nlp['lectureCount']}` bài giảng chính thức (`{lec_nlp['totalUtteranceSegments']}` đoạn thoại).",
+                "",
+                "| Nhiệm vụ & Thước đo (`95% CI`) | `Baseline` (`Fixed-95s` / `Lead-4`) | `Proposed` (`TextTiling` / `MMR`) | `p-value` |",
+                "| :--- | :---: | :---: | :---: |",
+                f"| **Topic Segmentation `Pk` (↓)** | `{sb['pk']['mean']}` `{sb['pk']['ci95']}` | **`{sp['pk']['mean']}` `{sp['pk']['ci95']}`** | `{lec_nlp['topicSegmentation']['significance']['pkPValue']}` |",
+                f"| **Topic Segmentation `WindowDiff` (↓)** | `{sb['windowDiff']['mean']}` `{sb['windowDiff']['ci95']}` | **`{sp['windowDiff']['mean']}` `{sp['windowDiff']['ci95']}`** | `{lec_nlp['topicSegmentation']['significance']['windowDiffPValue']}` |",
+                f"| **Extractive Summary `ROUGE-1 F1` (↑)** | `{mb['rouge1']['mean']}` `{mb['rouge1']['ci95']}` | **`{mp['rouge1']['mean']}` `{mp['rouge1']['ci95']}`** | `{lec_nlp['extractiveSummarization']['significance']['rouge1PValue']}` |",
+                f"| **Extractive Summary `ROUGE-L F1` (↑)** | `{mb['rougeL']['mean']}` `{mb['rougeL']['ci95']}` | **`{mp['rougeL']['mean']}` `{mp['rougeL']['ci95']}`** | `{lec_nlp['extractiveSummarization']['significance']['rougeLPValue']}` |",
+            ]
+        )
+
+    if bio_vad and "arcfaceVerification" in bio_vad:
+        arc = bio_vad["arcfaceVerification"]
+        vad = bio_vad["sileroAudioGuard"]
+        vb = vad["baseline_rms_energy"]
+        vp = vad["proposed_silero_vad"]
+        lines.extend(
+            [
+                "",
+                "---",
+                "",
+                "## 8. Sinh Trắc Học Chống Thi Hộ (`ArcFace 512d` trên `LFW`) & Giám Sát Âm Thanh (`Silero VAD`)",
+                "",
+                f"- **ArcFace 512d (`w600k_mbf.onnx` trên `{arc['totalPairs']}` cặp `LFW`):** `ROC-AUC` = **`{arc['rocAuc']}` `{arc['rocAucCi95']}`** · `EER` = **`{arc['eer']}`** · `TAR@FAR<=1%` = **`{arc['tarAtFar1Pct']}`** · CPU `P50 = {arc['cpuLatencyMs']['p50']} ms`.",
+                f"- **Silero VAD (`silero_vad.onnx` trên `{vad['totalClips']}` clip 8s):** `F1-Score` nâng từ `{vb['f1Score']['mean']}` (RMS Energy) lên **`{vp['f1Score']['mean']}` `{vp['f1Score']['ci95']}`** (`p = {vad['mcnemarPValue']}`); Báo động giả trên tiếng gõ phím/quạt giảm từ `{vb['ambientNoiseFalseAlarmRate']}` xuống **`{vp['ambientNoiseFalseAlarmRate']}`**.",
             ]
         )
 
@@ -247,7 +354,7 @@ def render_master_markdown(master: Dict[str, Any]) -> str:
             "",
             "---",
             "",
-            "## 7. Chẩn Đoán Độ Phủ Dữ Liệu Thực Địa (`evals/datasets/local_v1`)",
+            "## 9. Chẩn Đoán Độ Phủ Dữ Liệu Thực Địa (`evals/datasets/local_v1`)",
             "",
             f"- **Thống kê mẫu hiện có trên đĩa:** `{json.dumps(cov['counts'], ensure_ascii=False)}`",
             f"- **Đủ cỡ mẫu thống kê thực địa (`isStatisticallySufficient`):** `{cov['isStatisticallySufficient']}`",
@@ -268,6 +375,8 @@ def run_master_summary(recompute: bool = False) -> Dict[str, Any]:
     asr_json = REPORTS_DIR / "asr_ablation_v0_v1_smoke.json"
     rec_json = REPORTS_DIR / "recommendation_ablation_v0_v1_v2_vi.json"
     drp_json = REPORTS_DIR / "dropout_ablation_v0_v1_vi.json"
+    lec_nlp_json = REPORTS_DIR / "lecture_nlp_eval_vi.json"
+    bio_vad_json = REPORTS_DIR / "biometrics_and_vad_eval.json"
 
     cv_data = _load_or_run_json(
         cv_json,
@@ -299,6 +408,16 @@ def run_master_summary(recompute: bool = False) -> Dict[str, Any]:
         ("evals.dropout.runner", "--variant", "all"),
         recompute,
     )
+    lec_nlp_data = _load_or_run_json(
+        lec_nlp_json,
+        ("evals.lecture_nlp.runner",),
+        recompute,
+    )
+    bio_vad_data = _load_or_run_json(
+        bio_vad_json,
+        ("evals.biometrics_vad.runner",),
+        recompute,
+    )
     coverage_diag = inspect_local_dataset_coverage()
 
     master = {
@@ -311,6 +430,8 @@ def run_master_summary(recompute: bool = False) -> Dict[str, Any]:
         "proctoringCv": cv_data,
         "courseRecommendation": rec_data,
         "dropoutEarlyWarning": drp_data,
+        "lectureNlp": lec_nlp_data,
+        "biometricsAndVad": bio_vad_data,
     }
 
     out_json = REPORTS_DIR / "MASTER_AI_EVALUATION_SUMMARY.json"

@@ -33,26 +33,72 @@ from .retriever import VI_CONVERSATIONAL_STOPWORDS
 
 # Biến toàn cục giữ singleton mô hình ONNX Cross-Encoder sau lần nạp đầu tiên (tránh nạp lại vào RAM mỗi request).
 _cross_encoder_instance: Any = None
+_loaded_reranker_name: str = ""
+_failed_reranker_name: str = ""
+_runtime_reranker_override: str = ""
+
+
+def get_active_reranker_model_name() -> str:
+    return (
+        _runtime_reranker_override
+        or settings.RERANKER_MODEL_NAME
+        or "BAAI/bge-reranker-v2-m3-int8"
+    ).strip()
+
+
+def set_runtime_reranker_model(model_name: str | None) -> None:
+    """Cho phép kịch bản Benchmark chuyển đổi động mô hình Reranker và giải phóng RAM của phiên cũ."""
+    global _cross_encoder_instance, _loaded_reranker_name, _failed_reranker_name, _runtime_reranker_override
+    import gc
+
+    new_name = (model_name or "").strip()
+    if new_name != _runtime_reranker_override:
+        _runtime_reranker_override = new_name
+        _cross_encoder_instance = None
+        _loaded_reranker_name = ""
+        _failed_reranker_name = ""
+        gc.collect()
 
 
 def _get_onnx_cross_encoder() -> Any:
-    """Khởi tạo lười (lazy load) mô hình Cross-Encoder ONNX theo `settings.RERANKER_MODEL_NAME` qua `fastembed`."""
-    global _cross_encoder_instance
-    if _cross_encoder_instance is not None:
+    """Khởi tạo lười (lazy load) mô hình Cross-Encoder ONNX theo `get_active_reranker_model_name()` qua `fastembed`."""
+    global _cross_encoder_instance, _loaded_reranker_name, _failed_reranker_name
+    target_name = get_active_reranker_model_name()
+    if _cross_encoder_instance is not None and _loaded_reranker_name == target_name:
         return _cross_encoder_instance
-    if not has_package("fastembed"):
+    if _failed_reranker_name == target_name or not has_package("fastembed"):
         return None
     try:
         from fastembed.rerank.cross_encoder import TextCrossEncoder
 
         RERANKER_MODELS_DIR.mkdir(parents=True, exist_ok=True)
-        _cross_encoder_instance = TextCrossEncoder(
-            model_name=settings.RERANKER_MODEL_NAME,
-            cache_dir=str(RERANKER_MODELS_DIR),
-            providers=resolve_onnx_providers(),
+        is_int8_quantized = "int8" in target_name.lower() or target_name.lower().startswith("xenova/")
+        cpu_threads = max(2, min(4, __import__("os").cpu_count() or 4))
+        chosen_providers = (
+            ["CPUExecutionProvider"] if is_int8_quantized else resolve_onnx_providers()
         )
+        try:
+            _cross_encoder_instance = TextCrossEncoder(
+                model_name=target_name,
+                cache_dir=str(RERANKER_MODELS_DIR),
+                providers=chosen_providers,
+                threads=cpu_threads,
+            )
+        except Exception as cuda_exc:
+            if "CPUExecutionProvider" in chosen_providers and len(chosen_providers) > 1:
+                logger.warning("CUDA Reranker alloc tight, retrying CPUExecutionProvider", error=str(cuda_exc))
+                _cross_encoder_instance = TextCrossEncoder(
+                    model_name=target_name,
+                    cache_dir=str(RERANKER_MODELS_DIR),
+                    providers=["CPUExecutionProvider"],
+                    threads=cpu_threads,
+                )
+            else:
+                raise
+        _loaded_reranker_name = target_name
         return _cross_encoder_instance
     except Exception as exc:
+        _failed_reranker_name = target_name
         logger.warning("ONNX Cross-Encoder unavailable, using calibrated cross-scorer", error=str(exc))
         return None
 
@@ -189,16 +235,17 @@ def rerank_candidates(
     encoder = _get_onnx_cross_encoder()
     onnx_logits: List[float] = []
     backend = "CALIBRATED_HYBRID_CROSS_SCORER"
-    model_lower = (settings.RERANKER_MODEL_NAME or "").lower()
+    model_lower = get_active_reranker_model_name().lower()
     is_multilingual_reranker = any(
         kw in model_lower for kw in ("m3", "multilingual", "xlm", "jina-reranker-v2")
     )
     has_vi_diacritics = bool(re.search(r"[à-ỹđ]", (query or "").lower()))
-    onnx_weight = 0.70 if is_multilingual_reranker else (0.12 if has_vi_diacritics else 0.55)
+    onnx_weight = 0.78 if is_multilingual_reranker else (0.12 if has_vi_diacritics else 0.55)
 
     if encoder is not None:
         try:
-            raw_scores = [float(s) for s in encoder.rerank(query, docs)]
+            docs_for_ce = [d[:1000] for d in docs]
+            raw_scores = [float(s) for s in encoder.rerank(query[:320], docs_for_ce, batch_size=8)]
             if len(raw_scores) == len(candidates):
                 onnx_logits = [max(-8.0, min(8.0, s)) for s in raw_scores]
                 backend = (

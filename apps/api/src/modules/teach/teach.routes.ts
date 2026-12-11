@@ -68,6 +68,7 @@ import {
 import { requireAuth, requireRole } from '../../middlewares/auth.js';
 import { validate } from '../../middlewares/validate.js';
 import { aiServiceClient } from '../../integrations/aiService.client.js';
+import { resolveDisplayableProctoringImageUrl } from '../../integrations/proctoringStorage.service.js';
 import {
   dispatchAiStudyReminderForEnrollment,
   runAutomatedStudyReminderSweep,
@@ -679,68 +680,183 @@ teachRouter.get('/teach/schedule', async (req, res, next) => {
 
     const upcomingSessions = formattedSessions.filter((s) => s.status === 'SCHEDULED');
 
-    const examReviews = allAttempts.map((att) => {
-      const stuProf = profileMap.get(att.accountId);
-      const stuAcc = accountMap.get(att.accountId);
+    const instructorSessionIds = new Set(sessions.map((s) => s.id));
+    const instructorCohortIdSet = new Set(instructorCohortIds);
+
+    const inferEventCategory = (
+      eventType: string
+    ): 'CAMERA_CV' | 'AUDIO_VAD' | 'BROWSER_GUARD' => {
+      const upper = (eventType || '').toUpperCase();
+      if (upper.includes('AUDIO') || upper.includes('SPEECH') || upper.includes('VOICE')) {
+        return 'AUDIO_VAD';
+      }
+      if (
+        upper.includes('TAB') ||
+        upper.includes('FOCUS') ||
+        upper.includes('FULLSCREEN') ||
+        upper.includes('DEVTOOLS') ||
+        upper.includes('CLIPBOARD')
+      ) {
+        return 'BROWSER_GUARD';
+      }
+      return 'CAMERA_CV';
+    };
+
+    // Chỉ lấy đúng Kỳ thi Tốt nghiệp Cuối khóa (`FINAL_EXAM`) thuộc lớp Giảng viên phụ trách (loại bỏ toàn bộ bài Quiz cuối buổi `SESSION_ASSIGNMENT` không bật giám sát)
+    const scopedFinalExamAttempts = allAttempts.filter((att) => {
       const ass = assessmentMap.get(att.assessmentId);
-      const cohort = ass ? cohortMap.get(ass.cohortId) : undefined;
-      const evts = allProcEvents.filter((e) => e.attemptId === att.id);
-      const firstEvt = evts[0];
-      const scorePct = Math.round(Number(att.scorePct ?? 0));
-      const scoreOutOf10 = (scorePct / 10).toFixed(1);
-
-      const decision: 'PENDING' | 'APPROVED' | 'RETAKE_REQUIRED' =
-        att.integrityStatus === 'CLEARED_BY_INSTRUCTOR'
-          ? 'APPROVED'
-          : att.integrityStatus === 'CONFIRMED_CHEAT'
-            ? 'RETAKE_REQUIRED'
-            : 'PENDING';
-
-      const cameraFlagReason =
-        att.verdictNote ||
-        (firstEvt
-          ? (firstEvt.details as { note?: string })?.note ||
-            `Cảnh báo ${firstEvt.eventType} (+${firstEvt.riskDelta} điểm rủi ro)`
-          : 'Không phát hiện bất thường.');
-
-      const evidenceEvents = evts.map((ev) => ({
-        id: String(ev.id),
-        eventType: ev.eventType,
-        timestamp: formatSecondsToMmSs(ev.videoOffsetSec ?? 0),
-        riskDelta: Number(ev.riskDelta ?? 0),
-        snapshotUrl:
-          ev.snapshotR2Key ||
-          (ev.details as { evidenceUrl?: string })?.evidenceUrl ||
-          '',
-        note:
-          (ev.details as { note?: string })?.note ||
-          `Sự kiện ${ev.eventType} (+${ev.riskDelta} điểm rủi ro)`,
-      }));
-      const firstPhotoEvt = evidenceEvents.find((e) => Boolean(e.snapshotUrl));
-
-      return {
-        id: String(att.id),
-        attemptId: String(att.id),
-        studentName: stuProf?.fullName || stuAcc?.email || '',
-        studentEmail: stuAcc?.email || '',
-        studentFaceReferenceUrl: stuProf?.faceReferenceR2Key || '',
-        cohortCode: cohort?.code || '',
-        examTitle: ass?.title || '',
-        mcqScore: `${scoreOutOf10}/10 (${scorePct}%)`,
-        submittedAt: (att.submittedAt || att.startedAt).toLocaleString('vi-VN'),
-        scorePercent: scorePct,
-        totalRiskScore: Number(att.totalRiskScore ?? 0),
-        integrityStatus: att.integrityStatus,
-        cameraFlagReason,
-        cameraTimestamp: firstEvt
-          ? formatSecondsToMmSs(firstEvt.videoOffsetSec ?? 0)
-          : '00:00',
-        snapshotNote: cameraFlagReason,
-        evidencePhotoUrl: firstPhotoEvt?.snapshotUrl || '',
-        evidenceEvents,
-        decision,
-      };
+      if (!ass || ass.purpose !== 'FINAL_EXAM') return false;
+      if (req.user!.role !== 'ADMIN' && !instructorCohortIdSet.has(ass.cohortId)) {
+        return false;
+      }
+      const hasEvts = allProcEvents.some((e) => e.attemptId === att.id);
+      return Boolean(att.submittedAt) || hasEvts || Number(att.totalRiskScore ?? 0) > 0;
     });
+
+    const examReviews = scopedFinalExamAttempts
+      .map((att) => {
+        const stuProf = profileMap.get(att.accountId);
+        const stuAcc = accountMap.get(att.accountId);
+        const ass = assessmentMap.get(att.assessmentId);
+        const cohort = ass ? cohortMap.get(ass.cohortId) : undefined;
+
+        // Sắp xếp sự kiện theo đúng trục thời gian làm bài (`videoOffsetSec` tăng dần -> `occurredAt` tăng dần)
+        const evtsSorted = allProcEvents
+          .filter((e) => e.attemptId === att.id)
+          .sort((a, b) => {
+            const secDiff = Number(a.videoOffsetSec ?? 0) - Number(b.videoOffsetSec ?? 0);
+            if (secDiff !== 0) return secDiff;
+            return a.occurredAt.getTime() - b.occurredAt.getTime();
+          });
+
+        // Gộp các nhịp cảnh báo liên tiếp cùng loại trong khoảng <= 6 giây để tránh spam danh sách, giữ ảnh chụp rõ nhất
+        const mergedEvents: Array<{
+          id: string;
+          eventType: string;
+          category: 'CAMERA_CV' | 'AUDIO_VAD' | 'BROWSER_GUARD';
+          offsetSec: number;
+          endOffsetSec: number;
+          timestamp: string;
+          occurrenceCount: number;
+          confidence: number;
+          riskDelta: number;
+          snapshotUrl: string;
+          note: string;
+        }> = [];
+
+        for (const ev of evtsSorted) {
+          const offsetSec = Math.max(0, Number(ev.videoOffsetSec ?? 0));
+          const rawSnap =
+            ev.snapshotR2Key || (ev.details as { evidenceUrl?: string })?.evidenceUrl || '';
+          const snapUrl = resolveDisplayableProctoringImageUrl(rawSnap);
+          const evDelta = Number(ev.riskDelta ?? 0);
+          const evConf = Number(ev.confidence ?? 0.9);
+          const evNote =
+            (ev.details as { note?: string })?.note ||
+            `Sự kiện ${ev.eventType} (+${evDelta} điểm rủi ro)`;
+          const prev = mergedEvents[mergedEvents.length - 1];
+
+          if (
+            prev &&
+            prev.eventType === ev.eventType &&
+            offsetSec - prev.endOffsetSec <= 6
+          ) {
+            prev.endOffsetSec = offsetSec;
+            prev.occurrenceCount += 1;
+            prev.riskDelta = Math.round((prev.riskDelta + evDelta) * 100) / 100;
+            prev.confidence = Math.max(prev.confidence, evConf);
+            if (!prev.snapshotUrl && snapUrl) {
+              prev.snapshotUrl = snapUrl;
+            }
+            prev.timestamp =
+              prev.endOffsetSec > prev.offsetSec
+                ? `${formatSecondsToMmSs(prev.offsetSec)}–${formatSecondsToMmSs(prev.endOffsetSec)}`
+                : formatSecondsToMmSs(prev.offsetSec);
+          } else {
+            mergedEvents.push({
+              id: String(ev.id),
+              eventType: ev.eventType,
+              category: inferEventCategory(ev.eventType),
+              offsetSec,
+              endOffsetSec: offsetSec,
+              timestamp: formatSecondsToMmSs(offsetSec),
+              occurrenceCount: 1,
+              confidence: evConf,
+              riskDelta: evDelta,
+              snapshotUrl: snapUrl,
+              note: evNote,
+            });
+          }
+        }
+
+        const totalRiskScore = Number(att.totalRiskScore ?? 0);
+        const hasAlerts =
+          mergedEvents.length > 0 ||
+          totalRiskScore > 0 ||
+          att.integrityStatus === 'FLAGGED' ||
+          att.integrityStatus === 'CONFIRMED_CHEAT';
+
+        const scorePct = Math.round(Number(att.scorePct ?? 0));
+        const scoreOutOf10 = (scorePct / 10).toFixed(1);
+
+        const decision: 'PENDING' | 'APPROVED' | 'RETAKE_REQUIRED' =
+          att.integrityStatus === 'CLEARED_BY_INSTRUCTOR'
+            ? 'APPROVED'
+            : att.integrityStatus === 'CONFIRMED_CHEAT'
+              ? 'RETAKE_REQUIRED'
+              : hasAlerts
+                ? 'PENDING'
+                : 'APPROVED';
+
+        const primaryPhotoEvt = mergedEvents.find((e) => Boolean(e.snapshotUrl));
+        const primaryEvt = primaryPhotoEvt || mergedEvents[0];
+
+        const cameraFlagReason =
+          att.verdictNote ||
+          (primaryEvt
+            ? primaryEvt.note
+            : 'Không phát hiện dấu hiệu bất thường trong suốt ca thi.');
+
+        return {
+          id: String(att.id),
+          attemptId: String(att.id),
+          studentName: stuProf?.fullName || stuAcc?.email || '',
+          studentEmail: stuAcc?.email || '',
+          studentFaceReferenceUrl: resolveDisplayableProctoringImageUrl(
+            stuProf?.faceReferenceR2Key
+          ),
+          cohortCode: cohort?.code || '',
+          examTitle: ass?.title || '',
+          mcqScore: `${scoreOutOf10}/10 (${scorePct}%)`,
+          submittedAt: (att.submittedAt || att.startedAt).toLocaleString('vi-VN'),
+          submittedEpochMs: (att.submittedAt || att.startedAt).getTime(),
+          scorePercent: scorePct,
+          totalRiskScore,
+          hasAlerts,
+          autoClean: !hasAlerts && att.integrityStatus === 'CLEAN',
+          integrityStatus: att.integrityStatus,
+          cameraFlagReason,
+          cameraTimestamp: primaryEvt ? primaryEvt.timestamp : '00:00',
+          snapshotNote: cameraFlagReason,
+          evidencePhotoUrl: primaryPhotoEvt?.snapshotUrl || '',
+          evidenceEvents: mergedEvents,
+          decision,
+        };
+      })
+      .sort((a, b) => {
+        const rank = (r: { decision: string; hasAlerts: boolean }) =>
+          r.decision === 'PENDING' && r.hasAlerts
+            ? 0
+            : r.hasAlerts
+              ? 1
+              : 2;
+        const rDiff = rank(a) - rank(b);
+        if (rDiff !== 0) return rDiff;
+        if (b.totalRiskScore !== a.totalRiskScore) {
+          return b.totalRiskScore - a.totalRiskScore;
+        }
+        return b.submittedEpochMs - a.submittedEpochMs;
+      });
 
     const formattedEnrollments =
       req.user!.role === 'ADMIN'
@@ -749,9 +865,6 @@ teachRouter.get('/teach/schedule', async (req, res, next) => {
         ? await buildFormattedEnrollments(instructorCohortIds)
         : [];
     const formattedDiscussions = await buildFormattedDiscussionsForSessions(sessions);
-
-    const instructorSessionIds = new Set(sessions.map((s) => s.id));
-    const instructorCohortIdSet = new Set(instructorCohortIds);
 
     const scopedAttachments = allAttachments.filter((att) =>
       instructorSessionIds.has(att.sessionId)
@@ -2165,15 +2278,35 @@ teachRouter.post('/teach/sessions/:sessionId/generate-quiz', async (req, res, ne
       session.descriptionMd ||
       session.title;
 
-    const forceRegenerate = Boolean(req.body?.forceRegenerate);
-    const requestedQuestionCount = Math.min(
-      15,
-      Math.max(4, Number(req.body?.questionCount) || 4)
-    );
-    let finalItems = existingItems;
+    const rawMode = String(req.body?.mode || '').toUpperCase();
+    const generationMode: 'REPLACE' | 'APPEND' = rawMode === 'APPEND' ? 'APPEND' : 'REPLACE';
+    const rawDifficulty = String(req.body?.difficulty || 'MIXED').toUpperCase();
+    const difficulty: 'EASY' | 'MEDIUM' | 'HARD' | 'MIXED' =
+      rawDifficulty === 'EASY' ||
+      rawDifficulty === 'MEDIUM' ||
+      rawDifficulty === 'HARD' ||
+      rawDifficulty === 'MIXED'
+        ? rawDifficulty
+        : 'MIXED';
+    const instructorPrompt =
+      typeof req.body?.instructorPrompt === 'string'
+        ? req.body.instructorPrompt.trim().slice(0, 2500)
+        : typeof req.body?.customPrompt === 'string'
+          ? req.body.customPrompt.trim().slice(0, 2500)
+          : '';
 
-    // Nếu yêu cầu sinh mới lại (sau khi upload Video + PDF thật), dọn sạch các câu hỏi cũ chưa bị lịch sử làm bài tham chiếu
-    if (forceRegenerate && existingItems.length > 0) {
+    const parsedCount = Number(req.body?.questionCount);
+    const requestedQuestionCount = Number.isFinite(parsedCount) && parsedCount >= 1
+      ? Math.min(25, Math.max(1, Math.round(parsedCount)))
+      : 5;
+
+    let retainedItems = existingItems;
+    // Ở chế độ REPLACE (mặc định khi giảng viên bấm tạo bộ đề mới), dọn các câu nháp cũ chưa có lịch sử làm bài tham chiếu
+    const shouldReplaceDraft =
+      generationMode === 'REPLACE' &&
+      (req.body?.forceRegenerate !== false);
+
+    if (shouldReplaceDraft && existingItems.length > 0) {
       const existingIds = existingItems.map((it) => it.id);
       const referenced = await db
         .select({ itemId: submissionAnswers.itemId })
@@ -2185,9 +2318,15 @@ teachRouter.post('/teach/sessions/:sessionId/generate-quiz', async (req, res, ne
         await db
           .delete(assessmentItems)
           .where(inArray(assessmentItems.id, deletableIds));
-        finalItems = existingItems.filter((it) => refSet.has(it.id));
+        retainedItems = existingItems.filter((it) => refSet.has(it.id));
       }
     }
+
+    let finalItems = retainedItems;
+    const shouldInsertNewGenerated =
+      generationMode === 'APPEND' ||
+      shouldReplaceDraft ||
+      retainedItems.length === 0;
 
     try {
       const aiGenerated = await aiServiceClient.generateQuizDraft(
@@ -2195,16 +2334,18 @@ teachRouter.post('/teach/sessions/:sessionId/generate-quiz', async (req, res, ne
           sessionId: session.id,
           sessionTitle: session.title,
           transcriptText,
-          skillIds: [primarySkillId, secondarySkillId],
+          skillIds: cSkillIds.length > 0 ? cSkillIds : [primarySkillId, secondarySkillId],
           questionCount: requestedQuestionCount,
+          difficulty,
+          instructorPrompt,
         },
         req.correlationId
       );
 
       if (
+        shouldInsertNewGenerated &&
         Array.isArray(aiGenerated.generated_items) &&
-        aiGenerated.generated_items.length > 0 &&
-        finalItems.length === 0
+        aiGenerated.generated_items.length > 0
       ) {
         const videoChunks = sessChunks.filter(
           (c) => c.sourceType === 'VIDEO_TRANSCRIPT' && typeof c.startSec === 'number'
@@ -2226,6 +2367,14 @@ teachRouter.post('/teach/sessions/:sessionId/generate-quiz', async (req, res, ne
             if (hay.includes(kw)) hits += 1;
           }
           return hits;
+        };
+
+        const baseOrderOffset = generationMode === 'APPEND' ? retainedItems.length : retainedItems.length;
+        const difficultyBadgeMap: Record<typeof difficulty, string> = {
+          EASY: 'Mức cơ bản',
+          MEDIUM: 'Mức trung bình',
+          HARD: 'Tình huống nâng cao',
+          MIXED: 'Đánh giá năng lực',
         };
 
         const inserted = await db
@@ -2286,23 +2435,31 @@ teachRouter.post('/teach/sessions/:sessionId/generate-quiz', async (req, res, ne
 
               const slideLabel =
                 bestDocChunk && typeof bestDocChunk.pageNumber === 'number'
-                  ? `Buổi ${session.sessionOrder} · Tài liệu PDF (Phần ${bestDocChunk.pageNumber})`
+                  ? `Buổi ${session.sessionOrder} · Tài liệu PDF (Trang ${bestDocChunk.pageNumber})`
                   : docChunks.length > 0
                     ? `Buổi ${session.sessionOrder} · Tài liệu PDF đi kèm`
                     : `Buổi ${session.sessionOrder} · Nội dung trọng tâm`;
 
+              const itemNumber = baseOrderOffset + idx + 1;
               return {
                 assessmentId: quiz!.id,
-                skillId: gi.skillId ?? (idx % 2 === 0 ? primarySkillId : secondarySkillId),
-                itemOrder: idx + 1,
+                skillId:
+                  gi.skillId && skillMap.has(gi.skillId)
+                    ? gi.skillId
+                    : cSkillIds.length > 0
+                      ? cSkillIds[idx % cSkillIds.length]!
+                      : idx % 2 === 0
+                        ? primarySkillId
+                        : secondarySkillId,
+                itemOrder: itemNumber,
                 itemType: 'SINGLE_CHOICE' as const,
                 points: '10.00',
                 promptConfig: {
-                  number: idx + 1,
-                  prompt: gi.prompt || `Câu ${idx + 1}: Nội dung trọng tâm của ${session.title}?`,
+                  number: itemNumber,
+                  prompt: gi.prompt || `Câu ${itemNumber}: Nội dung trọng tâm của ${session.title}?`,
                   options: opts,
                   slideLabel,
-                  scenarioTag: idx % 2 === 0 ? 'Tình huống thực chiến' : 'Bản chất cơ chế',
+                  scenarioTag: difficultyBadgeMap[difficulty],
                 },
                 gradingConfig: {
                   correctIndex: correctIdx,
@@ -2316,16 +2473,20 @@ teachRouter.post('/teach/sessions/:sessionId/generate-quiz', async (req, res, ne
             })
           )
           .returning();
-        finalItems = inserted;
+        finalItems = generationMode === 'APPEND' ? [...retainedItems, ...inserted] : [...retainedItems, ...inserted];
       }
     } catch {
       // Keep DB items or create deterministic topic items if assessment had 0 items
     }
 
     if (finalItems.length === 0) {
-      const fallbackSeeds = [0, 1, 2, 3].map((idx) => {
+      const seedIndexes = Array.from({ length: requestedQuestionCount }, (_, i) => i);
+      const fallbackSeeds = seedIndexes.map((idx) => {
         const maxVideoSec = Math.max(45, (session.durationSeconds || 90) - 15);
-        const jumpSec = Math.min(maxVideoSec, Math.max(5, Math.round(((idx + 1) / 5) * maxVideoSec)));
+        const jumpSec = Math.min(
+          maxVideoSec,
+          Math.max(5, Math.round(((idx + 1) / (requestedQuestionCount + 1)) * maxVideoSec))
+        );
         const correctIdx = idx % 4;
         const options = [0, 1, 2, 3].map((optIdx) =>
           optIdx === correctIdx
@@ -2371,6 +2532,75 @@ teachRouter.post('/teach/sessions/:sessionId/generate-quiz', async (req, res, ne
     next(err);
   }
 });
+
+/**
+ * Route `POST /api/v1/teach/voice-prompt/transcribe` — Gỡ băng giọng nói Giảng viên qua Faster-Whisper
+ * để nhập nhanh định hướng ra đề trắc nghiệm (`instructorPrompt`).
+ */
+const voicePromptTranscribeSchema = z.object({
+  audioBase64: z.string().min(32),
+  mimeType: z.string().optional(),
+  sessionId: z.union([z.string(), z.number()]).optional(),
+});
+
+teachRouter.post(
+  '/teach/voice-prompt/transcribe',
+  validate(voicePromptTranscribeSchema),
+  async (req, res, next) => {
+    try {
+      const { audioBase64, mimeType, sessionId } = req.body;
+      const contextHints: string[] = [
+        'câu hỏi trắc nghiệm',
+        'độ khó',
+        'tình huống thực hành',
+        'PostgreSQL',
+        'Many-to-Many',
+        'Python',
+        'Redis',
+        'RAG',
+      ];
+
+      if (sessionId != null && String(sessionId).trim() !== '') {
+        const session = await resolveSession(String(sessionId));
+        if (session) {
+          contextHints.unshift(session.title);
+          const [cohort] = await db
+            .select()
+            .from(cohorts)
+            .where(eq(cohorts.id, session.cohortId))
+            .limit(1);
+          if (cohort) {
+            const cSkillRows = await db
+              .select({ name: skills.name, code: skills.code })
+              .from(courseSkills)
+              .innerJoin(skills, eq(courseSkills.skillId, skills.id))
+              .where(eq(courseSkills.courseId, cohort.courseId));
+            for (const sk of cSkillRows) {
+              contextHints.push(sk.name, sk.code);
+            }
+          }
+        }
+      }
+
+      const sttRes = await aiServiceClient.transcribeInterviewAudio(
+        {
+          audioBase64,
+          mimeType: mimeType || 'audio/webm',
+          contextHints: Array.from(new Set(contextHints)).slice(0, 24),
+        },
+        req.correlationId
+      );
+
+      res.json({
+        transcript: (sttRes.transcript || '').trim(),
+        durationSeconds: sttRes.durationSeconds ?? 0,
+        asrEngine: sttRes.asrEngine || 'faster-whisper',
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 /**
  * Route `PUT /api/v1/teach/assessments/:assessmentId/publish` — Xuất bản (hoặc lưu nháp) đề kiểm tra với đồng bộ **INSERT + UPDATE + DELETE** đầy đủ.
@@ -2453,7 +2683,7 @@ teachRouter.put(
 
       let finalCount = 0;
 
-      if (Array.isArray(items) && items.length > 0) {
+      if (Array.isArray(items)) {
         const [existingDbItems, allSkills, [assessmentCohort]] = await Promise.all([
           db
             .select()
@@ -2481,15 +2711,22 @@ teachRouter.put(
         const skillIdByCode = new Map(allSkills.map((s) => [normalizeSkillKey(s.code), s.id]));
         const validSkillIds = new Set(allSkills.map((s) => s.id));
 
+        const payloadHasExplicitIds = items.some((it: { id?: string | number }) => {
+          const num = Number(it.id);
+          return Number.isInteger(num) && num > 0;
+        });
+
         const keptItemIds: number[] = [];
 
         for (let idx = 0; idx < items.length; idx++) {
           const itemPayload = items[idx]!;
           const parsedNumericId = Number(itemPayload.id);
           const matchedExisting =
-            (Number.isInteger(parsedNumericId) && parsedNumericId > 0
+            Number.isInteger(parsedNumericId) && parsedNumericId > 0
               ? existingDbItems.find((e) => e.id === parsedNumericId)
-              : undefined) || existingDbItems[idx];
+              : !payloadHasExplicitIds
+                ? existingDbItems[idx]
+                : undefined;
 
           const rawSkillNum = Number(itemPayload.skillId);
           const resolvedSkillId =

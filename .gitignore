@@ -106,6 +106,8 @@ apps/ai-service/models/**
 !apps/ai-service/models/**/
 !apps/ai-service/models/**/.gitkeep
 !apps/ai-service/models/**/README.md
+!apps/ai-service/models/analytics/dropout_lgbm_v2.txt
+!apps/ai-service/models/analytics/dropout_lgbm_meta.json
 
 apps/ai-service/models_onnx/**
 !apps/ai-service/models_onnx/**/

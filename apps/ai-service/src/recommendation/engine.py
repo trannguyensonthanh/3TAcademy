@@ -24,7 +24,7 @@ import re
 from typing import Any, Dict, List, Literal, Optional, Sequence, Set, Tuple
 from pydantic import BaseModel, Field
 
-from ..rag.embedder import compute_semantic_embedding_1024
+from ..rag.embedder import compute_semantic_embedding_1024, get_active_embedding_model_name
 
 RecommendationMode = Literal["v0", "v1", "v2"]
 
@@ -109,11 +109,20 @@ _NEGATION_PATTERNS = (
 _CANONICAL_SKILL_ALIASES: Dict[str, Tuple[str, ...]] = {
     "python": ("python", "python 3", "asyncio", "pytest", "oop python", "generator"),
     "sql": ("sql", "postgresql", "postgres", "window function", "cte", "truy vấn sql", "database"),
-    "web_basics": ("javascript", "typescript", "nodejs", "node.js", "express", "fastapi", "rest api", "restful api", "docker", "git"),
+    "web_basics": ("javascript", "typescript", "nodejs", "node.js", "express", "fastapi", "rest api", "restful api", "git"),
+    "linux_net": ("linux", "bash shell", "tcp/ip", "dns", "ssh", "hệ điều hành linux", "mạng máy tính"),
     "rag": ("rag", "hybrid rag", "pgvector", "vector search", "embedding", "semantic search", "rerank", "rrf", "bm25"),
-    "llm_agents": ("llm", "agent", "langgraph", "react agent", "function calling", "prompt engineering", "llmops", "chatbot ai", "ai engineer", "kỹ sư ai"),
-    "backend_arch": ("backend-architecture", "clean architecture", "clean layered", "distributed", "hệ thống phân tán", "microservices", "acid", "select for update", "idempotent", "redis", "bullmq", "idor", "presigned url", "explain analyze", "chịu tải", "kiến trúc backend", "senior backend", "backend engineer", "backend chuyên sâu", "race condition", "zod"),
-    "data_eng": ("kafka", "spark", "pyspark", "lakehouse", "parquet", "dbt", "medallion", "streaming", "data engineer", "kỹ sư dữ liệu", "data pipeline", "etl", "star schema", "feature store"),
+    "llm_agents": ("llm", "agent", "langgraph", "react agent", "function calling", "prompt engineering", "llmops", "chatbot ai", "ai engineer", "kỹ sư ai", "multi-agent"),
+    "backend_arch": ("backend_arch", "redis_acid", "backend-architecture", "clean architecture", "clean layered", "distributed", "hệ thống phân tán", "microservices", "acid", "select for update", "idempotent", "redis", "bullmq", "idor", "presigned url", "explain analyze", "kiến trúc backend", "senior backend", "backend engineer", "backend chuyên sâu", "race condition", "zod", "saga", "outbox", "redlock"),
+    "data_eng": ("kafka_spark", "lakehouse_dbt", "kafka", "spark", "pyspark", "lakehouse", "parquet", "dbt", "medallion", "streaming", "data engineer", "kỹ sư dữ liệu", "data pipeline", "etl", "star schema"),
+    "ml_tabular": ("ml_tabular", "lightgbm", "xgboost", "scikit-learn", "treeshap", "shap", "machine learning", "học máy", "dự báo", "tabular", "feature engineering", "mlops", "mlflow", "data drift", "feature store"),
+    "computer_vision": ("computer_vision", "computer vision", "thị giác máy tính", "opencv", "yolo", "yolov8", "yolo11", "nhận diện khuôn mặt", "arcface", "mediapipe", "xử lý ảnh", "bytetrack", "anti-spoofing", "multi-object tracking"),
+    "devops_cloud": ("devops_cloud", "kubernetes", "k8s", "terraform", "ci/cd", "github actions", "aws", "cloud", "devops", "prometheus", "grafana", "helm", "argocd", "docker đa tầng", "docker production"),
+    "cybersec": ("cybersec", "an toàn thông tin", "bảo mật ứng dụng", "devsecops", "owasp", "pentest", "zero trust", "oauth2", "oauth 2", "oidc", "argon2", "waf", "soc"),
+    "frontend_ui": ("frontend_ui", "react", "next.js", "nextjs", "tailwind", "frontend", "design system", "state management", "zustand", "core web vitals", "turborepo"),
+    "qa_automation": ("qa_automation", "playwright", "selenium", "cypress", "kiểm thử tự động", "automation test", "qa engineer", "k6", "contract testing", "chaos engineering"),
+    "golang_sys": ("golang_sys", "golang", "go concurrency", "grpc", "protobuf", "high throughput", "goroutine", "goroutines"),
+    "bi_analytics": ("bi_analytics", "powerbi", "power bi", "tableau", "dax", "bi analyst", "phân tích kinh doanh", "cohort", "a/b testing", "dashboard"),
 }
 
 
@@ -316,26 +325,53 @@ def _compute_course_prereq_domains(course: CourseCandidate) -> Set[str]:
     return {"python"}
 
 
+def _is_matching_beginner_bridge(outcome_domains: Set[str], target_domains: Set[str]) -> bool:
+    """Kiểm tra khóa nền tảng Level-1 có cung cấp đúng kỹ năng cầu nối bắt buộc cho miền mục tiêu nâng cao không."""
+    if {"python", "sql"} <= outcome_domains:
+        return bool(
+            target_domains
+            & {"rag", "llm_agents", "data_eng", "ml_tabular", "computer_vision", "backend_arch", "python", "sql"}
+        )
+    if "linux_net" in outcome_domains:
+        return bool(target_domains & {"devops_cloud", "linux_net"})
+    if "web_basics" in outcome_domains:
+        return bool(target_domains & {"frontend_ui", "qa_automation", "cybersec", "golang_sys", "web_basics"})
+    if "bi_analytics" in outcome_domains:
+        return "bi_analytics" in target_domains
+    return False
+
+
 def _compute_skill_gap_score(
     course: CourseCandidate,
     is_beginner: bool,
     domain_mastery: Dict[str, float],
     target_domains: Set[str],
+    max_completed_level: int = 0,
 ) -> Tuple[float, List[str]]:
-    """Đo mức độ khóa học bù đắp đúng các kỹ năng người học đang thiếu trên lộ trình mục tiêu."""
+    """Đo mức độ khóa học bù đắp đúng các kỹ năng ĐẦU RA (`LEARNING_OUTCOME`) người học đang thiếu."""
     outcome_specs = [s for s in course.skills if s.role == "LEARNING_OUTCOME"] or list(course.skills)
-    course_domains = _map_text_to_canonical_domains(
-        f"{course.slug} {course.title} " + " ".join(f"{s.code} {s.name}" for s in outcome_specs)
-    )
+    raw_outcome_domains = _map_text_to_canonical_domains(
+        " ".join(f"{s.code} {s.name}" for s in outcome_specs)
+    ) or _map_text_to_canonical_domains(f"{course.slug} {course.title}")
+    prereq_domains_for_gap = _compute_course_prereq_domains(course)
+    pure_outcomes = raw_outcome_domains - prereq_domains_for_gap
+    course_domains = pure_outcomes if pure_outcomes else raw_outcome_domains
+
+    # Nếu khóa học ở bậc kiến trúc chuyên sâu (`Level >= 3`) cao hơn bậc tối đa học viên từng hoàn thành,
+    # điểm thông thạo bậc thấp chỉ tính tối đa `0.25` đối với chuẩn đầu ra bậc kiến trúc.
+    tier_cap = 0.25 if (course.difficultyLevel >= 3 and max_completed_level < course.difficultyLevel) else 1.0
 
     skills_to_gain: List[str] = []
     for sp in outcome_specs:
         label = (sp.name or sp.code).strip()
         if label and label not in skills_to_gain:
             sp_domains = _map_text_to_canonical_domains(f"{sp.code} {sp.name}")
-            current_m = max(
-                [domain_mastery.get(_normalize_vi(sp.code), 0.0)]
-                + [domain_mastery.get(d, 0.0) for d in sp_domains]
+            current_m = min(
+                tier_cap,
+                max(
+                    [domain_mastery.get(_normalize_vi(sp.code), 0.0)]
+                    + [domain_mastery.get(d, 0.0) for d in sp_domains]
+                ),
             )
             if current_m < 0.72:
                 skills_to_gain.append(label)
@@ -343,22 +379,36 @@ def _compute_skill_gap_score(
     if not course_domains:
         return 0.55, skills_to_gain[:3]
 
-    avg_existing = sum(domain_mastery.get(d, 0.0) for d in course_domains) / max(1, len(course_domains))
+    avg_existing = (
+        sum(min(tier_cap, domain_mastery.get(d, 0.0)) for d in course_domains)
+        / max(1, len(course_domains))
+    )
     unmet_ratio = max(0.0, 1.0 - avg_existing)
 
-    # Khớp mục tiêu trực tiếp
-    direct_overlap = len(course_domains & target_domains)
-    if direct_overlap > 0:
-        goal_multiplier = 1.0
-    elif is_beginner and _is_foundational_course(course) and bool(
-        target_domains & {"rag", "llm_agents", "data_eng", "backend_arch", "web_basics"}
-    ):
-        # Khóa nền tảng Python & SQL đóng vai trò cầu nối bắt buộc cho người mới hướng tới AI / Data / Backend
-        goal_multiplier = 0.92
+    # Khớp mục tiêu theo tỷ lệ F1/Jaccard thay vì nhị phân `> 0` (tránh khóa chỉ khớp 1 nửa kỹ năng hòa điểm khóa khớp 100%)
+    inter_cnt = len(course_domains & target_domains)
+    foundational = _is_foundational_course(course)
+    if inter_cnt > 0 and (not is_beginner or foundational):
+        cov_t = inter_cnt / max(1, len(target_domains))
+        cov_c = inter_cnt / max(1, len(course_domains))
+        overlap_quality = 0.60 * cov_t + 0.40 * cov_c
+        if is_beginner and foundational and _is_matching_beginner_bridge(course_domains, target_domains):
+            goal_multiplier = max(0.94, overlap_quality)
+        else:
+            goal_multiplier = 0.52 + 0.48 * overlap_quality
+    elif is_beginner and foundational:
+        if _is_matching_beginner_bridge(course_domains, target_domains):
+            goal_multiplier = 0.96
+        elif not target_domains:
+            goal_multiplier = 0.88 if ({"python", "sql"} <= course_domains) else 0.55
+        else:
+            goal_multiplier = 0.30
+    elif inter_cnt > 0:
+        goal_multiplier = 0.82
     elif not target_domains:
         goal_multiplier = 0.70
     else:
-        goal_multiplier = 0.35
+        goal_multiplier = 0.25
 
     score = max(0.0, min(1.0, unmet_ratio * goal_multiplier))
     return score, skills_to_gain[:4]
@@ -414,11 +464,18 @@ def _compute_prereq_readiness_score(
             "Khóa chuyên sâu yêu cầu nền tảng Python/SQL trước — nên học sau khóa nền tảng để không bị ngợp.",
         )
 
-    if prereq_ratio >= 0.65:
+    if prereq_ratio >= 0.80:
         return (
             0.96,
             True,
             "Bạn đã đáp ứng tốt nền tảng tiên quyết để bước thẳng vào lộ trình chuyên sâu này.",
+        )
+
+    if course.difficultyLevel >= 3 and prereq_ratio < 0.80:
+        return (
+            0.34,
+            False,
+            "Khóa kiến trúc chuyên sâu bậc 3 yêu cầu hoàn thành học phần kỹ nghệ cốt lõi bậc 2 trước.",
         )
 
     return (
@@ -569,10 +626,19 @@ def rank_courses_for_learner(
 
     learner_kw = _tokenize_keywords(learner_intent_text)
 
+    completed_ids_set = set(learner.completedCourseIds)
+    max_completed_level = max(
+        (c.difficultyLevel for c in courses if c.id in completed_ids_set),
+        default=0,
+    )
+
     scored_items: List[Dict[str, Any]] = []
     for course in candidates:
         course_doc = _build_course_semantic_text(course)
-        course_domains = _map_text_to_canonical_domains(course_doc)
+        outcome_specs_c = [s for s in course.skills if s.role == "LEARNING_OUTCOME"] or list(course.skills)
+        course_domains = _map_text_to_canonical_domains(
+            " ".join(f"{s.code} {s.name}" for s in outcome_specs_c)
+        ) or _map_text_to_canonical_domains(course_doc)
 
         # 1. Lexical overlap (phục vụ V0 baseline)
         course_kw = _tokenize_keywords(course_doc)
@@ -590,24 +656,43 @@ def rank_courses_for_learner(
                 else compute_semantic_embedding_1024(course_doc, is_query=False)
             )
             raw_cos = _cosine_1024(learner_vec, c_vec)
-            # Chuẩn hóa mượt từ miền cosine của MiniLM `[0.10 .. 0.78]` sang `[0.05 .. 0.99]`
-            neural_sim = max(0.05, min(0.99, (raw_cos - 0.08) / 0.68))
-            domain_align = (
-                1.0
-                if (target_domains and (course_domains & target_domains))
-                else (0.55 if not target_domains else 0.25)
-            )
+            # Hiệu chuẩn miền Cosine theo họ mô hình:
+            # - E5 (`InfoNCE tau=0.01`) nén cosine vào `[0.68 .. 0.94]`
+            # - BGE-M3 phân bố trong `[0.24 .. 0.88]`
+            # - MiniLM (`CosineSimilarityLoss`) phân bố trong `[0.08 .. 0.76]`
+            active_emb = get_active_embedding_model_name().lower()
+            if "e5" in active_emb:
+                cos_lo, cos_span = 0.66, 0.28
+            elif "bge-m3" in active_emb:
+                cos_lo, cos_span = 0.24, 0.64
+            else:
+                cos_lo, cos_span = 0.08, 0.68
+            neural_sim = max(0.05, min(0.99, (raw_cos - cos_lo) / cos_span))
+            inter_dom = len(course_domains & target_domains)
+            if target_domains and (
+                inter_dom > 0
+                or (is_beginner and _is_foundational_course(course) and _is_matching_beginner_bridge(course_domains, target_domains))
+            ):
+                if inter_dom > 0:
+                    ov_q = 0.60 * (inter_dom / max(1, len(target_domains))) + 0.40 * (inter_dom / max(1, len(course_domains)))
+                    domain_align = max(0.88, ov_q) if (is_beginner and _is_foundational_course(course) and _is_matching_beginner_bridge(course_domains, target_domains)) else (0.55 + 0.45 * ov_q)
+                else:
+                    domain_align = 0.96
+            elif not target_domains:
+                domain_align = 0.55
+            else:
+                domain_align = 0.22
             sem_score = (
                 neural_sim
                 if mode == "v1"
-                else (0.68 * neural_sim + 0.32 * domain_align)
+                else (0.76 * neural_sim + 0.24 * domain_align)
             )
         else:
             sem_score = 0.50
 
         # 3. Skill-Gap Coverage & Prerequisite Readiness & Behavior/Popularity
         gap_score, skills_to_gain = _compute_skill_gap_score(
-            course, is_beginner, domain_mastery, target_domains
+            course, is_beginner, domain_mastery, target_domains, max_completed_level=max_completed_level
         )
         prereq_score, prereq_ok, prereq_note = _compute_prereq_readiness_score(
             course, is_beginner, domain_mastery
@@ -627,9 +712,9 @@ def rank_courses_for_learner(
             # Chế độ V2 Hybrid: nếu người học Cold-Start chưa điền hồ sơ nhưng có tương tác tìm kiếm/xem bài,
             # tự động tăng trọng số tín hiệu hành vi để cá nhân hóa tức thời.
             if not has_profile_text and matched_beh:
-                w_sem, w_gap, w_pre, w_beh = 0.30, 0.20, 0.15, 0.35
+                w_sem, w_gap, w_pre, w_beh = 0.34, 0.20, 0.14, 0.32
             else:
-                w_sem, w_gap, w_pre, w_beh = 0.40, 0.30, 0.20, 0.10
+                w_sem, w_gap, w_pre, w_beh = 0.48, 0.25, 0.19, 0.08
             final_score = (
                 w_sem * sem_score
                 + w_gap * gap_score

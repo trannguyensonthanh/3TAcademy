@@ -19,6 +19,26 @@ export function stripBase64ImagePrefix(imageBase64: string): Buffer {
   return Buffer.from(clean, 'base64');
 }
 
+/**
+ * Chuẩn hóa đường dẫn ảnh khuôn mặt mẫu / ảnh bằng chứng giám sát trước khi trả về Frontend:
+ * loại bỏ các khóa R2 giả lập từ dữ liệu seed (ví dụ `kyc/2026/stu-an-face-ref-v1.jpg`) không tồn tại
+ * file vật lý, ngăn trình duyệt hiển thị icon ảnh vỡ (`broken <img>`).
+ */
+export function resolveDisplayableProctoringImageUrl(raw?: string | null): string {
+  const val = (raw || '').trim();
+  if (!val) return '';
+  if (
+    val.startsWith('https://') ||
+    val.startsWith('http://') ||
+    val.startsWith('data:image/') ||
+    val.startsWith('/materials/') ||
+    val.startsWith('/api/')
+  ) {
+    return val;
+  }
+  return '';
+}
+
 export async function saveProctoringJpegBuffer(params: {
   category: 'faces' | 'evidence';
   ownerKey: string;

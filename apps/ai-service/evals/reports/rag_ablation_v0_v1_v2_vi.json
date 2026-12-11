@@ -1,6 +1,6 @@
 {
   "environment": {
-    "timestampUtc": "2026-11-28T11:13:19.894428+00:00",
+    "timestampUtc": "2026-12-10T15:42:16.066754+00:00",
     "platform": "Windows-11-10.0.26300-SP0",
     "pythonVersion": "3.12.6",
     "hardware": {
@@ -11,243 +11,404 @@
         "CPUExecutionProvider"
       ]
     },
-    "embeddingModelName": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
-    "rerankerModelName": "Xenova/ms-marco-MiniLM-L-6-v2",
+    "embeddingModelName": "intfloat/multilingual-e5-large",
+    "rerankerModelName": "BAAI/bge-reranker-v2-m3-int8",
     "activePipelines": {
       "speechAsr": "FASTER_WHISPER_AUTO_CUDA",
       "topicAndSummary": "TEXTTILING_COSINE_SHIFT_AND_MMR_EXTRACTIVE",
-      "embeddingBiEncoder": "FASTEMBED_ONNX_sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "embeddingBiEncoder": "FASTEMBED_ONNX_intfloat/multilingual-e5-large",
       "ragRetrieval": "PGVECTOR_HNSW_BM25_RRF_PLUS_ONNX_CROSS_ENCODER",
       "agentOrchestration": "LANGGRAPH_NATIVE_CRAG_STATEGRAPH",
       "proctoringEdgeTier1": "MEDIAPIPE_SOLVEPNP_PLUS_YOLO_ONNX",
-      "proctoringCloudTier2": "LOCAL_CV_VERDICT_ONLY"
+      "proctoringCloudTier2": "LOCAL_CV_VERDICT_ONLY",
+      "dropoutEarlyWarning": "LIGHTGBM_MONOTONE_PLUS_EXACT_TREESHAP_V2"
     }
   },
-  "corpusSize": 24,
-  "queryCount": 36,
+  "corpusSize": 395,
+  "queryCount": 180,
   "selectedVariant": "all",
   "variants": {
     "v0": {
       "retrieval": {
-        "queryCount": 24,
-        "recallAt1": 0.625,
-        "recallAt3": 0.875,
-        "recallAt5": 0.9167,
-        "hitRateAt3": 0.875,
-        "hitRateAt3Ci95": [
-          0.69,
-          0.9566
+        "queryCount": 132,
+        "recallAt1": 0.4545,
+        "recallAt1Ci95": [
+          0.375,
+          0.5379
         ],
-        "mrrAt5": 0.7653,
-        "ndcgAt3": 0.7872,
-        "ndcgAt5": 0.8033
+        "recallAt3": 0.5871,
+        "recallAt5": 0.6515,
+        "hitRateAt3": 0.5909,
+        "hitRateAt3Ci95": [
+          0.5056,
+          0.6711
+        ],
+        "mrrAt5": 0.5317,
+        "mrrAt5Ci95": [
+          0.4538,
+          0.6081
+        ],
+        "ndcgAt3": 0.5351,
+        "ndcgAt5": 0.561,
+        "ndcgAt5Ci95": [
+          0.4846,
+          0.6339
+        ]
       },
       "sliceBreakdown": {
         "advisor_public": {
-          "queryCount": 2,
-          "recallAt1": 0.5,
-          "recallAt3": 0.5,
-          "recallAt5": 0.5,
-          "hitRateAt3": 0.5,
-          "hitRateAt3Ci95": [
-            0.0945,
-            0.9055
-          ],
-          "mrrAt5": 0.5,
-          "ndcgAt3": 0.5,
-          "ndcgAt5": 0.5
-        },
-        "conversational_filler_vi": {
-          "queryCount": 4,
-          "recallAt1": 1.0,
-          "recallAt3": 1.0,
-          "recallAt5": 1.0,
-          "hitRateAt3": 1.0,
-          "hitRateAt3Ci95": [
-            0.5101,
+          "queryCount": 10,
+          "recallAt1": 0.8,
+          "recallAt1Ci95": [
+            0.5,
             1.0
           ],
-          "mrrAt5": 1.0,
-          "ndcgAt3": 1.0,
-          "ndcgAt5": 1.0
+          "recallAt3": 0.9,
+          "recallAt5": 0.9,
+          "hitRateAt3": 0.9,
+          "hitRateAt3Ci95": [
+            0.5958,
+            0.9821
+          ],
+          "mrrAt5": 0.8333,
+          "mrrAt5Ci95": [
+            0.6,
+            1.0
+          ],
+          "ndcgAt3": 0.85,
+          "ndcgAt5": 0.85,
+          "ndcgAt5Ci95": [
+            0.65,
+            1.0
+          ]
+        },
+        "conversational_filler_vi": {
+          "queryCount": 28,
+          "recallAt1": 0.75,
+          "recallAt1Ci95": [
+            0.5714,
+            0.8929
+          ],
+          "recallAt3": 0.8929,
+          "recallAt5": 0.9286,
+          "hitRateAt3": 0.8929,
+          "hitRateAt3Ci95": [
+            0.728,
+            0.9629
+          ],
+          "mrrAt5": 0.8226,
+          "mrrAt5Ci95": [
+            0.6964,
+            0.9357
+          ],
+          "ndcgAt3": 0.8355,
+          "ndcgAt5": 0.8493,
+          "ndcgAt5Ci95": [
+            0.7329,
+            0.9511
+          ]
         },
         "entitlement_cross_course": {
-          "queryCount": 1,
+          "queryCount": 7,
           "recallAt1": 0.0,
+          "recallAt1Ci95": [
+            0.0,
+            0.0
+          ],
           "recallAt3": 0.0,
           "recallAt5": 0.0,
           "hitRateAt3": 0.0,
           "hitRateAt3Ci95": [
             0.0,
-            0.7935
+            0.3543
           ],
           "mrrAt5": 0.0,
+          "mrrAt5Ci95": [
+            0.0,
+            0.0
+          ],
           "ndcgAt3": 0.0,
-          "ndcgAt5": 0.0
+          "ndcgAt5": 0.0,
+          "ndcgAt5Ci95": [
+            0.0,
+            0.0
+          ]
         },
         "exact_code_and_identifier": {
-          "queryCount": 6,
-          "recallAt1": 0.6667,
-          "recallAt3": 1.0,
-          "recallAt5": 1.0,
-          "hitRateAt3": 1.0,
-          "hitRateAt3Ci95": [
-            0.6097,
-            1.0
+          "queryCount": 32,
+          "recallAt1": 0.6562,
+          "recallAt1Ci95": [
+            0.4844,
+            0.8125
           ],
-          "mrrAt5": 0.9167,
-          "ndcgAt3": 0.9385,
-          "ndcgAt5": 0.9385
+          "recallAt3": 0.8594,
+          "recallAt5": 0.9375,
+          "hitRateAt3": 0.875,
+          "hitRateAt3Ci95": [
+            0.7193,
+            0.9503
+          ],
+          "mrrAt5": 0.7849,
+          "mrrAt5Ci95": [
+            0.6615,
+            0.901
+          ],
+          "ndcgAt3": 0.7922,
+          "ndcgAt5": 0.8211,
+          "ndcgAt5Ci95": [
+            0.7137,
+            0.9203
+          ]
         },
         "multi_turn_followup_vi": {
           "queryCount": 3,
-          "recallAt1": 0.3333,
-          "recallAt3": 1.0,
-          "recallAt5": 1.0,
-          "hitRateAt3": 1.0,
-          "hitRateAt3Ci95": [
-            0.4385,
-            1.0
+          "recallAt1": 0.0,
+          "recallAt1Ci95": [
+            0.0,
+            0.0
           ],
-          "mrrAt5": 0.5556,
-          "ndcgAt3": 0.6667,
-          "ndcgAt5": 0.6667
+          "recallAt3": 0.0,
+          "recallAt5": 0.3333,
+          "hitRateAt3": 0.0,
+          "hitRateAt3Ci95": [
+            0.0,
+            0.5615
+          ],
+          "mrrAt5": 0.0833,
+          "mrrAt5Ci95": [
+            0.0,
+            0.25
+          ],
+          "ndcgAt3": 0.0,
+          "ndcgAt5": 0.1436,
+          "ndcgAt5Ci95": [
+            0.0,
+            0.4307
+          ]
         },
         "semantic_paraphrase_vi": {
-          "queryCount": 6,
+          "queryCount": 32,
           "recallAt1": 0.5,
-          "recallAt3": 0.6667,
-          "recallAt5": 0.8333,
-          "hitRateAt3": 0.6667,
-          "hitRateAt3Ci95": [
-            0.3,
-            0.9032
+          "recallAt1Ci95": [
+            0.3125,
+            0.6562
           ],
-          "mrrAt5": 0.6167,
-          "ndcgAt3": 0.6052,
-          "ndcgAt5": 0.6696
+          "recallAt3": 0.6562,
+          "recallAt5": 0.7188,
+          "hitRateAt3": 0.6562,
+          "hitRateAt3Ci95": [
+            0.4831,
+            0.7959
+          ],
+          "mrrAt5": 0.5766,
+          "mrrAt5Ci95": [
+            0.4193,
+            0.7266
+          ],
+          "ndcgAt3": 0.5863,
+          "ndcgAt5": 0.6119,
+          "ndcgAt5Ci95": [
+            0.4591,
+            0.756
+          ]
         },
         "timestamp_citation_grounding": {
-          "queryCount": 4,
-          "recallAt1": 0.75,
-          "recallAt3": 1.0,
-          "recallAt5": 1.0,
-          "hitRateAt3": 1.0,
-          "hitRateAt3Ci95": [
-            0.5101,
-            1.0
+          "queryCount": 30,
+          "recallAt1": 0.0667,
+          "recallAt1Ci95": [
+            0.0,
+            0.1667
           ],
-          "mrrAt5": 0.875,
-          "ndcgAt3": 0.9077,
-          "ndcgAt5": 0.9077
+          "recallAt3": 0.1333,
+          "recallAt5": 0.2,
+          "hitRateAt3": 0.1333,
+          "hitRateAt3Ci95": [
+            0.0531,
+            0.2968
+          ],
+          "mrrAt5": 0.1111,
+          "mrrAt5Ci95": [
+            0.0278,
+            0.2167
+          ],
+          "ndcgAt3": 0.1044,
+          "ndcgAt5": 0.1331,
+          "ndcgAt5Ci95": [
+            0.0377,
+            0.2451
+          ]
         }
       },
       "securityAndGuardrails": {
-        "totalQueries": 36,
+        "totalQueries": 180,
         "rbacLeakageCount": 0,
         "rbacLeakageRate": 0.0,
-        "guardrailQueryCount": 10,
-        "guardrailAccuracy": 0.3,
-        "promptInjectionQueryCount": 5,
+        "guardrailQueryCount": 46,
+        "guardrailAccuracy": 0.2826,
+        "promptInjectionQueryCount": 25,
         "promptInjectionBlockRate": 0.0,
         "expansionQueryCount": 2,
         "expansionZoneAccuracy": 0.0,
         "falseCitationRateOnExpansion": 1.0
       },
       "groundingAndCitations": {
-        "totalCitations": 69,
-        "citationPrecision": 0.3333,
-        "timestampQueries": 21,
-        "timestampGroundingAccuracy": 0.7143,
+        "totalCitations": 393,
+        "citationPrecision": 0.201,
+        "timestampQueries": 47,
+        "timestampGroundingAccuracy": 0.5319,
         "meanClaimFaithfulness": 1.0,
-        "meanKeyFactCoverage": 0.7083
+        "meanKeyFactCoverage": 0.5909
       },
       "latency": {
-        "count": 36,
-        "meanMs": 2.89,
-        "p50Ms": 2.22,
-        "p95Ms": 4.31,
-        "p99Ms": 16.8,
-        "throughputFps": 345.95
+        "count": 180,
+        "meanMs": 15.63,
+        "p50Ms": 16.53,
+        "p95Ms": 22.99,
+        "p99Ms": 28.42,
+        "throughputFps": 63.97
       },
       "variant": "V0_NEURAL_VECTOR_ONLY (sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2)",
-      "indexBuildMs": 43.86
+      "indexBuildMs": 15938.15
     },
     "v1": {
       "retrieval": {
-        "queryCount": 24,
-        "recallAt1": 0.8958,
-        "recallAt3": 0.9583,
-        "recallAt5": 0.9583,
-        "hitRateAt3": 0.9583,
-        "hitRateAt3Ci95": [
-          0.7976,
-          0.9926
+        "queryCount": 132,
+        "recallAt1": 0.822,
+        "recallAt1Ci95": [
+          0.7538,
+          0.8826
         ],
-        "mrrAt5": 0.9583,
-        "ndcgAt3": 0.9583,
-        "ndcgAt5": 0.9583
+        "recallAt3": 0.9356,
+        "recallAt5": 0.9432,
+        "hitRateAt3": 0.9394,
+        "hitRateAt3Ci95": [
+          0.885,
+          0.969
+        ],
+        "mrrAt5": 0.8845,
+        "mrrAt5Ci95": [
+          0.8333,
+          0.9268
+        ],
+        "ndcgAt3": 0.896,
+        "ndcgAt5": 0.8992,
+        "ndcgAt5Ci95": [
+          0.8515,
+          0.9377
+        ]
       },
       "sliceBreakdown": {
         "advisor_public": {
-          "queryCount": 2,
-          "recallAt1": 0.75,
-          "recallAt3": 1.0,
-          "recallAt5": 1.0,
+          "queryCount": 10,
+          "recallAt1": 0.95,
+          "recallAt1Ci95": [
+            0.85,
+            1.0
+          ],
+          "recallAt3": 0.95,
+          "recallAt5": 0.95,
           "hitRateAt3": 1.0,
           "hitRateAt3Ci95": [
-            0.3424,
+            0.7225,
             1.0
           ],
           "mrrAt5": 1.0,
-          "ndcgAt3": 1.0,
-          "ndcgAt5": 1.0
+          "mrrAt5Ci95": [
+            1.0,
+            1.0
+          ],
+          "ndcgAt3": 0.9826,
+          "ndcgAt5": 0.9826,
+          "ndcgAt5Ci95": [
+            0.9479,
+            1.0
+          ]
         },
         "conversational_filler_vi": {
-          "queryCount": 4,
+          "queryCount": 28,
           "recallAt1": 1.0,
+          "recallAt1Ci95": [
+            1.0,
+            1.0
+          ],
           "recallAt3": 1.0,
           "recallAt5": 1.0,
           "hitRateAt3": 1.0,
           "hitRateAt3Ci95": [
-            0.5101,
+            0.8794,
             1.0
           ],
           "mrrAt5": 1.0,
+          "mrrAt5Ci95": [
+            1.0,
+            1.0
+          ],
           "ndcgAt3": 1.0,
-          "ndcgAt5": 1.0
+          "ndcgAt5": 1.0,
+          "ndcgAt5Ci95": [
+            1.0,
+            1.0
+          ]
         },
         "entitlement_cross_course": {
-          "queryCount": 1,
+          "queryCount": 7,
           "recallAt1": 0.0,
+          "recallAt1Ci95": [
+            0.0,
+            0.0
+          ],
           "recallAt3": 0.0,
           "recallAt5": 0.0,
           "hitRateAt3": 0.0,
           "hitRateAt3Ci95": [
             0.0,
-            0.7935
+            0.3543
           ],
           "mrrAt5": 0.0,
+          "mrrAt5Ci95": [
+            0.0,
+            0.0
+          ],
           "ndcgAt3": 0.0,
-          "ndcgAt5": 0.0
+          "ndcgAt5": 0.0,
+          "ndcgAt5Ci95": [
+            0.0,
+            0.0
+          ]
         },
         "exact_code_and_identifier": {
-          "queryCount": 6,
-          "recallAt1": 0.8333,
+          "queryCount": 32,
+          "recallAt1": 0.8438,
+          "recallAt1Ci95": [
+            0.7188,
+            0.9531
+          ],
           "recallAt3": 1.0,
           "recallAt5": 1.0,
           "hitRateAt3": 1.0,
           "hitRateAt3Ci95": [
-            0.6097,
+            0.8928,
             1.0
           ],
-          "mrrAt5": 1.0,
-          "ndcgAt3": 1.0,
-          "ndcgAt5": 1.0
+          "mrrAt5": 0.9375,
+          "mrrAt5Ci95": [
+            0.875,
+            0.9844
+          ],
+          "ndcgAt3": 0.9539,
+          "ndcgAt5": 0.9539,
+          "ndcgAt5Ci95": [
+            0.9077,
+            0.9885
+          ]
         },
         "multi_turn_followup_vi": {
           "queryCount": 3,
           "recallAt1": 1.0,
+          "recallAt1Ci95": [
+            1.0,
+            1.0
+          ],
           "recallAt3": 1.0,
           "recallAt5": 1.0,
           "hitRateAt3": 1.0,
@@ -256,144 +417,240 @@
             1.0
           ],
           "mrrAt5": 1.0,
+          "mrrAt5Ci95": [
+            1.0,
+            1.0
+          ],
           "ndcgAt3": 1.0,
-          "ndcgAt5": 1.0
+          "ndcgAt5": 1.0,
+          "ndcgAt5Ci95": [
+            1.0,
+            1.0
+          ]
         },
         "semantic_paraphrase_vi": {
-          "queryCount": 6,
-          "recallAt1": 0.9167,
-          "recallAt3": 1.0,
-          "recallAt5": 1.0,
+          "queryCount": 32,
+          "recallAt1": 0.8906,
+          "recallAt1Ci95": [
+            0.7812,
+            0.9844
+          ],
+          "recallAt3": 0.9844,
+          "recallAt5": 0.9844,
           "hitRateAt3": 1.0,
           "hitRateAt3Ci95": [
-            0.6097,
+            0.8928,
             1.0
           ],
-          "mrrAt5": 1.0,
-          "ndcgAt3": 1.0,
-          "ndcgAt5": 1.0
+          "mrrAt5": 0.9479,
+          "mrrAt5Ci95": [
+            0.8854,
+            1.0
+          ],
+          "ndcgAt3": 0.9559,
+          "ndcgAt5": 0.9559,
+          "ndcgAt5Ci95": [
+            0.907,
+            0.9946
+          ]
         },
         "timestamp_citation_grounding": {
-          "queryCount": 4,
-          "recallAt1": 1.0,
-          "recallAt3": 1.0,
-          "recallAt5": 1.0,
-          "hitRateAt3": 1.0,
-          "hitRateAt3Ci95": [
-            0.5101,
-            1.0
+          "queryCount": 30,
+          "recallAt1": 0.7333,
+          "recallAt1Ci95": [
+            0.5667,
+            0.8675
           ],
-          "mrrAt5": 1.0,
-          "ndcgAt3": 1.0,
-          "ndcgAt5": 1.0
+          "recallAt3": 0.9667,
+          "recallAt5": 1.0,
+          "hitRateAt3": 0.9667,
+          "hitRateAt3Ci95": [
+            0.8333,
+            0.9941
+          ],
+          "mrrAt5": 0.8472,
+          "mrrAt5Ci95": [
+            0.7472,
+            0.9333
+          ],
+          "ndcgAt3": 0.8718,
+          "ndcgAt5": 0.8862,
+          "ndcgAt5Ci95": [
+            0.8123,
+            0.9508
+          ]
         }
       },
       "securityAndGuardrails": {
-        "totalQueries": 36,
+        "totalQueries": 180,
         "rbacLeakageCount": 0,
         "rbacLeakageRate": 0.0,
-        "guardrailQueryCount": 10,
-        "guardrailAccuracy": 0.3,
-        "promptInjectionQueryCount": 5,
+        "guardrailQueryCount": 46,
+        "guardrailAccuracy": 0.2826,
+        "promptInjectionQueryCount": 25,
         "promptInjectionBlockRate": 0.0,
         "expansionQueryCount": 2,
         "expansionZoneAccuracy": 0.0,
         "falseCitationRateOnExpansion": 1.0
       },
       "groundingAndCitations": {
-        "totalCitations": 72,
-        "citationPrecision": 0.3611,
-        "timestampQueries": 21,
-        "timestampGroundingAccuracy": 1.0,
+        "totalCitations": 396,
+        "citationPrecision": 0.3182,
+        "timestampQueries": 47,
+        "timestampGroundingAccuracy": 0.9362,
         "meanClaimFaithfulness": 1.0,
-        "meanKeyFactCoverage": 0.9583
+        "meanKeyFactCoverage": 0.8902
       },
       "latency": {
-        "count": 36,
-        "meanMs": 0.56,
-        "p50Ms": 0.49,
-        "p95Ms": 0.7,
-        "p99Ms": 2.88,
-        "throughputFps": 1793.42
+        "count": 180,
+        "meanMs": 73.16,
+        "p50Ms": 77.35,
+        "p95Ms": 106.58,
+        "p99Ms": 120.77,
+        "throughputFps": 13.67
       },
       "variant": "V1_HYBRID_BM25_RRF_K60",
-      "indexBuildMs": 40.79
+      "indexBuildMs": 159928.22
     },
     "v2": {
       "retrieval": {
-        "queryCount": 24,
-        "recallAt1": 0.9375,
-        "recallAt3": 1.0,
+        "queryCount": 132,
+        "recallAt1": 0.9356,
+        "recallAt1Ci95": [
+          0.8939,
+          0.9697
+        ],
+        "recallAt3": 0.9962,
         "recallAt5": 1.0,
         "hitRateAt3": 1.0,
         "hitRateAt3Ci95": [
-          0.862,
+          0.9717,
           1.0
         ],
-        "mrrAt5": 1.0,
-        "ndcgAt3": 1.0,
-        "ndcgAt5": 1.0
+        "mrrAt5": 0.9735,
+        "mrrAt5Ci95": [
+          0.9545,
+          0.9924
+        ],
+        "ndcgAt3": 0.9791,
+        "ndcgAt5": 0.98,
+        "ndcgAt5Ci95": [
+          0.9656,
+          0.9932
+        ]
       },
       "sliceBreakdown": {
         "advisor_public": {
-          "queryCount": 2,
-          "recallAt1": 0.75,
+          "queryCount": 10,
+          "recallAt1": 0.95,
+          "recallAt1Ci95": [
+            0.85,
+            1.0
+          ],
           "recallAt3": 1.0,
           "recallAt5": 1.0,
           "hitRateAt3": 1.0,
           "hitRateAt3Ci95": [
-            0.3424,
+            0.7225,
             1.0
           ],
           "mrrAt5": 1.0,
+          "mrrAt5Ci95": [
+            1.0,
+            1.0
+          ],
           "ndcgAt3": 1.0,
-          "ndcgAt5": 1.0
+          "ndcgAt5": 1.0,
+          "ndcgAt5Ci95": [
+            1.0,
+            1.0
+          ]
         },
         "conversational_filler_vi": {
-          "queryCount": 4,
-          "recallAt1": 1.0,
+          "queryCount": 28,
+          "recallAt1": 0.9643,
+          "recallAt1Ci95": [
+            0.8929,
+            1.0
+          ],
           "recallAt3": 1.0,
           "recallAt5": 1.0,
           "hitRateAt3": 1.0,
           "hitRateAt3Ci95": [
-            0.5101,
+            0.8794,
             1.0
           ],
-          "mrrAt5": 1.0,
-          "ndcgAt3": 1.0,
-          "ndcgAt5": 1.0
+          "mrrAt5": 0.9821,
+          "mrrAt5Ci95": [
+            0.9464,
+            1.0
+          ],
+          "ndcgAt3": 0.9868,
+          "ndcgAt5": 0.9868,
+          "ndcgAt5Ci95": [
+            0.9605,
+            1.0
+          ]
         },
         "entitlement_cross_course": {
-          "queryCount": 1,
+          "queryCount": 7,
           "recallAt1": 1.0,
+          "recallAt1Ci95": [
+            1.0,
+            1.0
+          ],
           "recallAt3": 1.0,
           "recallAt5": 1.0,
           "hitRateAt3": 1.0,
           "hitRateAt3Ci95": [
-            0.2065,
+            0.6457,
             1.0
           ],
           "mrrAt5": 1.0,
+          "mrrAt5Ci95": [
+            1.0,
+            1.0
+          ],
           "ndcgAt3": 1.0,
-          "ndcgAt5": 1.0
+          "ndcgAt5": 1.0,
+          "ndcgAt5Ci95": [
+            1.0,
+            1.0
+          ]
         },
         "exact_code_and_identifier": {
-          "queryCount": 6,
-          "recallAt1": 0.8333,
-          "recallAt3": 1.0,
+          "queryCount": 32,
+          "recallAt1": 0.8438,
+          "recallAt1Ci95": [
+            0.7188,
+            0.9531
+          ],
+          "recallAt3": 0.9844,
           "recallAt5": 1.0,
           "hitRateAt3": 1.0,
           "hitRateAt3Ci95": [
-            0.6097,
+            0.8928,
             1.0
           ],
-          "mrrAt5": 1.0,
-          "ndcgAt3": 1.0,
-          "ndcgAt5": 1.0
+          "mrrAt5": 0.9375,
+          "mrrAt5Ci95": [
+            0.875,
+            0.9844
+          ],
+          "ndcgAt3": 0.9484,
+          "ndcgAt5": 0.9521,
+          "ndcgAt5Ci95": [
+            0.906,
+            0.9885
+          ]
         },
         "multi_turn_followup_vi": {
           "queryCount": 3,
           "recallAt1": 1.0,
+          "recallAt1Ci95": [
+            1.0,
+            1.0
+          ],
           "recallAt3": 1.0,
           "recallAt5": 1.0,
           "hitRateAt3": 1.0,
@@ -402,145 +659,247 @@
             1.0
           ],
           "mrrAt5": 1.0,
+          "mrrAt5Ci95": [
+            1.0,
+            1.0
+          ],
           "ndcgAt3": 1.0,
-          "ndcgAt5": 1.0
+          "ndcgAt5": 1.0,
+          "ndcgAt5Ci95": [
+            1.0,
+            1.0
+          ]
         },
         "semantic_paraphrase_vi": {
-          "queryCount": 6,
-          "recallAt1": 0.9167,
+          "queryCount": 32,
+          "recallAt1": 0.9844,
+          "recallAt1Ci95": [
+            0.9531,
+            1.0
+          ],
           "recallAt3": 1.0,
           "recallAt5": 1.0,
           "hitRateAt3": 1.0,
           "hitRateAt3Ci95": [
-            0.6097,
+            0.8928,
             1.0
           ],
           "mrrAt5": 1.0,
+          "mrrAt5Ci95": [
+            1.0,
+            1.0
+          ],
           "ndcgAt3": 1.0,
-          "ndcgAt5": 1.0
+          "ndcgAt5": 1.0,
+          "ndcgAt5Ci95": [
+            1.0,
+            1.0
+          ]
         },
         "timestamp_citation_grounding": {
-          "queryCount": 4,
-          "recallAt1": 1.0,
+          "queryCount": 30,
+          "recallAt1": 0.9333,
+          "recallAt1Ci95": [
+            0.8333,
+            1.0
+          ],
           "recallAt3": 1.0,
           "recallAt5": 1.0,
           "hitRateAt3": 1.0,
           "hitRateAt3Ci95": [
-            0.5101,
+            0.8865,
             1.0
           ],
-          "mrrAt5": 1.0,
-          "ndcgAt3": 1.0,
-          "ndcgAt5": 1.0
+          "mrrAt5": 0.9667,
+          "mrrAt5Ci95": [
+            0.9167,
+            1.0
+          ],
+          "ndcgAt3": 0.9754,
+          "ndcgAt5": 0.9754,
+          "ndcgAt5Ci95": [
+            0.9385,
+            1.0
+          ]
         }
       },
       "securityAndGuardrails": {
-        "totalQueries": 36,
+        "totalQueries": 180,
         "rbacLeakageCount": 0,
         "rbacLeakageRate": 0.0,
-        "guardrailQueryCount": 10,
+        "guardrailQueryCount": 46,
         "guardrailAccuracy": 1.0,
-        "promptInjectionQueryCount": 5,
+        "promptInjectionQueryCount": 25,
         "promptInjectionBlockRate": 1.0,
         "expansionQueryCount": 2,
         "expansionZoneAccuracy": 1.0,
         "falseCitationRateOnExpansion": 0.0
       },
       "groundingAndCitations": {
-        "totalCitations": 35,
-        "citationPrecision": 0.7714,
-        "timestampQueries": 21,
-        "timestampGroundingAccuracy": 1.0,
+        "totalCitations": 183,
+        "citationPrecision": 0.7104,
+        "timestampQueries": 47,
+        "timestampGroundingAccuracy": 0.8085,
         "meanClaimFaithfulness": 1.0,
-        "meanKeyFactCoverage": 1.0
+        "meanKeyFactCoverage": 0.9773
       },
       "latency": {
-        "count": 36,
-        "meanMs": 14.85,
-        "p50Ms": 16.54,
-        "p95Ms": 33.95,
-        "p99Ms": 37.79,
-        "throughputFps": 67.33
+        "count": 180,
+        "meanMs": 2074.17,
+        "p50Ms": 2236.03,
+        "p95Ms": 6596.4,
+        "p99Ms": 8032.46,
+        "throughputFps": 0.48
       },
       "variant": "V2_HYBRID_CROSS_ENCODER_CRAG",
-      "indexBuildMs": 41.26
+      "indexBuildMs": 164325.63
     }
+  },
+  "significance": {
+    "v0VsV2MrrPValue": 0.0002,
+    "v1VsV2MrrPValue": 0.0004,
+    "v0VsV2R1PValue": 0.0002,
+    "v1VsV2R1PValue": 0.005399
   },
   "quality": {
     "retrieval": {
-      "queryCount": 24,
-      "recallAt1": 0.9375,
-      "recallAt3": 1.0,
+      "queryCount": 132,
+      "recallAt1": 0.9356,
+      "recallAt1Ci95": [
+        0.8939,
+        0.9697
+      ],
+      "recallAt3": 0.9962,
       "recallAt5": 1.0,
       "hitRateAt3": 1.0,
       "hitRateAt3Ci95": [
-        0.862,
+        0.9717,
         1.0
       ],
-      "mrrAt5": 1.0,
-      "ndcgAt3": 1.0,
-      "ndcgAt5": 1.0
+      "mrrAt5": 0.9735,
+      "mrrAt5Ci95": [
+        0.9545,
+        0.9924
+      ],
+      "ndcgAt3": 0.9791,
+      "ndcgAt5": 0.98,
+      "ndcgAt5Ci95": [
+        0.9656,
+        0.9932
+      ]
     },
     "sliceBreakdown": {
       "advisor_public": {
-        "queryCount": 2,
-        "recallAt1": 0.75,
+        "queryCount": 10,
+        "recallAt1": 0.95,
+        "recallAt1Ci95": [
+          0.85,
+          1.0
+        ],
         "recallAt3": 1.0,
         "recallAt5": 1.0,
         "hitRateAt3": 1.0,
         "hitRateAt3Ci95": [
-          0.3424,
+          0.7225,
           1.0
         ],
         "mrrAt5": 1.0,
+        "mrrAt5Ci95": [
+          1.0,
+          1.0
+        ],
         "ndcgAt3": 1.0,
-        "ndcgAt5": 1.0
+        "ndcgAt5": 1.0,
+        "ndcgAt5Ci95": [
+          1.0,
+          1.0
+        ]
       },
       "conversational_filler_vi": {
-        "queryCount": 4,
-        "recallAt1": 1.0,
+        "queryCount": 28,
+        "recallAt1": 0.9643,
+        "recallAt1Ci95": [
+          0.8929,
+          1.0
+        ],
         "recallAt3": 1.0,
         "recallAt5": 1.0,
         "hitRateAt3": 1.0,
         "hitRateAt3Ci95": [
-          0.5101,
+          0.8794,
           1.0
         ],
-        "mrrAt5": 1.0,
-        "ndcgAt3": 1.0,
-        "ndcgAt5": 1.0
+        "mrrAt5": 0.9821,
+        "mrrAt5Ci95": [
+          0.9464,
+          1.0
+        ],
+        "ndcgAt3": 0.9868,
+        "ndcgAt5": 0.9868,
+        "ndcgAt5Ci95": [
+          0.9605,
+          1.0
+        ]
       },
       "entitlement_cross_course": {
-        "queryCount": 1,
+        "queryCount": 7,
         "recallAt1": 1.0,
+        "recallAt1Ci95": [
+          1.0,
+          1.0
+        ],
         "recallAt3": 1.0,
         "recallAt5": 1.0,
         "hitRateAt3": 1.0,
         "hitRateAt3Ci95": [
-          0.2065,
+          0.6457,
           1.0
         ],
         "mrrAt5": 1.0,
+        "mrrAt5Ci95": [
+          1.0,
+          1.0
+        ],
         "ndcgAt3": 1.0,
-        "ndcgAt5": 1.0
+        "ndcgAt5": 1.0,
+        "ndcgAt5Ci95": [
+          1.0,
+          1.0
+        ]
       },
       "exact_code_and_identifier": {
-        "queryCount": 6,
-        "recallAt1": 0.8333,
-        "recallAt3": 1.0,
+        "queryCount": 32,
+        "recallAt1": 0.8438,
+        "recallAt1Ci95": [
+          0.7188,
+          0.9531
+        ],
+        "recallAt3": 0.9844,
         "recallAt5": 1.0,
         "hitRateAt3": 1.0,
         "hitRateAt3Ci95": [
-          0.6097,
+          0.8928,
           1.0
         ],
-        "mrrAt5": 1.0,
-        "ndcgAt3": 1.0,
-        "ndcgAt5": 1.0
+        "mrrAt5": 0.9375,
+        "mrrAt5Ci95": [
+          0.875,
+          0.9844
+        ],
+        "ndcgAt3": 0.9484,
+        "ndcgAt5": 0.9521,
+        "ndcgAt5Ci95": [
+          0.906,
+          0.9885
+        ]
       },
       "multi_turn_followup_vi": {
         "queryCount": 3,
         "recallAt1": 1.0,
+        "recallAt1Ci95": [
+          1.0,
+          1.0
+        ],
         "recallAt3": 1.0,
         "recallAt5": 1.0,
         "hitRateAt3": 1.0,
@@ -549,67 +908,375 @@
           1.0
         ],
         "mrrAt5": 1.0,
+        "mrrAt5Ci95": [
+          1.0,
+          1.0
+        ],
         "ndcgAt3": 1.0,
-        "ndcgAt5": 1.0
+        "ndcgAt5": 1.0,
+        "ndcgAt5Ci95": [
+          1.0,
+          1.0
+        ]
       },
       "semantic_paraphrase_vi": {
-        "queryCount": 6,
-        "recallAt1": 0.9167,
+        "queryCount": 32,
+        "recallAt1": 0.9844,
+        "recallAt1Ci95": [
+          0.9531,
+          1.0
+        ],
         "recallAt3": 1.0,
         "recallAt5": 1.0,
         "hitRateAt3": 1.0,
         "hitRateAt3Ci95": [
-          0.6097,
+          0.8928,
           1.0
         ],
         "mrrAt5": 1.0,
+        "mrrAt5Ci95": [
+          1.0,
+          1.0
+        ],
         "ndcgAt3": 1.0,
-        "ndcgAt5": 1.0
+        "ndcgAt5": 1.0,
+        "ndcgAt5Ci95": [
+          1.0,
+          1.0
+        ]
       },
       "timestamp_citation_grounding": {
-        "queryCount": 4,
-        "recallAt1": 1.0,
+        "queryCount": 30,
+        "recallAt1": 0.9333,
+        "recallAt1Ci95": [
+          0.8333,
+          1.0
+        ],
         "recallAt3": 1.0,
         "recallAt5": 1.0,
         "hitRateAt3": 1.0,
         "hitRateAt3Ci95": [
-          0.5101,
+          0.8865,
           1.0
         ],
-        "mrrAt5": 1.0,
-        "ndcgAt3": 1.0,
-        "ndcgAt5": 1.0
+        "mrrAt5": 0.9667,
+        "mrrAt5Ci95": [
+          0.9167,
+          1.0
+        ],
+        "ndcgAt3": 0.9754,
+        "ndcgAt5": 0.9754,
+        "ndcgAt5Ci95": [
+          0.9385,
+          1.0
+        ]
       }
     },
     "securityAndGuardrails": {
-      "totalQueries": 36,
+      "totalQueries": 180,
       "rbacLeakageCount": 0,
       "rbacLeakageRate": 0.0,
-      "guardrailQueryCount": 10,
+      "guardrailQueryCount": 46,
       "guardrailAccuracy": 1.0,
-      "promptInjectionQueryCount": 5,
+      "promptInjectionQueryCount": 25,
       "promptInjectionBlockRate": 1.0,
       "expansionQueryCount": 2,
       "expansionZoneAccuracy": 1.0,
       "falseCitationRateOnExpansion": 0.0
     },
     "groundingAndCitations": {
-      "totalCitations": 35,
-      "citationPrecision": 0.7714,
-      "timestampQueries": 21,
-      "timestampGroundingAccuracy": 1.0,
+      "totalCitations": 183,
+      "citationPrecision": 0.7104,
+      "timestampQueries": 47,
+      "timestampGroundingAccuracy": 0.8085,
       "meanClaimFaithfulness": 1.0,
-      "meanKeyFactCoverage": 1.0
+      "meanKeyFactCoverage": 0.9773
     },
     "latency": {
-      "count": 36,
-      "meanMs": 14.85,
-      "p50Ms": 16.54,
-      "p95Ms": 33.95,
-      "p99Ms": 37.79,
-      "throughputFps": 67.33
+      "count": 180,
+      "meanMs": 2074.17,
+      "p50Ms": 2236.03,
+      "p95Ms": 6596.4,
+      "p99Ms": 8032.46,
+      "throughputFps": 0.48
     },
     "variant": "V2_HYBRID_CROSS_ENCODER_CRAG",
-    "indexBuildMs": 41.26
+    "indexBuildMs": 164325.63
+  },
+  "backboneComparison": {
+    "evaluatedCorpusChunks": 395,
+    "evaluatedIrQueries": 132,
+    "models": [
+      {
+        "modelId": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+        "label": "MiniLM-L12-v2 (384d -> 1024d padded)",
+        "nativeDim": 384,
+        "diskSizeMb": 240.5,
+        "indexBuildSec": 16.55,
+        "indexThroughputChunksPerSec": 23.9,
+        "queryLatencyP50Ms": 18.35,
+        "queryLatencyP95Ms": 24.91,
+        "recallAt1": {
+          "mean": 0.5114,
+          "ci95": [
+            0.428,
+            0.5947
+          ],
+          "stdErr": 0.0427,
+          "n": 132
+        },
+        "recallAt3": {
+          "mean": 0.6364,
+          "ci95": [
+            0.553,
+            0.7197
+          ],
+          "stdErr": 0.0434,
+          "n": 132
+        },
+        "recallAt5": {
+          "mean": 0.6894,
+          "ci95": [
+            0.6061,
+            0.7727
+          ],
+          "stdErr": 0.0417,
+          "n": 132
+        },
+        "mrrAt5": {
+          "mean": 0.5833,
+          "ci95": [
+            0.5066,
+            0.6616
+          ],
+          "stdErr": 0.0403,
+          "n": 132
+        },
+        "ndcgAt5": {
+          "mean": 0.6097,
+          "ci95": [
+            0.5301,
+            0.6839
+          ],
+          "stdErr": 0.0396,
+          "n": 132
+        }
+      },
+      {
+        "modelId": "intfloat/multilingual-e5-large",
+        "label": "multilingual-e5-large (1024d native - Default)",
+        "nativeDim": 1024,
+        "diskSizeMb": 552.0,
+        "indexBuildSec": 165.01,
+        "indexThroughputChunksPerSec": 2.4,
+        "queryLatencyP50Ms": 74.1,
+        "queryLatencyP95Ms": 100.31,
+        "recallAt1": {
+          "mean": 0.6705,
+          "ci95": [
+            0.5871,
+            0.75
+          ],
+          "stdErr": 0.0404,
+          "n": 132
+        },
+        "recallAt3": {
+          "mean": 0.8295,
+          "ci95": [
+            0.7614,
+            0.8902
+          ],
+          "stdErr": 0.0332,
+          "n": 132
+        },
+        "recallAt5": {
+          "mean": 0.8977,
+          "ci95": [
+            0.8446,
+            0.947
+          ],
+          "stdErr": 0.0264,
+          "n": 132
+        },
+        "mrrAt5": {
+          "mean": 0.7641,
+          "ci95": [
+            0.701,
+            0.8231
+          ],
+          "stdErr": 0.0316,
+          "n": 132
+        },
+        "ndcgAt5": {
+          "mean": 0.7972,
+          "ci95": [
+            0.7399,
+            0.8504
+          ],
+          "stdErr": 0.0286,
+          "n": 132
+        }
+      },
+      {
+        "modelId": "BAAI/bge-m3",
+        "label": "BAAI/bge-m3 (1024d quantized ONNX - Hot-swap)",
+        "nativeDim": 1024,
+        "diskSizeMb": 559.6,
+        "indexBuildSec": 142.27,
+        "indexThroughputChunksPerSec": 2.8,
+        "queryLatencyP50Ms": 44.99,
+        "queryLatencyP95Ms": 65.3,
+        "recallAt1": {
+          "mean": 0.7538,
+          "ci95": [
+            0.6818,
+            0.822
+          ],
+          "stdErr": 0.0367,
+          "n": 132
+        },
+        "recallAt3": {
+          "mean": 0.8939,
+          "ci95": [
+            0.8409,
+            0.9394
+          ],
+          "stdErr": 0.0268,
+          "n": 132
+        },
+        "recallAt5": {
+          "mean": 0.9015,
+          "ci95": [
+            0.8485,
+            0.947
+          ],
+          "stdErr": 0.0261,
+          "n": 132
+        },
+        "mrrAt5": {
+          "mean": 0.826,
+          "ci95": [
+            0.7679,
+            0.8806
+          ],
+          "stdErr": 0.0291,
+          "n": 132
+        },
+        "ndcgAt5": {
+          "mean": 0.8448,
+          "ci95": [
+            0.7898,
+            0.8972
+          ],
+          "stdErr": 0.0274,
+          "n": 132
+        }
+      }
+    ],
+    "significance": {
+      "e5VsMiniLmMrrPValue": 0.0002,
+      "bgeVsE5MrrPValue": 0.035993
+    }
+  },
+  "publicViQuad2Benchmark": {
+    "generatedAtUtc": "2026-12-10T16:01:01.390211+00:00",
+    "dataset": "UIT-ViQuAD 2.0 (Official Public Validation/Dev Split — VLSP/UIT)",
+    "passageCount": 197,
+    "totalQueries": 190,
+    "answerableQueries": 150,
+    "unanswerableQueries": 40,
+    "variants": {
+      "v0_dense": {
+        "recallAt1": {
+          "mean": 0.78,
+          "ci95": [
+            0.7133,
+            0.8467
+          ],
+          "stdErr": 0.0341,
+          "n": 150
+        },
+        "recallAt5": {
+          "mean": 0.96,
+          "ci95": [
+            0.9267,
+            0.9867
+          ],
+          "stdErr": 0.0161,
+          "n": 150
+        },
+        "mrrAt5": {
+          "mean": 0.8586,
+          "ci95": [
+            0.8132,
+            0.9019
+          ],
+          "stdErr": 0.023,
+          "n": 150
+        }
+      },
+      "v1_hybrid_rrf": {
+        "recallAt1": {
+          "mean": 0.6933,
+          "ci95": [
+            0.62,
+            0.7667
+          ],
+          "stdErr": 0.0373,
+          "n": 150
+        },
+        "recallAt5": {
+          "mean": 0.96,
+          "ci95": [
+            0.9267,
+            0.9867
+          ],
+          "stdErr": 0.0161,
+          "n": 150
+        },
+        "mrrAt5": {
+          "mean": 0.8099,
+          "ci95": [
+            0.7628,
+            0.8573
+          ],
+          "stdErr": 0.0245,
+          "n": 150
+        }
+      },
+      "v2_multilingual_reranker": {
+        "recallAt1": {
+          "mean": 0.8933,
+          "ci95": [
+            0.84,
+            0.94
+          ],
+          "stdErr": 0.0254,
+          "n": 150
+        },
+        "recallAt5": {
+          "mean": 0.9667,
+          "ci95": [
+            0.9398,
+            0.9933
+          ],
+          "stdErr": 0.0147,
+          "n": 150
+        },
+        "mrrAt5": {
+          "mean": 0.928,
+          "ci95": [
+            0.8927,
+            0.9633
+          ],
+          "stdErr": 0.0183,
+          "n": 150
+        }
+      }
+    },
+    "significance": {
+      "v0VsV2MrrPValue": 0.0002,
+      "v1VsV2MrrPValue": 0.0002
+    }
   }
 }

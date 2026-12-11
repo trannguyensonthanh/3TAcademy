@@ -472,6 +472,8 @@ export class AiServiceClient {
       transcriptText: string;
       skillIds?: number[];
       questionCount?: number;
+      difficulty?: 'EASY' | 'MEDIUM' | 'HARD' | 'MIXED';
+      instructorPrompt?: string;
     },
     correlationId?: string
   ) {
@@ -493,11 +495,13 @@ export class AiServiceClient {
           session_title: params.sessionTitle,
           transcript_text: params.transcriptText,
           skill_ids: params.skillIds ?? [],
-          question_count: params.questionCount ?? 4,
+          question_count: params.questionCount ?? 5,
+          difficulty: params.difficulty ?? 'MIXED',
+          instructor_prompt: params.instructorPrompt ?? '',
         }),
       },
       correlationId,
-      4000
+      25000
     );
   }
 

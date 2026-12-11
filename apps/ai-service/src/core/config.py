@@ -162,9 +162,9 @@ try:
         PROCTOR_INPUT_SIZE: int = Field(default=640, ge=160, le=1280)
         WHISPER_MODEL_SIZE: str = Field(default="auto")  # "auto" | "base" | "small" | "large-v3-turbo"
         EMBEDDING_MODEL_NAME: str = Field(
-            default="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+            default="intfloat/multilingual-e5-large"
         )
-        RERANKER_MODEL_NAME: str = Field(default="Xenova/ms-marco-MiniLM-L-6-v2")
+        RERANKER_MODEL_NAME: str = Field(default="BAAI/bge-reranker-v2-m3-int8")
 
     settings = Settings()
     settings.GEMINI_MODEL = resolve_gemini_model_name(settings.GEMINI_MODEL)
@@ -220,11 +220,11 @@ except ImportError:
         WHISPER_MODEL_SIZE: str = os.environ.get("WHISPER_MODEL_SIZE", "auto")
         EMBEDDING_MODEL_NAME: str = os.environ.get(
             "EMBEDDING_MODEL_NAME",
-            "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+            "intfloat/multilingual-e5-large",
         )
         RERANKER_MODEL_NAME: str = os.environ.get(
             "RERANKER_MODEL_NAME",
-            "Xenova/ms-marco-MiniLM-L-6-v2",
+            "BAAI/bge-reranker-v2-m3-int8",
         )
 
     settings = _FallbackSettings()  # type: ignore[assignment]

@@ -47,7 +47,10 @@ export interface CourseSkillOption {
 export interface ExamCameraEvidenceEvent {
   id: string;
   eventType: string;
+  category?: 'CAMERA_CV' | 'AUDIO_VAD' | 'BROWSER_GUARD';
   timestamp: string;
+  occurrenceCount?: number;
+  confidence?: number;
   riskDelta: number;
   snapshotUrl: string;
   note: string;
@@ -64,6 +67,8 @@ export interface ExamCameraReviewItem {
   mcqScore: string;
   submittedAt?: string;
   totalRiskScore?: number;
+  hasAlerts?: boolean;
+  autoClean?: boolean;
   integrityStatus?: string;
   cameraFlagReason: string;
   cameraTimestamp: string;
@@ -71,6 +76,15 @@ export interface ExamCameraReviewItem {
   evidencePhotoUrl?: string;
   evidenceEvents?: ExamCameraEvidenceEvent[];
   decision: 'PENDING' | 'APPROVED' | 'RETAKE_REQUIRED';
+}
+
+export type QuizDifficultyLevel = 'MIXED' | 'EASY' | 'MEDIUM' | 'HARD';
+
+export interface GenerateSessionQuizOptions {
+  questionCount?: number;
+  difficulty?: QuizDifficultyLevel;
+  instructorPrompt?: string;
+  mode?: 'REPLACE' | 'APPEND';
 }
 
 export const teachApi = {
@@ -334,14 +348,36 @@ export const teachApi = {
    *     `apps/ai-service/src/api/routes/grading_ai.py` (tạo câu hỏi có 4 phương án, đáp án đúng, giải thích Markdown và gắn `skillId`), sau đó lưu vào bảng `assessments` & `assessment_items`.
    * **Đầu vào / Đầu ra (Input / Output):** Input: `sessionId`; Output: `{ assessmentId, sessionId, status, items }`.
    */
-  generateSessionQuizByAi: (sessionId: string) =>
+  generateSessionQuizByAi: (sessionId: string, options?: GenerateSessionQuizOptions) =>
     httpRequest<{
       assessmentId: string;
       sessionId: string;
       status: AssessmentPublishStatus;
+      generatedCount?: number;
       items: McqQuestionItem[];
     }>(`/teach/sessions/${encodeURIComponent(sessionId)}/generate-quiz`, {
       method: 'POST',
+      body: JSON.stringify(options ?? {}),
+    }),
+
+  /**
+   * **Mục tiêu:** Gỡ băng đoạn ghi âm giọng nói của Giảng viên qua Faster-Whisper để điền nhanh vào ô định hướng ra đề trắc nghiệm.
+   * **Liên kết luồng (Cross-layer):**
+   *   - Gọi từ: `InstructorPortalView.tsx`.
+   *   - Gọi tới: `POST /api/v1/teach/voice-prompt/transcribe` (`apps/api/src/modules/teach/teach.routes.ts`).
+   */
+  transcribeInstructorVoicePrompt: (payload: {
+    audioBase64: string;
+    mimeType?: string;
+    sessionId?: string;
+  }) =>
+    httpRequest<{
+      transcript: string;
+      durationSeconds: number;
+      asrEngine: string;
+    }>('/teach/voice-prompt/transcribe', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     }),
 
   /**
@@ -411,7 +447,8 @@ export const teachApi = {
    */
   reviewExamProctoring: (
     reviewId: string,
-    decision: 'APPROVED' | 'RETAKE_REQUIRED'
+    decision: 'APPROVED' | 'RETAKE_REQUIRED',
+    note?: string
   ) =>
     httpRequest<{
       reviewId: string;
@@ -419,7 +456,7 @@ export const teachApi = {
       updatedAt: string;
     }>(`/teach/exam-reviews/${encodeURIComponent(reviewId)}`, {
       method: 'PUT',
-      body: JSON.stringify({ decision }),
+      body: JSON.stringify({ decision, ...(note && note.trim() ? { note: note.trim() } : {}) }),
     }),
 
   /**

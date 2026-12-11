@@ -215,61 +215,45 @@ export const SessionVideoRoomView: React.FC<{
       : Math.max(1, session.durationSeconds || 600);
 
   const rawMaxPointSec = Math.max(
-    ...rawTranscriptLines.map((l) => l.sec || 0),
+    ...rawTranscriptLines.map((l) => l.endSec ?? l.sec ?? 0),
     ...(sessionDetail.chapters ?? []).map((c) => c.sec || 0),
     1
   );
 
-  const scaleTimestampToActualDuration = (
-    rawSec: number,
-    index: number,
-    totalItems: number
-  ): number => {
-    const cleanRaw = Math.max(0, Math.floor(rawSec || 0));
-    if (actualVideoDurationSec <= 0 || rawMaxPointSec <= actualVideoDurationSec) {
-      return cleanRaw;
+  const roundTenth = (val: number): number => Math.round(Math.max(0, val) * 10) / 10;
+
+  const scaleTimestampToActualDuration = (rawSec: number): number => {
+    const cleanRaw = roundTenth(rawSec || 0);
+    // Giữ nguyên mốc thời gian thật từ Whisper / VTT; chỉ co giãn tuyến tính khi mốc lớn vượt quá thời lượng video thực > 2 giây
+    if (actualVideoDurationSec <= 0 || rawMaxPointSec <= actualVideoDurationSec + 2) {
+      return actualVideoDurationSec > 0
+        ? Math.min(actualVideoDurationSec, cleanRaw)
+        : cleanRaw;
     }
-    const maxPlayableSec = Math.max(0, actualVideoDurationSec - 1);
-    if (totalItems <= 1 || maxPlayableSec === 0) {
+    const maxPlayableSec = Math.max(0, actualVideoDurationSec - 0.2);
+    if (maxPlayableSec <= 0) {
       return 0;
-    }
-    if (maxPlayableSec >= totalItems - 1) {
-      return Math.min(
-        maxPlayableSec,
-        Math.max(0, Math.round((index / Math.max(1, totalItems - 1)) * maxPlayableSec))
-      );
     }
     return Math.min(
       maxPlayableSec,
-      Math.max(0, Math.round((cleanRaw / rawMaxPointSec) * maxPlayableSec))
+      roundTenth((cleanRaw / rawMaxPointSec) * maxPlayableSec)
     );
   };
 
   const scaleArbitrarySec = (rawSec: number): number => {
-    const cleanRaw = Math.max(0, Math.floor(rawSec || 0));
-    if (actualVideoDurationSec <= 0 || cleanRaw < actualVideoDurationSec) {
-      return cleanRaw;
-    }
-    const maxPlayableSec = Math.max(0, actualVideoDurationSec - 1);
-    if (rawMaxPointSec > 0) {
-      return Math.min(
-        maxPlayableSec,
-        Math.max(0, Math.round((cleanRaw / rawMaxPointSec) * maxPlayableSec))
-      );
-    }
-    return maxPlayableSec;
+    return scaleTimestampToActualDuration(rawSec);
   };
 
   const transcriptLines: TranscriptLine[] = rawTranscriptLines.map((line, idx, arr) => {
-    const scaledSec = scaleTimestampToActualDuration(line.sec, idx, arr.length);
+    const rawStart = line.startSec ?? line.sec ?? 0;
+    const scaledSec = scaleTimestampToActualDuration(rawStart);
     const nextLine = arr[idx + 1];
+    const nextRawStart = nextLine ? (nextLine.startSec ?? nextLine.sec ?? rawStart + 3) : rawStart + 5;
     const fallbackEndRaw =
-      line.endSec != null && line.endSec > line.sec
+      line.endSec != null && line.endSec > rawStart
         ? line.endSec
-        : nextLine
-          ? Math.max(line.sec + 2, nextLine.sec)
-          : line.sec + 6;
-    const scaledEndSec = Math.max(scaledSec + 1, scaleArbitrarySec(fallbackEndRaw));
+        : Math.max(rawStart + 1.2, nextRawStart);
+    const scaledEndSec = Math.max(roundTenth(scaledSec + 0.6), scaleArbitrarySec(fallbackEndRaw));
     const startFmt = formatTimestamp(scaledSec);
     const endFmt = formatTimestamp(scaledEndSec);
     return {
@@ -286,10 +270,10 @@ export const SessionVideoRoomView: React.FC<{
   const videoChapters: VideoChapterItem[] =
     sessionDetail.chapters && sessionDetail.chapters.length > 0
       ? sessionDetail.chapters.map((ch, idx, arr) => {
-          const startSec = scaleTimestampToActualDuration(ch.sec, idx, arr.length);
+          const startSec = Math.floor(scaleTimestampToActualDuration(ch.sec));
           const nextStartSec = arr[idx + 1]
-            ? scaleTimestampToActualDuration(arr[idx + 1].sec, idx + 1, arr.length)
-            : effectiveMaxDurationSec;
+            ? Math.floor(scaleTimestampToActualDuration(arr[idx + 1].sec))
+            : Math.floor(effectiveMaxDurationSec);
           const timeLabel = formatTimestamp(startSec);
           return {
             id: `chap-api-${idx + 1}`,
@@ -437,13 +421,28 @@ export const SessionVideoRoomView: React.FC<{
     }
   };
 
-  const activeSubtitleLine =
-    transcriptLines.length > 0
-      ? transcriptLines.find((line) => {
-          const cueEnd = line.endSec ?? line.sec + 6;
-          return currentSec >= line.sec - 0.5 && currentSec <= cueEnd + 1.2;
-        }) ?? null
-      : null;
+  // Khớp phụ đề theo thời gian thực với độ mở sớm tự nhiên 0.35s (lead-in) và cắt ngay khi câu kế tiếp bắt đầu để câu cũ không bao giờ chặn câu mới
+  const activeSubtitleLine = (() => {
+    if (transcriptLines.length === 0) return null;
+    const SUBTITLE_LEAD_IN_SEC = 0.35;
+    const SUBTITLE_TAIL_GRACE_SEC = 0.3;
+
+    for (let i = transcriptLines.length - 1; i >= 0; i -= 1) {
+      const line = transcriptLines[i]!;
+      const lineStart = (line.startSec ?? line.sec) - SUBTITLE_LEAD_IN_SEC;
+      const rawEnd = (line.endSec ?? line.sec + 4.5) + SUBTITLE_TAIL_GRACE_SEC;
+      const nextLine = transcriptLines[i + 1];
+      const nextWindowStart = nextLine
+        ? (nextLine.startSec ?? nextLine.sec) - SUBTITLE_LEAD_IN_SEC
+        : Number.POSITIVE_INFINITY;
+      const lineEnd = Math.max(lineStart + 0.25, Math.min(rawEnd, nextWindowStart));
+
+      if (currentSec >= lineStart && currentSec < lineEnd) {
+        return line;
+      }
+    }
+    return null;
+  })();
 
   const filteredTranscript = transcriptLines.filter(
     (line) =>

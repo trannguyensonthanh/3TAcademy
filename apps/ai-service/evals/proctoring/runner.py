@@ -450,12 +450,18 @@ async def _evaluate_frame_samples(
 
     t_start = time.perf_counter()
     for sample in frames:
-        b64 = _load_sample_base64(
-            sample.image_path,
-            sample.image_base64,
-            base_dir,
-            client_mode=client_mode,
-        )
+        orig_bgr = _load_sample_bgr(sample.image_path, sample.image_base64, base_dir)
+        orig_h, orig_w = orig_bgr.shape[:2]
+        if client_mode == "v0":
+            client_w, client_h = 320, 240
+        elif client_mode in ("v1", "v2", "v2a", "v2b"):
+            client_w, client_h = 640, 480
+        else:
+            client_w, client_h = orig_w, orig_h
+        sx = float(orig_w) / float(max(1, client_w))
+        sy = float(orig_h) / float(max(1, client_h))
+
+        b64 = _encode_bgr_for_client_mode(orig_bgr, client_mode=client_mode)
         res = await analyze_exam_frame(
             b64,
             escalate_vlm=escalate_vlm,
@@ -477,7 +483,23 @@ async def _evaluate_frame_samples(
             pred_poses.append(None)
             gt_poses.append(None)
 
-        pred_boxes_all.append(list(res.get("prohibitedObjects") or []))
+        # Quy đổi hệ tọa độ Bounding Box dự đoán từ ảnh nén Client (`320x240` hoặc `640x480`)
+        # ngược về đúng kích thước ảnh gốc `(orig_w, orig_h)` trước khi tính IoU với Ground Truth!
+        scaled_preds: List[Dict[str, Any]] = []
+        for obj in list(res.get("prohibitedObjects") or []):
+            item_copy = dict(obj)
+            raw_box = item_copy.get("bbox")
+            if isinstance(raw_box, (list, tuple)) and len(raw_box) == 4:
+                bx, by, bw, bh = raw_box
+                item_copy["bbox"] = [
+                    round(float(bx) * sx, 2),
+                    round(float(by) * sy, 2),
+                    round(float(bw) * sx, 2),
+                    round(float(bh) * sy, 2),
+                ]
+            scaled_preds.append(item_copy)
+
+        pred_boxes_all.append(scaled_preds)
         gt_boxes_all.append([b.model_dump() for b in sample.ground_truth.prohibited_boxes])
 
         is_pred_viol = str(res.get("eventType") or "CAMERA_NORMAL") not in BENIGN_EVENT_TYPES
@@ -1021,24 +1043,28 @@ def render_markdown_report(report: Dict[str, Any]) -> str:
             ]
         )
 
+    def _fmt_pose(hp: Dict[str, Any]) -> str:
+        if hp.get("yawMaeDeg") is None or int(hp.get("evaluatedFrames", 0)) == 0:
+            return "N/A"
+        return f"{hp['yawMaeDeg']}° / {hp['pitchMaeDeg']}°"
+
     if "variants" in report:
         v0 = report["variants"]["v0"]
         v1 = report["variants"]["v1"]
-        v2a = report["variants"].get("v2a") or report["variants"]["v2"]
-        v2b = report["variants"].get("v2b") or v2a
+        v2 = report["variants"].get("v2b") or report["variants"].get("v2") or report["variants"]["v2a"]
         lines = header + [
-            "## 1. Bảng Đối Chứng Ablation Bốn Thế Hệ Kiến Trúc (`V0` -> `V1` -> `V2A` -> `V2B`)",
+            "## 1. Bảng Đối Chứng Ablation Ba Thế Hệ Kiến Trúc (`V0` -> `V1` -> `V2`)",
             "",
-            "| Thước đo định lượng | `V0` (320×240 YuNet + v8n 15s) | `V1` (640×480 MP478 + 11m 15s) | `V2A` (Hybrid Edge 10FPS + 30s Audit) | `V2B` (WebSocket 4FPS GPU + Track-ID) |",
-            "| :--- | :---: | :---: | :---: | :---: |",
-            f"| **Face Count Macro-F1** | `{v0['frameLevel']['faceCount']['macroF1']}` | `{v1['frameLevel']['faceCount']['macroF1']}` | `{v2a['frameLevel']['faceCount']['macroF1']}` | **`{v2b['frameLevel']['faceCount']['macroF1']}`** |",
-            f"| **Head Pose MAE (Yaw / Pitch)** | `{v0['frameLevel']['headPose']['yawMaeDeg']}° / {v0['frameLevel']['headPose']['pitchMaeDeg']}°` | `{v1['frameLevel']['headPose']['yawMaeDeg']}° / {v1['frameLevel']['headPose']['pitchMaeDeg']}°` | `{v2a['frameLevel']['headPose']['yawMaeDeg']}° / {v2a['frameLevel']['headPose']['pitchMaeDeg']}°` | **`{v2b['frameLevel']['headPose']['yawMaeDeg']}° / {v2b['frameLevel']['headPose']['pitchMaeDeg']}°`** |",
-            f"| **Prohibited Object F1 (IoU>=0.5)** | `{v0['frameLevel']['objectDetection']['f1']}` | `{v1['frameLevel']['objectDetection']['f1']}` | `{v2a['frameLevel']['objectDetection']['f1']}` | **`{v2b['frameLevel']['objectDetection']['f1']}`** |",
-            f"| **Frame Violation F1 / FPR** | `{v0['frameLevel']['binaryViolation']['f1']}` / `{v0['frameLevel']['binaryViolation']['falsePositiveRate']}` | `{v1['frameLevel']['binaryViolation']['f1']}` / `{v1['frameLevel']['binaryViolation']['falsePositiveRate']}` | `{v2a['frameLevel']['binaryViolation']['f1']}` / `{v2a['frameLevel']['binaryViolation']['falsePositiveRate']}` | **`{v2b['frameLevel']['binaryViolation']['f1']}` / `{v2b['frameLevel']['binaryViolation']['falsePositiveRate']}`** |",
-            f"| **Session False Accusation Rate (FAR ↓)** | `{v0['sessionLevel']['sessionFalseAccusationRate']}` (`{v0['sessionLevel']['honestFlaggedCount']}/{v0['sessionLevel']['honestSessions']}`) | `{v1['sessionLevel']['sessionFalseAccusationRate']}` (`{v1['sessionLevel']['honestFlaggedCount']}/{v1['sessionLevel']['honestSessions']}`) | **`{v2a['sessionLevel']['sessionFalseAccusationRate']}` (`{v2a['sessionLevel']['honestFlaggedCount']}/{v2a['sessionLevel']['honestSessions']}`)** | **`{v2b['sessionLevel']['sessionFalseAccusationRate']}` (`{v2b['sessionLevel']['honestFlaggedCount']}/{v2b['sessionLevel']['honestSessions']}`)** |",
-            f"| **Cheating Session Recall (↑)** | `{v0['sessionLevel']['cheatingSessionRecall']}` (`{v0['sessionLevel']['cheatingDetectedCount']}/{v0['sessionLevel']['cheatingSessions']}`) | `{v1['sessionLevel']['cheatingSessionRecall']}` (`{v1['sessionLevel']['cheatingDetectedCount']}/{v1['sessionLevel']['cheatingSessions']}`) | `{v2a['sessionLevel']['cheatingSessionRecall']}` (`{v2a['sessionLevel']['cheatingDetectedCount']}/{v2a['sessionLevel']['cheatingSessions']}`) | **`{v2b['sessionLevel']['cheatingSessionRecall']}` (`{v2b['sessionLevel']['cheatingDetectedCount']}/{v2b['sessionLevel']['cheatingSessions']}`)** |",
-            f"| **False Alarms / Honest Hour (↓)** | `{v0['sessionLevel']['falseAlarmsPerHonestHour']}` | `{v1['sessionLevel']['falseAlarmsPerHonestHour']}` | **`{v2a['sessionLevel']['falseAlarmsPerHonestHour']}`** | **`{v2b['sessionLevel']['falseAlarmsPerHonestHour']}`** |",
-            f"| **Server Call Rate / Frame** | `{v0['sessionLevel']['serverCallRatePerFrame']}` | `{v1['sessionLevel']['serverCallRatePerFrame']}` | `{v2a['sessionLevel']['serverCallRatePerFrame']}` | `{v2b['sessionLevel']['serverCallRatePerFrame']}` |",
+            "| Thước đo định lượng | `V0` (320×240 YuNet + v8n 15s) | `V1` (640×480 MP478 + YOLO11 15s) | `V2` (WebSocket 4FPS + Temporal Track-ID) |",
+            "| :--- | :---: | :---: | :---: |",
+            f"| **Face Count Macro-F1** | `{v0['frameLevel']['faceCount']['macroF1']}` | `{v1['frameLevel']['faceCount']['macroF1']}` | **`{v2['frameLevel']['faceCount']['macroF1']}`** |",
+            f"| **Head Pose MAE (Yaw / Pitch)** | `{_fmt_pose(v0['frameLevel']['headPose'])}` | `{_fmt_pose(v1['frameLevel']['headPose'])}` | **`{_fmt_pose(v2['frameLevel']['headPose'])}`** |",
+            f"| **Prohibited Object F1 (IoU>=0.5)** | `{v0['frameLevel']['objectDetection']['f1']}` | `{v1['frameLevel']['objectDetection']['f1']}` | **`{v2['frameLevel']['objectDetection']['f1']}`** |",
+            f"| **Frame Violation F1 / FPR** | `{v0['frameLevel']['binaryViolation']['f1']}` / `{v0['frameLevel']['binaryViolation']['falsePositiveRate']}` | `{v1['frameLevel']['binaryViolation']['f1']}` / `{v1['frameLevel']['binaryViolation']['falsePositiveRate']}` | **`{v2['frameLevel']['binaryViolation']['f1']}` / `{v2['frameLevel']['binaryViolation']['falsePositiveRate']}`** |",
+            f"| **Session False Accusation Rate (FAR ↓)** | `{v0['sessionLevel']['sessionFalseAccusationRate']}` (`{v0['sessionLevel']['honestFlaggedCount']}/{v0['sessionLevel']['honestSessions']}`) | `{v1['sessionLevel']['sessionFalseAccusationRate']}` (`{v1['sessionLevel']['honestFlaggedCount']}/{v1['sessionLevel']['honestSessions']}`) | **`{v2['sessionLevel']['sessionFalseAccusationRate']}` (`{v2['sessionLevel']['honestFlaggedCount']}/{v2['sessionLevel']['honestSessions']}`)** |",
+            f"| **Cheating Session Recall (↑)** | `{v0['sessionLevel']['cheatingSessionRecall']}` (`{v0['sessionLevel']['cheatingDetectedCount']}/{v0['sessionLevel']['cheatingSessions']}`) | `{v1['sessionLevel']['cheatingSessionRecall']}` (`{v1['sessionLevel']['cheatingDetectedCount']}/{v1['sessionLevel']['cheatingSessions']}`) | **`{v2['sessionLevel']['cheatingSessionRecall']}` (`{v2['sessionLevel']['cheatingDetectedCount']}/{v2['sessionLevel']['cheatingSessions']}`)** |",
+            f"| **False Alarms / Honest Hour (↓)** | `{v0['sessionLevel']['falseAlarmsPerHonestHour']}` | `{v1['sessionLevel']['falseAlarmsPerHonestHour']}` | **`{v2['sessionLevel']['falseAlarmsPerHonestHour']}`** |",
+            f"| **Server Call Rate / Frame** | `{v0['sessionLevel']['serverCallRatePerFrame']}` | `{v1['sessionLevel']['serverCallRatePerFrame']}` | `{v2['sessionLevel']['serverCallRatePerFrame']}` |",
             "",
         ]
     else:
@@ -1051,7 +1077,7 @@ def render_markdown_report(report: Dict[str, Any]) -> str:
             "| Nhóm chỉ số | Kết quả đo | Ghi chú |",
             "| :--- | :---: | :--- |",
             f"| **Face Count Macro-F1** | `{fl['faceCount']['macroF1']}` | Accuracy: `{fl['faceCount']['accuracy']}` (`n={fl['faceCount']['total']}`) |",
-            f"| **Head Pose MAE (Yaw / Pitch)** | `{fl['headPose']['yawMaeDeg']}° / {fl['headPose']['pitchMaeDeg']}°` | Trung bình 3 trục: `{fl['headPose']['overallMaeDeg']}°` |",
+            f"| **Head Pose MAE (Yaw / Pitch)** | `{_fmt_pose(fl['headPose'])}` | Trung bình 3 trục: `{fl['headPose']['overallMaeDeg'] if fl['headPose'].get('overallMaeDeg') is not None else 'N/A'}` |",
             f"| **Prohibited Object F1 (IoU>=0.5)** | `{fl['objectDetection']['f1']}` | Precision `{fl['objectDetection']['precision']}`, Recall `{fl['objectDetection']['recall']}` |",
             f"| **Frame Violation F1 / FPR** | `F1={fl['binaryViolation']['f1']}` / `FPR={fl['binaryViolation']['falsePositiveRate']}` | Wilson 95% CI cho FPR: `{fl['binaryViolation']['falsePositiveRateCi95']}` |",
             f"| **Session False Accusation Rate** | `{sl['sessionFalseAccusationRate']}` | Phiên trung thực bị gắn cờ oan (`{sl['honestFlaggedCount']}/{sl['honestSessions']}`) |",

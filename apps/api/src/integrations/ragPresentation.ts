@@ -522,17 +522,134 @@ function normalizeDedupSignature(text: string): string {
     .trim();
 }
 
+interface IndexedWordToken {
+  norm: string;
+  startChar: number;
+  endChar: number;
+}
+
+function tokenizeWithCharOffsets(text: string): IndexedWordToken[] {
+  const tokens: IndexedWordToken[] = [];
+  const re = /[\p{L}\p{N}]+/gu;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(text)) !== null) {
+    tokens.push({
+      norm: match[0].toLowerCase(),
+      startChar: match.index,
+      endChar: match.index + match[0].length,
+    });
+  }
+  return tokens;
+}
+
+function roundTenthSec(sec: number): number {
+  return Math.round(Math.max(0, sec) * 10) / 10;
+}
+
+/**
+ * Cắt bỏ chính xác phần lời giảng bị lặp ở đầu `currCleanText` do cửa sổ trượt (`sliding window overlap`)
+ * giữa 2 chunk Whisper liên tiếp. Nhờ cắt đúng ranh giới từ tại `prevEnd`, phần văn bản mới còn lại
+ * khớp 100% với khoảng thời gian `[timelineCursorSec, rawEnd]`, triệt tiêu hiện tượng phụ đề bị đẩy trễ 4–8 giây.
+ */
+function trimSlidingWindowWordOverlap(
+  prevCleanText: string,
+  currCleanText: string
+): { trimmedText: string; trimmedRatio: number; didTrim: boolean } {
+  if (!prevCleanText || !currCleanText) {
+    return { trimmedText: currCleanText, trimmedRatio: 0, didTrim: false };
+  }
+
+  const prevTokens = tokenizeWithCharOffsets(prevCleanText);
+  const currTokens = tokenizeWithCharOffsets(currCleanText);
+  if (prevTokens.length < 3 || currTokens.length < 3) {
+    return { trimmedText: currCleanText, trimmedRatio: 0, didTrim: false };
+  }
+
+  let cutEndChar = -1;
+
+  // Nhánh 1: Khớp hậu tố của chunk trước với tiền tố của chunk sau (Suffix-Prefix Exact Token Match)
+  const maxOverlapTokens = Math.min(prevTokens.length, currTokens.length, 120);
+  for (let len = maxOverlapTokens; len >= 3; len -= 1) {
+    const prevOffset = prevTokens.length - len;
+    let allMatch = true;
+    for (let j = 0; j < len; j += 1) {
+      if (prevTokens[prevOffset + j]!.norm !== currTokens[j]!.norm) {
+        allMatch = false;
+        break;
+      }
+    }
+    if (allMatch) {
+      cutEndChar = currTokens[len - 1]!.endChar;
+      break;
+    }
+  }
+
+  // Nhánh 2: Khớp mỏ neo (Anchor Match) phòng trường hợp rìa cửa sổ Whisper lệch 1–2 từ ở đầu/cuối chunk
+  if (cutEndChar < 0) {
+    const tailWindowStart = Math.max(0, prevTokens.length - 20);
+    const maxCurrSearch = Math.min(currTokens.length, Math.max(12, Math.ceil(currTokens.length * 0.65)));
+
+    for (let anchorLen = 6; anchorLen >= 4 && cutEndChar < 0; anchorLen -= 1) {
+      for (
+        let pStart = prevTokens.length - anchorLen;
+        pStart >= tailWindowStart && cutEndChar < 0;
+        pStart -= 1
+      ) {
+        for (let cStart = 0; cStart <= maxCurrSearch - anchorLen; cStart += 1) {
+          let match = true;
+          for (let k = 0; k < anchorLen; k += 1) {
+            if (prevTokens[pStart + k]!.norm !== currTokens[cStart + k]!.norm) {
+              match = false;
+              break;
+            }
+          }
+          if (match) {
+            let pIdx = pStart + anchorLen;
+            let cIdx = cStart + anchorLen;
+            while (
+              pIdx < prevTokens.length &&
+              cIdx < currTokens.length &&
+              prevTokens[pIdx]!.norm === currTokens[cIdx]!.norm
+            ) {
+              pIdx += 1;
+              cIdx += 1;
+            }
+            cutEndChar = currTokens[cIdx - 1]!.endChar;
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  if (cutEndChar <= 0) {
+    return { trimmedText: currCleanText, trimmedRatio: 0, didTrim: false };
+  }
+
+  const remainder = currCleanText
+    .slice(cutEndChar)
+    .replace(/^[.,;:?!…—–\-\s]+/u, '')
+    .trim();
+
+  const trimmedRatio = Math.min(1, Math.max(0, cutEndChar / Math.max(1, currCleanText.length)));
+  return {
+    trimmedText: remainder,
+    trimmedRatio,
+    didTrim: true,
+  };
+}
+
 /**
  * Chuyển danh sách đoạn lời giảng thành các câu phụ đề ngắn chuẩn trình phát video:
  * - Không cắt đứt thuật ngữ chứa dấu chấm (`Node.js`, `React.js`, `1.5`...).
- * - Khử lặp câu ở vùng gối đầu (`overlap`) giữa 2 chunk trượt liên tiếp.
- * - Nội suy mốc thời gian `[startSec, endSec]` theo đúng tỷ lệ độ dài ký tự của từng câu thay vì chia đều.
+ * - Cắt chính xác vùng gối đầu từng từ (`word-level overlap`) giữa 2 chunk trượt liên tiếp để không lặp lời và không đẩy trễ mốc thời gian.
+ * - Nội suy mốc thời gian `[startSec, endSec]` với độ chính xác `0.1s` theo đúng tỷ lệ độ dài ký tự của từng câu.
  */
 export function splitTranscriptIntoSubtitleCues(
   blocks: SubtitleSourceBlock[],
   options?: { maxCharsPerCue?: number; defaultBlockSpanSec?: number }
 ): GeneratedSubtitleCue[] {
-  const maxChars = options?.maxCharsPerCue ?? 105;
+  const maxChars = options?.maxCharsPerCue ?? 92;
   const defaultSpan = options?.defaultBlockSpanSec ?? 30;
   if (!blocks || blocks.length === 0) return [];
 
@@ -540,6 +657,7 @@ export function splitTranscriptIntoSubtitleCues(
   const cues: GeneratedSubtitleCue[] = [];
   const recentSignatures: string[] = [];
   let timelineCursorSec = 0;
+  let prevCleanedBlockText = '';
 
   for (let bIdx = 0; bIdx < sortedBlocks.length; bIdx += 1) {
     const blk = sortedBlocks[bIdx]!;
@@ -549,20 +667,53 @@ export function splitTranscriptIntoSubtitleCues(
         ? Number(blk.endSec)
         : rawStart + defaultSpan;
 
-    const candidateSentences = splitItSafeSentences(blk.text, maxChars);
+    const fullCleanedText = cleanChunkHeaderPrefix(blk.text);
+    if (!fullCleanedText) continue;
+
+    const isOverlappingWithPrev = bIdx > 0 && rawStart < timelineCursorSec - 0.15;
+    let workingText = fullCleanedText;
+    let didTrimWordOverlap = false;
+
+    if (isOverlappingWithPrev && prevCleanedBlockText) {
+      const overlapRes = trimSlidingWindowWordOverlap(prevCleanedBlockText, fullCleanedText);
+      if (overlapRes.didTrim) {
+        workingText = overlapRes.trimmedText;
+        didTrimWordOverlap = true;
+      }
+    }
+
+    prevCleanedBlockText = fullCleanedText;
+    if (!workingText) {
+      timelineCursorSec = Math.max(timelineCursorSec, rawEnd);
+      continue;
+    }
+
+    const candidateSentences = splitItSafeSentences(workingText, maxChars);
     if (candidateSentences.length === 0) continue;
 
-    const isOverlappingWithPrev = bIdx > 0 && rawStart < timelineCursorSec;
-    const freshSentences = candidateSentences.filter((s) => {
+    let droppedLeadingCount = 0;
+    const freshSentences = candidateSentences.filter((s, idx) => {
       if (!isOverlappingWithPrev) return true;
       const sig = normalizeDedupSignature(s);
-      return sig.length === 0 || !recentSignatures.includes(sig);
+      const isDup = sig.length > 0 && recentSignatures.includes(sig);
+      if (isDup && idx === droppedLeadingCount) {
+        droppedLeadingCount += 1;
+      }
+      return !isDup;
     });
 
-    if (freshSentences.length === 0) continue;
+    if (freshSentences.length === 0) {
+      timelineCursorSec = Math.max(timelineCursorSec, rawEnd);
+      continue;
+    }
 
-    const effectiveStart = isOverlappingWithPrev ? Math.min(timelineCursorSec, rawEnd - 1) : rawStart;
-    const effectiveEnd = Math.max(effectiveStart + Math.max(2, freshSentences.length), rawEnd);
+    // Chỉ đẩy mốc bắt đầu lên `timelineCursorSec` khi thực sự đã cắt phần lời trùng ở đầu chunk
+    const shouldAdvanceStartToCursor =
+      isOverlappingWithPrev && (didTrimWordOverlap || droppedLeadingCount > 0);
+    const effectiveStart = shouldAdvanceStartToCursor
+      ? Math.min(timelineCursorSec, Math.max(rawStart, rawEnd - 0.8))
+      : rawStart;
+    const effectiveEnd = Math.max(effectiveStart + Math.max(0.8, freshSentences.length * 0.6), rawEnd);
     const totalSpanSec = effectiveEnd - effectiveStart;
     const totalChars = freshSentences.reduce((sum, s) => sum + Math.max(1, s.length), 0);
 
@@ -577,8 +728,8 @@ export function splitTranscriptIntoSubtitleCues(
       cumChars += len;
       const cueEndFloat = effectiveStart + (totalSpanSec * cumChars) / totalChars;
 
-      const cueStart = Math.max(0, Math.round(cueStartFloat));
-      const cueEnd = Math.max(cueStart + 1, Math.round(cueEndFloat));
+      const cueStart = roundTenthSec(cueStartFloat);
+      const cueEnd = Math.max(roundTenthSec(cueStart + 0.6), roundTenthSec(cueEndFloat));
 
       cues.push({
         id: `cue-${blk.id ?? bIdx + 1}-${sIdx + 1}`,
@@ -594,7 +745,7 @@ export function splitTranscriptIntoSubtitleCues(
       const sig = normalizeDedupSignature(sentence);
       if (sig) {
         recentSignatures.push(sig);
-        if (recentSignatures.length > 6) {
+        if (recentSignatures.length > 8) {
           recentSignatures.shift();
         }
       }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Video,
   Layers,
@@ -27,6 +27,9 @@ import {
   Upload,
   Trash2,
   Loader2,
+  Mic,
+  Square,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { useAcademy, InstructorSidebarTab } from '../context/AcademyContext';
 import { Enrollment, Notification, ChatMessage, ClassSession, CohortMaterial } from '../types/domain';
@@ -48,6 +51,7 @@ import {
   McqQuestionItem,
   AssessmentPublishStatus,
   CourseSkillOption,
+  QuizDifficultyLevel,
 } from '../services/teach.api';
 import { authApi } from '../services/auth.api';
 import { useAsyncData } from '../hooks/useAsyncData';
@@ -56,6 +60,10 @@ import {
   InstructorCoursesManager,
   InstructorProfileWorkspace,
 } from '../components/InstructorProfileAndCoursesPanel';
+import {
+  InstructorExamProctoringWorkbench,
+  ProctoredExamReviewItem,
+} from '../components/InstructorExamProctoringWorkbench';
 
 interface BehindScheduleStudent {
   id: string;
@@ -66,45 +74,6 @@ interface BehindScheduleStudent {
   completedSessions: string;
   lastActive: string;
   reminded: boolean;
-}
-
-interface ProctoredExamReviewItem {
-  id: string;
-  studentName: string;
-  studentEmail: string;
-  studentFaceReferenceUrl?: string;
-  cohortCode: string;
-  examTitle: string;
-  mcqScore: string;
-  submittedAt: string;
-  totalRiskScore?: number;
-  integrityStatus?: string;
-  cameraFlagReason: string;
-  cameraTimestamp: string;
-  snapshotNote: string;
-  evidencePhotoUrl?: string;
-  evidenceEvents?: Array<{
-    id: string;
-    eventType: string;
-    timestamp: string;
-    riskDelta: number;
-    snapshotUrl: string;
-    note: string;
-  }>;
-  decision: 'PENDING' | 'APPROVED' | 'RETAKE_REQUIRED';
-}
-
-function formatProctoringEventLabel(eventType: string): string {
-  const upper = (eventType || '').toUpperCase();
-  if (upper === 'FACE_MISMATCH') return 'Không khớp khuôn mặt hồ sơ';
-  if (upper === 'PHONE_DETECTED') return 'Phát hiện thiết bị / tài liệu';
-  if (upper === 'MULTI_FACE') return 'Nhiều người trong khung hình';
-  if (upper === 'AUDIO_SPEECH_DETECTED') return 'Phát hiện hội thoại phòng thi';
-  if (upper === 'NO_FACE') return 'Rời khỏi khung hình Camera';
-  if (upper === 'FULLSCREEN_EXIT') return 'Thoát toàn màn hình';
-  if (upper === 'WINDOW_FOCUS_LOST') return 'Mất tiêu điểm cửa sổ';
-  if (upper === 'TAB_HIDDEN') return 'Chuyển sang tab khác';
-  return eventType || 'Cảnh báo giám sát';
 }
 
 export const InstructorPortalView: React.FC = () => {
@@ -199,6 +168,14 @@ export const InstructorPortalView: React.FC = () => {
       label: 'Xem lại ca thi cuối khóa',
       path: '/teach/schedule',
       icon: Camera,
+      badge: (() => {
+        const cnt = (scheduleData?.examReviews || []).filter(
+          (r) =>
+            (r.hasAlerts ?? ((r.totalRiskScore ?? 0) > 0 || (r.evidenceEvents?.length ?? 0) > 0)) &&
+            r.decision === 'PENDING'
+        ).length;
+        return cnt > 0 ? `${cnt} chờ` : undefined;
+      })(),
     },
     {
       id: 'INSTRUCTOR_PROFILE',
@@ -384,6 +361,23 @@ export const InstructorPortalView: React.FC = () => {
   const [newQSkillCode, setNewQSkillCode] = useState<string>('');
   const [quizNotice, setQuizNotice] = useState<string | null>(null);
 
+  // Tùy chỉnh AI tạo câu hỏi trắc nghiệm linh hoạt (số lượng, độ khó, prompt riêng & thu âm Whisper)
+  const [showAiQuizStudio, setShowAiQuizStudio] = useState<boolean>(true);
+  const [aiQuizQuestionCount, setAiQuizQuestionCount] = useState<number>(5);
+  const [aiQuizDifficulty, setAiQuizDifficulty] = useState<QuizDifficultyLevel>('MIXED');
+  const [aiQuizMode, setAiQuizMode] = useState<'REPLACE' | 'APPEND'>('REPLACE');
+  const [aiQuizInstructorPrompt, setAiQuizInstructorPrompt] = useState<string>('');
+  const [isGeneratingAiQuiz, setIsGeneratingAiQuiz] = useState<boolean>(false);
+
+  const [isRecordingQuizVoice, setIsRecordingQuizVoice] = useState<boolean>(false);
+  const [isTranscribingQuizVoice, setIsTranscribingQuizVoice] = useState<boolean>(false);
+  const [quizVoiceSeconds, setQuizVoiceSeconds] = useState<number>(0);
+  const [quizVoiceError, setQuizVoiceError] = useState<string | null>(null);
+  const quizMediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const quizAudioChunksRef = useRef<Blob[]>([]);
+  const quizVoiceTimerRef = useRef<number | null>(null);
+  const quizAudioStreamRef = useRef<MediaStream | null>(null);
+
   // Tab 3: Hỏi đáp học viên (Lọc theo lớp)
   const [qaCohortFilter, setQaCohortFilter] = useState<string>('ALL');
   const [replyTexts, setReplyTexts] = useState<Record<string, string>>({});
@@ -391,12 +385,6 @@ export const InstructorPortalView: React.FC = () => {
 
   // Tab 4: Xem lại ca thi cuối khóa
   const [examReviews, setExamReviews] = useState<ProctoredExamReviewItem[]>([]);
-  const [zoomEvidenceModal, setZoomEvidenceModal] = useState<{
-    studentName: string;
-    referenceUrl?: string;
-    evidenceUrl: string;
-    caption: string;
-  } | null>(null);
 
   useEffect(() => {
     if (scheduleData) {
@@ -905,32 +893,235 @@ export const InstructorPortalView: React.FC = () => {
     }
   };
 
-  // Tạo 10 câu hỏi gợi ý từ nội dung buổi học đang chọn -> Mặc định ở trạng thái Bản nháp (DRAFT)
-  const handleAutoSuggest5QuestionsForSession = async () => {
-    const res = await teachApi.generateSessionQuizByAi(activeSession.id);
-    if (res.assessmentId) {
-      setSessionAssessmentIdById((prev) => ({
-        ...prev,
-        [activeSession.id]: res.assessmentId,
-      }));
+  useEffect(() => {
+    return () => {
+      if (quizVoiceTimerRef.current !== null) {
+        window.clearInterval(quizVoiceTimerRef.current);
+      }
+      if (quizAudioStreamRef.current) {
+        quizAudioStreamRef.current.getTracks().forEach((t) => t.stop());
+      }
+    };
+  }, []);
+
+  const stopQuizVoiceStreamAndTimer = () => {
+    if (quizVoiceTimerRef.current !== null) {
+      window.clearInterval(quizVoiceTimerRef.current);
+      quizVoiceTimerRef.current = null;
     }
-    const suggested: McqQuestionItem[] = res.items.map((q, idx) => ({
-      ...q,
-      number: idx + 1,
-      scenarioTag: `Câu ${idx + 1}/${res.items.length} · Buổi ${activeSession.sessionOrder}: ${activeSession.title}`,
-    }));
+    if (quizAudioStreamRef.current) {
+      quizAudioStreamRef.current.getTracks().forEach((t) => t.stop());
+      quizAudioStreamRef.current = null;
+    }
+  };
+
+  const handleToggleQuizVoiceDictation = async () => {
+    setQuizVoiceError(null);
+
+    if (isRecordingQuizVoice && quizMediaRecorderRef.current) {
+      setIsRecordingQuizVoice(false);
+      try {
+        quizMediaRecorderRef.current.stop();
+      } catch {
+        stopQuizVoiceStreamAndTimer();
+      }
+      return;
+    }
+
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices ||
+      typeof navigator.mediaDevices.getUserMedia !== 'function' ||
+      typeof MediaRecorder === 'undefined'
+    ) {
+      setQuizVoiceError('Trình duyệt hiện tại không hỗ trợ thu âm Microphone trực tiếp.');
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      quizAudioStreamRef.current = stream;
+      quizAudioChunksRef.current = [];
+
+      const candidateMimes = [
+        'audio/webm;codecs=opus',
+        'audio/webm',
+        'audio/mp4',
+        'audio/ogg;codecs=opus',
+      ];
+      const chosenMime =
+        candidateMimes.find((m) =>
+          typeof MediaRecorder.isTypeSupported === 'function' ? MediaRecorder.isTypeSupported(m) : false
+        ) || '';
+
+      const recorder = chosenMime
+        ? new MediaRecorder(stream, { mimeType: chosenMime })
+        : new MediaRecorder(stream);
+
+      quizMediaRecorderRef.current = recorder;
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) {
+          quizAudioChunksRef.current.push(ev.data);
+        }
+      };
+
+      recorder.onstop = async () => {
+        const effectiveMime = recorder.mimeType || chosenMime || 'audio/webm';
+        const audioBlob = new Blob(quizAudioChunksRef.current, { type: effectiveMime });
+        quizAudioChunksRef.current = [];
+        stopQuizVoiceStreamAndTimer();
+
+        if (audioBlob.size < 400) {
+          setQuizVoiceError('Đoạn thu âm quá ngắn. Giảng viên vui lòng nói rõ yêu cầu ra đề rồi bấm dừng nhé.');
+          return;
+        }
+
+        setIsTranscribingQuizVoice(true);
+        try {
+          const base64Audio = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              const raw = typeof reader.result === 'string' ? reader.result : '';
+              const commaIdx = raw.indexOf(',');
+              resolve(commaIdx >= 0 ? raw.slice(commaIdx + 1) : raw);
+            };
+            reader.onerror = () => reject(new Error('Không thể đọc dữ liệu âm thanh'));
+            reader.readAsDataURL(audioBlob);
+          });
+
+          const sttRes = await teachApi.transcribeInstructorVoicePrompt({
+            audioBase64: base64Audio,
+            mimeType: effectiveMime,
+            sessionId: activeSession.id,
+          });
+
+          const spokenText = (sttRes.transcript || '').trim();
+          if (!spokenText) {
+            setQuizVoiceError('Whisper chưa nhận diện được giọng nói rõ ràng. Vui lòng thử thu lại gần Mic hơn.');
+          } else {
+            setAiQuizInstructorPrompt((prev) =>
+              prev.trim() ? `${prev.trim()} ${spokenText}` : spokenText
+            );
+          }
+        } catch (err) {
+          setQuizVoiceError(
+            err instanceof Error
+              ? `Không thể gỡ băng giọng nói: ${err.message}`
+              : 'Không thể kết nối dịch vụ Whisper lúc này.'
+          );
+        } finally {
+          setIsTranscribingQuizVoice(false);
+        }
+      };
+
+      recorder.start(250);
+      setQuizVoiceSeconds(0);
+      setIsRecordingQuizVoice(true);
+      quizVoiceTimerRef.current = window.setInterval(() => {
+        setQuizVoiceSeconds((prev) => prev + 1);
+      }, 1000);
+    } catch {
+      stopQuizVoiceStreamAndTimer();
+      setIsRecordingQuizVoice(false);
+      setQuizVoiceError('Vui lòng cấp quyền truy cập Microphone trên trình duyệt để thu âm yêu cầu ra đề.');
+    }
+  };
+
+  // Sinh câu hỏi trắc nghiệm linh hoạt theo số lượng, độ khó và định hướng riêng (hoặc mặc định) -> Bản nháp (DRAFT)
+  const handleAutoSuggest5QuestionsForSession = async () => {
+    if (isGeneratingAiQuiz) return;
+    const clampedCount = Math.min(25, Math.max(1, Math.round(aiQuizQuestionCount || 5)));
+    setIsGeneratingAiQuiz(true);
+    try {
+      const res = await teachApi.generateSessionQuizByAi(activeSession.id, {
+        questionCount: clampedCount,
+        difficulty: aiQuizDifficulty,
+        instructorPrompt: aiQuizInstructorPrompt.trim() || undefined,
+        mode: aiQuizMode,
+      });
+      if (res.assessmentId) {
+        setSessionAssessmentIdById((prev) => ({
+          ...prev,
+          [activeSession.id]: res.assessmentId,
+        }));
+      }
+      const suggested: McqQuestionItem[] = res.items.map((q, idx) => ({
+        ...q,
+        number: idx + 1,
+        scenarioTag:
+          q.scenarioTag ||
+          `Câu ${idx + 1}/${res.items.length} · Buổi ${activeSession.sessionOrder}`,
+      }));
+      setSessionQuizzesById((prev) => ({
+        ...prev,
+        [activeSession.id]: suggested,
+      }));
+      setSessionQuizStatusById((prev) => ({
+        ...prev,
+        [activeSession.id]: res.status,
+      }));
+
+      const diffLabelMap: Record<QuizDifficultyLevel, string> = {
+        MIXED: 'phân hóa cân đối',
+        EASY: 'cơ bản',
+        MEDIUM: 'trung bình thực hành',
+        HARD: 'nâng cao / tình huống',
+      };
+      const modeDesc = aiQuizInstructorPrompt.trim()
+        ? 'theo định hướng riêng của giảng viên'
+        : `ở chế độ mặc định (${diffLabelMap[aiQuizDifficulty]})`;
+
+      setQuizNotice(
+        `Đã sinh xong bộ đề gồm ${suggested.length} câu hỏi ${modeDesc} ở trạng thái Bản nháp. Giảng viên có thể chỉnh sửa thêm hoặc bấm "Duyệt & Xuất bản đề".`
+      );
+      setTimeout(() => setQuizNotice(null), 6000);
+    } catch (err) {
+      setQuizNotice(
+        err instanceof Error
+          ? `Không thể sinh câu hỏi lúc này: ${err.message}`
+          : 'Không thể sinh câu hỏi lúc này, vui lòng thử lại.'
+      );
+      setTimeout(() => setQuizNotice(null), 5000);
+    } finally {
+      setIsGeneratingAiQuiz(false);
+    }
+  };
+
+  const handleDeleteSessionQuestion = async (removeIdx: number) => {
+    const nextList = currentSessionQuestions
+      .filter((_, idx) => idx !== removeIdx)
+      .map((q, idx) => ({
+        ...q,
+        number: idx + 1,
+      }));
+
+    const targetSessionAssessmentId =
+      sessionAssessmentIdById[activeSession.id] ||
+      activeSession.assessmentId ||
+      `quiz-${activeSession.id}`;
+
+    const res = await teachApi.publishAssessment(
+      targetSessionAssessmentId,
+      nextList,
+      'DRAFT'
+    );
     setSessionQuizzesById((prev) => ({
       ...prev,
-      [activeSession.id]: suggested,
+      [activeSession.id]: nextList,
     }));
     setSessionQuizStatusById((prev) => ({
       ...prev,
-      [activeSession.id]: res.status, // 'DRAFT'
+      [activeSession.id]: res.status,
     }));
+    if (editingQuestionIdx === removeIdx) {
+      setShowAddSessionQForm(false);
+      setEditingQuestionIdx(null);
+    }
     setQuizNotice(
-      `Đã tạo ${suggested.length} câu hỏi gợi ý ở trạng thái Bản nháp cho Buổi ${activeSession.sessionOrder}. Giảng viên vui lòng rà soát và bấm "Duyệt & Xuất bản đề" để mở cho học viên làm bài.`
+      `Đã xóa Câu hỏi số ${removeIdx + 1} (còn ${nextList.length} câu ở trạng thái Bản nháp). Hãy bấm "Duyệt & Xuất bản đề" khi hoàn tất.`
     );
-    setTimeout(() => setQuizNotice(null), 5000);
+    setTimeout(() => setQuizNotice(null), 4500);
   };
 
   // Duyệt & Xuất bản bộ đề buổi học
@@ -1134,11 +1325,20 @@ export const InstructorPortalView: React.FC = () => {
 
   const handleExamDecision = async (
     reviewId: string,
-    decision: 'APPROVED' | 'RETAKE_REQUIRED'
+    decision: 'APPROVED' | 'RETAKE_REQUIRED',
+    note?: string
   ) => {
-    await teachApi.reviewExamProctoring(reviewId, decision);
+    await teachApi.reviewExamProctoring(reviewId, decision, note);
     setExamReviews((prev) =>
-      prev.map((item) => (item.id === reviewId ? { ...item, decision } : item))
+      prev.map((item) =>
+        item.id === reviewId
+          ? {
+              ...item,
+              decision,
+              ...(note && note.trim() ? { cameraFlagReason: note.trim() } : {}),
+            }
+          : item
+      )
     );
     await refetchSchedule();
   };
@@ -2786,7 +2986,7 @@ export const InstructorPortalView: React.FC = () => {
                   </div>
                 </form>
 
-                {/* KHỐI 3 (CẤP 3): BÀI KIỂM TRA CUỐI BUỔI HỌC (10 CÂU TRẮC NGHIỆM A, B, C, D CỦA RIÊNG BUỔI NÀY) */}
+                {/* KHỐI 3 (CẤP 3): BÀI KIỂM TRA CUỐI BUỔI HỌC — TÙY CHỈNH SỐ CÂU, ĐỘ KHÓ, PROMPT RIÊNG, THU ÂM WHISPER & THÊM/SỬA/XÓA THỦ CÔNG */}
                 <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
@@ -2807,18 +3007,18 @@ export const InstructorPortalView: React.FC = () => {
                         </span>
                       </div>
                       <p className="text-xs text-muted dark:text-muted-dark mt-0.5">
-                        Khi hệ thống mới tạo câu hỏi gợi ý, đề sẽ ở trạng thái <strong>Bản nháp</strong>. Giảng viên rà soát và bấm <strong>Duyệt &amp; Xuất bản đề</strong> để mở cho học viên làm bài.
+                        Giảng viên có thể tự thêm/sửa/xóa từng câu hỏi hoặc dùng trợ lý AI sinh đề theo số lượng, độ khó và định hướng riêng (hỗ trợ thu âm giọng nói bằng Whisper).
                       </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2.5">
                       <button
                         type="button"
-                        onClick={handleAutoSuggest5QuestionsForSession}
+                        onClick={() => setShowAiQuizStudio((prev) => !prev)}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-soft dark:bg-brand-soft-dark hover:bg-brand hover:text-white text-brand-strong dark:text-brand-bright text-xs font-bold transition-colors cursor-pointer"
                       >
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>Tạo bộ câu hỏi gợi ý từ nội dung buổi học này</span>
+                        <SlidersHorizontal className="w-3.5 h-3.5" />
+                        <span>{showAiQuizStudio ? 'Ẩn khung cấu hình AI ra đề' : 'Mở cấu hình AI ra đề'}</span>
                       </button>
 
                       <button
@@ -2827,19 +3027,203 @@ export const InstructorPortalView: React.FC = () => {
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-brand text-brand-hover dark:text-brand-bright text-xs font-bold cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
-                        <span>Thêm câu hỏi trắc nghiệm</span>
+                        <span>Thêm câu hỏi thủ công</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={handlePublishSessionQuiz}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer"
+                        disabled={currentSessionQuestions.length === 0}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Duyệt &amp; Xuất bản đề</span>
+                        <span>Duyệt &amp; Xuất bản đề ({currentSessionQuestions.length} câu)</span>
                       </button>
                     </div>
                   </div>
+
+                  {/* BẢNG ĐIỀU KHIỂN AI RA ĐỀ LINH HOẠT + THU ÂM GIỌNG NÓI WHISPER */}
+                  {showAiQuizStudio && (
+                    <div className="p-5 rounded-2xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-ink dark:text-ink-dark">
+                          <Sparkles className="w-4 h-4 text-brand" />
+                          <span>Thiết lập thông số &amp; định hướng cho AI biên soạn câu hỏi</span>
+                        </div>
+                        <span className="text-[11px] font-mono text-brand-hover dark:text-brand-bright">
+                          Để trống ô định hướng nếu muốn sinh tự động ở chế độ mặc định
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        {/* 1. Số lượng câu hỏi */}
+                        <div className="space-y-1.5">
+                          <label className="block text-xs font-semibold text-ink dark:text-ink-dark">
+                            Số lượng câu hỏi cần sinh (1 – 25 câu)
+                          </label>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {[4, 5, 8, 10, 15].map((cnt) => (
+                              <button
+                                key={cnt}
+                                type="button"
+                                onClick={() => setAiQuizQuestionCount(cnt)}
+                                className={`px-2.5 py-1.5 rounded-lg font-mono text-xs font-bold border transition-colors cursor-pointer ${
+                                  aiQuizQuestionCount === cnt
+                                    ? 'bg-brand text-white border-brand'
+                                    : 'bg-white dark:bg-surface-dark border-line dark:border-line-dark text-muted dark:text-muted-dark hover:border-brand'
+                                }`}
+                              >
+                                {cnt}
+                              </button>
+                            ))}
+                            <input
+                              type="number"
+                              min={1}
+                              max={25}
+                              value={aiQuizQuestionCount}
+                              onChange={(e) => {
+                                const val = Number(e.target.value);
+                                if (Number.isFinite(val)) {
+                                  setAiQuizQuestionCount(Math.min(25, Math.max(1, Math.round(val))));
+                                }
+                              }}
+                              aria-label="Số lượng câu hỏi tùy chỉnh"
+                              className="w-16 px-2.5 py-1.5 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark font-mono text-xs font-bold text-center"
+                            />
+                          </div>
+                        </div>
+
+                        {/* 2. Độ khó */}
+                        <div className="space-y-1.5">
+                          <label className="block text-xs font-semibold text-ink dark:text-ink-dark">
+                            Mức độ khó của câu hỏi
+                          </label>
+                          <select
+                            value={aiQuizDifficulty}
+                            onChange={(e) => setAiQuizDifficulty(e.target.value as QuizDifficultyLevel)}
+                            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark text-xs font-semibold"
+                          >
+                            <option value="MIXED">Mặc định — Phân hóa cân đối (Cơ bản → Tình huống)</option>
+                            <option value="EASY">Cơ bản — Nhớ &amp; hiểu khái niệm nền tảng</option>
+                            <option value="MEDIUM">Trung bình — Vận dụng thực hành chuẩn</option>
+                            <option value="HARD">Nâng cao — Tình huống thực chiến &amp; phân tích lỗi</option>
+                          </select>
+                        </div>
+
+                        {/* 3. Chế độ cập nhật vào bộ đề */}
+                        <div className="space-y-1.5">
+                          <label className="block text-xs font-semibold text-ink dark:text-ink-dark">
+                            Cách đưa câu hỏi vào đề
+                          </label>
+                          <select
+                            value={aiQuizMode}
+                            onChange={(e) => setAiQuizMode(e.target.value as 'REPLACE' | 'APPEND')}
+                            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark text-xs font-semibold"
+                          >
+                            <option value="REPLACE">Tạo bộ đề mới (thay thế bản nháp hiện tại)</option>
+                            <option value="APPEND">Sinh nối thêm vào các câu đang có ({currentSessionQuestions.length} câu)</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      {/* 4. Ô nhập định hướng riêng + Thu âm giọng nói Whisper */}
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <label className="text-xs font-semibold text-ink dark:text-ink-dark">
+                            Định hướng ra đề riêng của Giảng viên (Prompt tùy chọn)
+                          </label>
+
+                          <div className="flex items-center gap-2">
+                            {aiQuizInstructorPrompt.trim().length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => setAiQuizInstructorPrompt('')}
+                                className="text-[11px] font-semibold text-muted dark:text-muted-dark hover:text-red-500 cursor-pointer"
+                              >
+                                Xóa nội dung prompt
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => void handleToggleQuizVoiceDictation()}
+                              disabled={isTranscribingQuizVoice}
+                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                                isRecordingQuizVoice
+                                  ? 'bg-red-600 hover:bg-red-700 text-white animate-pulse'
+                                  : 'bg-white dark:bg-surface-dark border border-brand text-brand-hover dark:text-brand-bright hover:bg-brand-soft/60'
+                              }`}
+                            >
+                              {isTranscribingQuizVoice ? (
+                                <>
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                  <span>Whisper đang chuyển giọng nói thành chữ...</span>
+                                </>
+                              ) : isRecordingQuizVoice ? (
+                                <>
+                                  <Square className="w-3 h-3 fill-current" />
+                                  <span>
+                                    Đang thu ({String(Math.floor(quizVoiceSeconds / 60)).padStart(2, '0')}:
+                                    {String(quizVoiceSeconds % 60).padStart(2, '0')}) — Bấm để chèn chữ
+                                  </span>
+                                </>
+                              ) : (
+                                <>
+                                  <Mic className="w-3.5 h-3.5" />
+                                  <span>Thu âm yêu cầu bằng Whisper</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+
+                        <textarea
+                          rows={3}
+                          value={aiQuizInstructorPrompt}
+                          onChange={(e) => setAiQuizInstructorPrompt(e.target.value)}
+                          placeholder="Để trống nếu dùng chế độ mặc định. Hoặc gõ / bấm thu âm yêu cầu riêng, ví dụ: 'Tập trung hỏi về quan hệ Many-to-Many và cách tách bảng trung gian trong SQL, câu hỏi ngắn gọn dễ hiểu cho sinh viên mới học...'"
+                          className="w-full p-3 rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark text-xs leading-relaxed focus:outline-none focus:border-brand"
+                        />
+
+                        {quizVoiceError && (
+                          <div className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                            ⚠ {quizVoiceError}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                        <span className="text-[11px] text-muted dark:text-muted-dark">
+                          {aiQuizInstructorPrompt.trim()
+                            ? 'Chế độ: Ưu tiên bám sát yêu cầu riêng của Giảng viên kết hợp tài liệu buổi học.'
+                            : 'Chế độ: Tự động trích xuất trọng tâm buổi học theo số lượng & mức độ khó đã chọn.'}
+                        </span>
+
+                        <button
+                          type="button"
+                          onClick={() => void handleAutoSuggest5QuestionsForSession()}
+                          disabled={isGeneratingAiQuiz || isRecordingQuizVoice || isTranscribingQuizVoice}
+                          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-60 text-white text-xs font-bold shadow-xs cursor-pointer"
+                        >
+                          {isGeneratingAiQuiz ? (
+                            <>
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              <span>Đang biên soạn {aiQuizQuestionCount} câu hỏi...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Sparkles className="w-3.5 h-3.5" />
+                              <span>
+                                {aiQuizMode === 'APPEND'
+                                  ? `Sinh nối thêm ${aiQuizQuestionCount} câu hỏi bằng AI`
+                                  : `Sinh ${aiQuizQuestionCount} câu hỏi gợi ý bằng AI`}
+                              </span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   {quizNotice && (
                     <div className="p-3.5 rounded-xl bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright text-xs font-bold">
@@ -2995,17 +3379,24 @@ export const InstructorPortalView: React.FC = () => {
                     </form>
                   )}
 
-                  {/* Danh sách 5 câu hỏi trắc nghiệm của buổi học */}
+                  {/* Danh sách câu hỏi trắc nghiệm của buổi học */}
                   <div className="space-y-3">
                     {currentSessionQuestions.map((q, idx) => (
                       <div
-                        key={idx}
+                        key={q.id ?? idx}
                         className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-2.5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <span className="tabular-nums font-bold text-brand-hover dark:text-brand-bright">
-                            Câu {idx + 1}/{currentSessionQuestions.length} · Trắc nghiệm 4 đáp án (A, B, C, D)
-                          </span>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="tabular-nums font-bold text-brand-hover dark:text-brand-bright">
+                              Câu {idx + 1}/{currentSessionQuestions.length} · Trắc nghiệm 4 đáp án (A, B, C, D)
+                            </span>
+                            {q.scenarioTag && (
+                              <span className="px-2 py-0.5 rounded bg-white dark:bg-surface-dark border border-line dark:border-line-dark text-[10px] font-semibold text-muted dark:text-muted-dark">
+                                {q.scenarioTag}
+                              </span>
+                            )}
+                          </div>
                           <div className="flex items-center gap-2">
                             <span className="tabular-nums text-[11px] px-2.5 py-0.5 rounded bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright font-bold">
                               Đáp án đúng: {['A', 'B', 'C', 'D'][q.correctIndex]}
@@ -3016,7 +3407,15 @@ export const InstructorPortalView: React.FC = () => {
                               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand text-[11px] font-semibold cursor-pointer"
                             >
                               <Edit3 className="w-3 h-3 text-brand" />
-                              <span>Sửa câu hỏi</span>
+                              <span>Sửa</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteSessionQuestion(idx)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-danger hover:text-danger text-[11px] font-semibold cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3 text-danger" />
+                              <span>Xóa</span>
                             </button>
                           </div>
                         </div>
@@ -4174,263 +4573,13 @@ export const InstructorPortalView: React.FC = () => {
         })()}
 
         {/* ==================================================================
-            4. XEM LẠI CA THI CUỐI KHÓA (/teach/schedule)
+            4. XEM LẠI CA THI CUỐI KHÓA (/teach/schedule) — MASTER-DETAIL WORKBENCH
            ================================================================== */}
         {instructorSidebarTab === 'AVAILABILITY' && (
-          <div className="space-y-6">
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold">
-                Xem lại ca thi cuối khóa (Có cảnh báo từ Camera giám sát)
-              </h1>
-            </div>
-
-            {/* Duyệt các bài thi cuối khóa có cảnh báo từ Camera giám sát */}
-            <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-base font-bold">
-                    Cần kiểm tra ({examReviews.length} ca thi)
-                  </h2>
-                  <p className="text-xs text-muted dark:text-muted-dark">
-                    Xem lại ảnh chụp tại thời điểm hệ thống phát hiện học viên rời khỏi khung hình hoặc có người lạ xuất hiện trong phòng thi.
-                  </p>
-                </div>
-                <span className="px-2.5 py-1 rounded-md bg-warning/15 text-warning tabular-nums text-xs font-bold">
-                  {examReviews.filter((r) => r.decision === 'PENDING').length} ca thi chờ duyệt
-                </span>
-              </div>
-
-              {examReviews.length === 0 ? (
-                <div className="p-6 rounded-xl bg-canvas dark:bg-canvas-dark border border-dashed border-line dark:border-line-dark text-center text-xs text-muted dark:text-muted-dark">
-                  Hiện không có ca thi cuối khóa nào có cảnh báo bất thường từ Camera giám sát.
-                </div>
-              ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {examReviews.map((rev) => (
-                  <div
-                    key={rev.id}
-                    className="p-5 rounded-2xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-3.5 flex flex-col justify-between"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-sm">{rev.studentName}</span>
-                          <span className="px-2 py-0.5 rounded bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card tabular-nums font-bold text-brand-hover dark:text-brand-bright">
-                            {rev.cohortCode}
-                          </span>
-                        </div>
-                        <span className="tabular-nums font-bold text-brand">
-                          Điểm trắc nghiệm: {rev.mcqScore}
-                        </span>
-                      </div>
-
-                      <div className="p-3.5 rounded-xl bg-slate-900 text-white space-y-3 border border-slate-800">
-                        <div className="flex items-center justify-between text-[11px] text-amber-300 tabular-nums">
-                          <span className="inline-flex items-center gap-1.5">
-                            <Camera className="w-3.5 h-3.5" />
-                            <span>Bằng chứng Giám sát Phòng thi</span>
-                          </span>
-                          <div className="flex items-center gap-2">
-                            {typeof rev.totalRiskScore === 'number' && rev.totalRiskScore > 0 && (
-                              <span className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">
-                                Điểm rủi ro: {rev.totalRiskScore}
-                              </span>
-                            )}
-                            <span>{rev.cameraTimestamp}</span>
-                          </div>
-                        </div>
-
-                        {(rev.studentFaceReferenceUrl || rev.evidencePhotoUrl) && (
-                          <div className="grid grid-cols-2 gap-2.5 pt-0.5">
-                            <div className="rounded-lg bg-slate-950 border border-slate-800 p-2 space-y-1">
-                              <div className="text-[10px] font-semibold text-brand-bright">
-                                Ảnh mẫu Hồ sơ đăng ký
-                              </div>
-                              {rev.studentFaceReferenceUrl ? (
-                                <img
-                                  src={rev.studentFaceReferenceUrl}
-                                  alt="Ảnh mẫu hồ sơ học viên"
-                                  className="w-full h-24 object-cover rounded"
-                                />
-                              ) : (
-                                <div className="h-24 rounded bg-slate-900 flex items-center justify-center text-[10px] text-slate-500">
-                                  Chưa lưu ảnh mẫu
-                                </div>
-                              )}
-                            </div>
-
-                            <div className="rounded-lg bg-slate-950 border border-amber-500/40 p-2 space-y-1">
-                              <div className="text-[10px] font-semibold text-amber-300">
-                                Ảnh chụp tại mốc {rev.cameraTimestamp}
-                              </div>
-                              {rev.evidencePhotoUrl ? (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setZoomEvidenceModal({
-                                      studentName: rev.studentName,
-                                      referenceUrl: rev.studentFaceReferenceUrl,
-                                      evidenceUrl: rev.evidencePhotoUrl!,
-                                      caption: rev.cameraFlagReason,
-                                    })
-                                  }
-                                  className="w-full block relative group cursor-pointer"
-                                >
-                                  <img
-                                    src={rev.evidencePhotoUrl}
-                                    alt="Ảnh bằng chứng vi phạm"
-                                    className="w-full h-24 object-cover rounded group-hover:opacity-90 transition-opacity"
-                                  />
-                                  <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/75 text-[9px] text-white">
-                                    Phóng to
-                                  </span>
-                                </button>
-                              ) : (
-                                <div className="h-24 rounded bg-slate-900 flex items-center justify-center text-[10px] text-slate-500 px-2 text-center">
-                                  Sự kiện trình duyệt / âm thanh (không kèm khung hình)
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        )}
-
-                        <div className="text-xs font-semibold text-white">
-                          Lý do cảnh báo: {rev.cameraFlagReason}
-                        </div>
-
-                        {rev.evidenceEvents && rev.evidenceEvents.length > 0 && (
-                          <div className="space-y-1.5 pt-1 border-t border-slate-800 max-h-28 overflow-y-auto">
-                            {rev.evidenceEvents.slice(0, 4).map((ev) => (
-                              <div
-                                key={ev.id}
-                                className="flex items-center justify-between gap-2 text-[11px] text-slate-300 bg-slate-950/80 px-2.5 py-1.5 rounded-lg"
-                              >
-                                <span className="truncate">
-                                  <strong className="tabular-nums text-amber-300">[{ev.timestamp}]</strong>{' '}
-                                  {formatProctoringEventLabel(ev.eventType)}
-                                </span>
-                                <div className="flex items-center gap-2 shrink-0">
-                                  <span className="tabular-nums text-rose-400">+{ev.riskDelta}</span>
-                                  {ev.snapshotUrl && (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setZoomEvidenceModal({
-                                          studentName: rev.studentName,
-                                          referenceUrl: rev.studentFaceReferenceUrl,
-                                          evidenceUrl: ev.snapshotUrl,
-                                          caption: `[${ev.timestamp}] ${ev.note}`,
-                                        })
-                                      }
-                                      className="text-brand-bright hover:underline font-semibold cursor-pointer"
-                                    >
-                                      Xem ảnh
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="pt-2 border-t border-line dark:border-line-dark flex flex-wrap items-center justify-between gap-2">
-                      {rev.decision === 'APPROVED' ? (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright text-xs font-bold">
-                          <UserCheck className="w-4 h-4 text-brand" />
-                          <span>Đã công nhận kết quả thi</span>
-                        </span>
-                      ) : rev.decision === 'RETAKE_REQUIRED' ? (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-danger/15 text-danger text-xs font-bold">
-                          <RotateCcw className="w-4 h-4" />
-                          <span>Đã yêu cầu học viên thi lại</span>
-                        </span>
-                      ) : (
-                        <div className="flex items-center gap-2 w-full">
-                          <button
-                            type="button"
-                            onClick={() => handleExamDecision(rev.id, 'APPROVED')}
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer"
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Công nhận kết quả</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleExamDecision(rev.id, 'RETAKE_REQUIRED')}
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-danger/10 hover:bg-danger/20 text-danger text-xs font-bold cursor-pointer"
-                          >
-                            <AlertTriangle className="w-3.5 h-3.5" />
-                            <span>Yêu cầu thi lại</span>
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {zoomEvidenceModal && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4"
-            onClick={() => setZoomEvidenceModal(null)}
-          >
-            <div
-              className="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full p-5 space-y-4 text-white shadow-overlay"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-3">
-                <div>
-                  <h3 className="text-sm sm:text-base font-bold">
-                    Đối chiếu Bằng chứng Phòng thi · {zoomEvidenceModal.studentName}
-                  </h3>
-                  <p className="text-xs text-amber-300 mt-0.5">{zoomEvidenceModal.caption}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setZoomEvidenceModal(null)}
-                  className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-semibold cursor-pointer"
-                >
-                  Đóng
-                </button>
-              </div>
-              <div
-                className={`grid grid-cols-1 ${
-                  zoomEvidenceModal.referenceUrl ? 'sm:grid-cols-2' : ''
-                } gap-4`}
-              >
-                {zoomEvidenceModal.referenceUrl && (
-                  <div className="space-y-1.5">
-                    <div className="text-xs font-semibold text-brand-bright">
-                      Ảnh khuôn mặt mẫu trong Hồ sơ
-                    </div>
-                    <img
-                      src={zoomEvidenceModal.referenceUrl}
-                      alt="Ảnh khuôn mặt mẫu"
-                      className="w-full max-h-80 object-cover rounded-xl border border-brand/40"
-                    />
-                  </div>
-                )}
-                <div className="space-y-1.5">
-                  <div className="text-xs font-semibold text-amber-300">
-                    Ảnh chụp tự động tại thời điểm cảnh báo
-                  </div>
-                  <img
-                    src={zoomEvidenceModal.evidenceUrl}
-                    alt="Ảnh bằng chứng camera"
-                    className="w-full max-h-80 object-cover rounded-xl border border-amber-500/50"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
+          <InstructorExamProctoringWorkbench
+            examReviews={examReviews}
+            onDecision={handleExamDecision}
+          />
         )}
 
         {/* ==================================================================

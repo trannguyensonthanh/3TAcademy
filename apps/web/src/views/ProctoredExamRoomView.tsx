@@ -118,7 +118,27 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
   const streamRef = useRef<MediaStream | null>(null);
   const checkinVideoRef = useRef<HTMLVideoElement | null>(null);
   const proctorVideoRef = useRef<HTMLVideoElement | null>(null);
+  const examStartEpochMsRef = useRef<number>(Date.now());
   const baselinePoseRef = useRef<{ yawDeg: number; pitchDeg: number }>({ yawDeg: 0, pitchDeg: 0 });
+
+  const getElapsedExamOffsetSec = (): number =>
+    Math.max(0, Math.round((Date.now() - examStartEpochMsRef.current) / 1000));
+
+  const captureCurrentWebcamBase64 = (): string | undefined => {
+    const videoEl = proctorVideoRef.current;
+    if (!videoEl || videoEl.readyState < 2 || videoEl.videoWidth === 0) return undefined;
+    try {
+      const snapCanvas = document.createElement('canvas');
+      snapCanvas.width = 640;
+      snapCanvas.height = 480;
+      const ctx = snapCanvas.getContext('2d');
+      if (!ctx) return undefined;
+      ctx.drawImage(videoEl, 0, 0, snapCanvas.width, snapCanvas.height);
+      return snapCanvas.toDataURL('image/jpeg', 0.78);
+    } catch {
+      return undefined;
+    }
+  };
   const [webcamActive, setWebcamActive] = useState<boolean>(false);
   const [micActive, setMicActive] = useState<boolean>(false);
   const [webcamNotice, setWebcamNotice] = useState<string | null>(null);
@@ -499,7 +519,10 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
           if (decision.shouldReportEdgeStrike) {
             pushLogDedup(decision.uiState, decision.eventType, decision.messageVi, true);
             void assessmentApi
-              .reportProctoringEvent(assessmentId, decision.eventType, decision.messageVi)
+              .reportProctoringEvent(assessmentId, decision.eventType, decision.messageVi, {
+                videoOffsetSec: Math.max(0, Math.round(elapsedSec)),
+                snapshotBase64: captureCurrentWebcamBase64(),
+              })
               .catch(() => undefined);
           }
 
@@ -613,8 +636,16 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
           }
 
           const wavBase64 = encodePcmFloat32ToWavBase64(ordered, targetRate);
+          const audioOffsetSec = getElapsedExamOffsetSec();
+          const audioFrameSnap = captureCurrentWebcamBase64();
           void assessmentApi
-            .analyzeProctoringAudio(assessmentId, wavBase64, undefined, '.wav')
+            .analyzeProctoringAudio(
+              assessmentId,
+              wavBase64,
+              audioOffsetSec,
+              '.wav',
+              audioFrameSnap
+            )
             .then((res) => {
               if (!cancelled && res.speechDetected) {
                 setProctoringState('WARNING');
@@ -798,7 +829,20 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
         : nextState === 'ALERT'
         ? 'TAB_HIDDEN'
         : 'CAMERA_NORMAL');
-    await assessmentApi.reportProctoringEvent(assessmentId, eventType, msg).catch(() => undefined);
+    const shouldAttachFrame = nextState !== 'NORMAL' && eventType !== 'CAMERA_NORMAL';
+    await assessmentApi
+      .reportProctoringEvent(
+        assessmentId,
+        eventType,
+        msg,
+        shouldAttachFrame
+          ? {
+              videoOffsetSec: getElapsedExamOffsetSec(),
+              snapshotBase64: captureCurrentWebcamBase64(),
+            }
+          : undefined
+      )
+      .catch(() => undefined);
   };
 
   const handleEnterExamActive = async () => {
@@ -827,6 +871,7 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
       void document.documentElement.requestFullscreen().catch(() => undefined);
     }
     setWebcamNotice(null);
+    examStartEpochMsRef.current = Date.now();
     setProctorLogs([
       {
         time: new Date().toTimeString().slice(0, 8),

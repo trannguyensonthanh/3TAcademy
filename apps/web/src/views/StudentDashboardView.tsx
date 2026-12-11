@@ -880,41 +880,90 @@ export const StudentDashboardView: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="lg:col-span-4 rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-7 flex flex-col justify-between gap-5">
-                    <div className="flex items-center gap-3.5">
-                      <StreakLeafFlameSticker className="w-14 h-14 shrink-0" />
-                      <div>
-                        <div className="text-xs font-semibold text-brand-hover dark:text-brand-bright">
-                          Chuỗi ngày học
-                        </div>
-                        <div className="text-2xl font-bold text-ink dark:text-ink-dark">
-                          {dashboardSummary.streakDays} ngày
+                  <div className="lg:col-span-4 rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-6 flex flex-col justify-between gap-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3.5">
+                        <StreakLeafFlameSticker className="w-14 h-14 shrink-0" />
+                        <div>
+                          <div className="text-xs font-semibold text-brand-hover dark:text-brand-bright">
+                            Chuỗi ngày học
+                          </div>
+                          <div className="text-2xl tabular-nums font-bold text-ink dark:text-ink-dark">
+                            {dashboardSummary.streakDays} ngày
+                          </div>
+                          {typeof dashboardSummary.longestStreakDays === 'number' &&
+                            dashboardSummary.longestStreakDays > 0 && (
+                              <div className="text-[11px] text-muted dark:text-muted-dark mt-0.5">
+                                Kỷ lục cá nhân: <strong>{dashboardSummary.longestStreakDays} ngày</strong>
+                                {typeof dashboardSummary.totalActiveDays === 'number' &&
+                                  dashboardSummary.totalActiveDays > 0 &&
+                                  ` · Tổng ${dashboardSummary.totalActiveDays} ngày có học`}
+                              </div>
+                            )}
                         </div>
                       </div>
+
+                      <span
+                        className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] tabular-nums font-bold ${
+                          dashboardSummary.studiedToday
+                            ? 'bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright'
+                            : dashboardSummary.streakAtRiskToday
+                              ? 'bg-warning/15 text-warning-strong dark:text-warning-bright border border-warning/30'
+                              : 'bg-canvas dark:bg-canvas-dark text-muted dark:text-muted-dark border border-line dark:border-line-dark'
+                        }`}
+                      >
+                        {dashboardSummary.studiedToday
+                          ? 'Đã học hôm nay'
+                          : dashboardSummary.streakAtRiskToday
+                            ? 'Học ngay để giữ chuỗi'
+                            : 'Chưa học hôm nay'}
+                      </span>
                     </div>
 
                     <p className="text-xs text-muted dark:text-muted-dark leading-relaxed">
-                      {dashboardSummary.streakDays > 0
-                        ? `Học xong Buổi ${resumeSession.sessionOrder} hôm nay để nối chuỗi lên ${dashboardSummary.streakDays + 1} ngày.`
-                        : `Học xong Buổi ${resumeSession.sessionOrder} hôm nay để bắt đầu chuỗi ngày học.`}
+                      {dashboardSummary.studiedToday && dashboardSummary.streakDays > 0
+                        ? `Tuyệt vời lắm ${studentShortName} ơi! Hôm nay bạn đã ghi nhận hoạt động học tập và giữ vững chuỗi ${dashboardSummary.streakDays} ngày liên tiếp.`
+                        : dashboardSummary.streakDays > 0
+                          ? `${studentShortName} đang có chuỗi ${dashboardSummary.streakDays} ngày học liên tiếp từ hôm qua. Hãy xem bài giảng, hỏi Trợ giảng AI hoặc làm bài kiểm tra Buổi ${resumeSession.sessionOrder} trong hôm nay để nối dài lên ${dashboardSummary.streakDays + 1} ngày nhé!`
+                          : `Chào ${studentShortName}! Mỗi ngày bạn vào xem bài giảng, hỏi Trợ giảng AI hoặc làm bài kiểm tra Buổi ${resumeSession.sessionOrder} sẽ được tính 1 ngày trong chuỗi học liên tiếp.`}
                     </p>
 
                     <div className="grid grid-cols-7 gap-1.5 pt-2 border-t border-line dark:border-line-dark text-center tabular-nums text-[11px]">
-                      {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((day, idx) => {
-                        const isActiveDay = idx < Math.min(7, dashboardSummary.streakDays);
-                        return (
-                          <div
-                            key={day}
-                            className={
-                              isActiveDay
-                                ? 'py-1.5 rounded bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright font-bold'
-                                : 'py-1.5 rounded bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-muted-dark font-medium'
-                            }
-                          >
-                            {day}
-                          </div>
-                        );
-                      })}
+                      {(dashboardSummary.last7Days && dashboardSummary.last7Days.length === 7
+                        ? dashboardSummary.last7Days
+                        : ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((day, idx) => ({
+                            date: `fallback-${idx}`,
+                            dayLabel: day,
+                            shortDate: '',
+                            active: false,
+                            isToday: false,
+                          }))
+                      ).map((dayItem) => (
+                        <div
+                          key={dayItem.date}
+                          title={
+                            dayItem.shortDate
+                              ? `${dayItem.dayLabel} (${dayItem.shortDate}) — ${
+                                  dayItem.active ? 'Đã học' : 'Chưa có hoạt động'
+                                }`
+                              : dayItem.dayLabel
+                          }
+                          className={`py-1.5 px-0.5 rounded flex flex-col items-center justify-center leading-tight ${
+                            dayItem.active
+                              ? 'bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright font-bold border border-brand/50'
+                              : dayItem.isToday
+                                ? 'bg-canvas dark:bg-canvas-dark border border-dashed border-brand text-ink dark:text-ink-dark font-semibold'
+                                : 'bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-muted-dark font-medium'
+                          }`}
+                        >
+                          <span>{dayItem.dayLabel}</span>
+                          {dayItem.shortDate && (
+                            <span className="text-[9px] opacity-80 mt-0.5">
+                              {dayItem.isToday ? 'H.nay' : dayItem.shortDate}
+                            </span>
+                          )}
+                        </div>
+                      ))}
                     </div>
                   </div>
                 </section>

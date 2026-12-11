@@ -50,6 +50,7 @@ export interface ProctoringStrikeContext {
   accountId: number;
   currentRiskScore: number;
   currentIntegrityStatus: AttemptIntegrityStatus;
+  lastStrikeAtMsByType?: Map<string, number>;
 }
 
 export interface ProctoringWsBridgeDeps {
@@ -173,6 +174,21 @@ async function defaultPersistStrike(
       integrityStatus: ctx.currentIntegrityStatus,
     };
   }
+
+  // Chống ghi trùng dồn dập cùng một loại sự kiện trong cửa sổ 8 giây trên luồng 4 FPS
+  const nowEpochMs = Date.now();
+  if (!ctx.lastStrikeAtMsByType) {
+    ctx.lastStrikeAtMsByType = new Map<string, number>();
+  }
+  const prevAt = ctx.lastStrikeAtMsByType.get(classified.eventType) ?? 0;
+  if (nowEpochMs - prevAt < 8000) {
+    return {
+      recorded: false,
+      newTotalRiskScore: ctx.currentRiskScore,
+      integrityStatus: ctx.currentIntegrityStatus,
+    };
+  }
+  ctx.lastStrikeAtMsByType.set(classified.eventType, nowEpochMs);
 
   const appliedDelta = classified.riskDelta;
   const nextTotal = Math.round((ctx.currentRiskScore + appliedDelta) * 100) / 100;

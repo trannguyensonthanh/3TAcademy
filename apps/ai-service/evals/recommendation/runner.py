@@ -12,7 +12,17 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Sequence
 
-from src.rag.embedder import compute_semantic_embedding_1024, get_active_embedding_model_name
+from evals.common_stats import (
+    bootstrap_mean_ci,
+    format_pvalue,
+    mcnemar_pvalue,
+    paired_permutation_pvalue,
+)
+from src.rag.embedder import (
+    compute_semantic_embedding_1024,
+    embed_texts_neural_1024,
+    get_active_embedding_model_name,
+)
 from src.recommendation.engine import (
     CourseCandidate,
     CourseSkillSpec,
@@ -20,6 +30,7 @@ from src.recommendation.engine import (
     RecommendationMode,
     rank_courses_for_learner,
 )
+from .catalog_24_vi import build_expanded_eval_catalog_24
 from .metrics import (
     hit_rate_at_1,
     ndcg_at_k,
@@ -30,6 +41,9 @@ from .metrics import (
 
 SERVICE_ROOT = Path(__file__).resolve().parents[2]
 DATASET_PATH = Path(__file__).resolve().parent / "datasets" / "recommendation_golden_vi.jsonl"
+EXPANDED_DATASET_PATH = (
+    Path(__file__).resolve().parent / "datasets" / "recommendation_expanded_90_vi.jsonl"
+)
 REPORTS_DIR = SERVICE_ROOT / "evals" / "reports"
 
 
@@ -135,23 +149,26 @@ def build_canonical_catalog_candidates() -> List[CourseCandidate]:
         ),
     ]
 
-    # Mã hóa sẵn vector ngữ nghĩa 1024 chiều cho từng khóa học để dùng chung trong suốt phiên đánh giá
+    # Mã hóa batch vector ngữ nghĩa 1024 chiều cho 4 khóa học chuẩn
+    doc_texts = []
     for course in raw_courses:
         outcomes = ", ".join(s.name for s in course.skills if s.role == "LEARNING_OUTCOME")
         prereqs = ", ".join(s.name for s in course.skills if s.role == "PREREQUISITE")
-        doc_text = (
+        doc_texts.append(
             f"{course.title}. Lĩnh vực: {course.categoryName}. "
             f"Mô tả: {course.shortDescription}. Kỹ năng đầu ra: {outcomes}. "
             f"Kỹ năng nền tảng: {prereqs}. Nội dung chính: {', '.join(course.syllabusTopics)}."
         )
-        course.embedding1024 = compute_semantic_embedding_1024(doc_text, is_query=False)
+    for course, vec in zip(raw_courses, embed_texts_neural_1024(doc_texts, is_query=False)):
+        course.embedding1024 = vec
 
     return raw_courses
 
 
-def load_golden_cases(path: Path = DATASET_PATH) -> List[Dict[str, Any]]:
+def load_golden_cases(path: Path | None = None) -> List[Dict[str, Any]]:
+    target = path or (EXPANDED_DATASET_PATH if EXPANDED_DATASET_PATH.exists() else DATASET_PATH)
     rows: List[Dict[str, Any]] = []
-    for raw in path.read_text(encoding="utf-8").splitlines():
+    for raw in target.read_text(encoding="utf-8").splitlines():
         line = raw.strip()
         if line:
             rows.append(json.loads(line))
@@ -182,7 +199,7 @@ def evaluate_variant(
         ranked = rank_courses_for_learner(
             learner=learner,
             courses=catalog,
-            top_k=4,
+            top_k=min(10, max(4, len(catalog))),
             mode=mode,
             exclude_enrolled=True,
         )
@@ -229,19 +246,28 @@ def evaluate_variant(
         )
 
     n = max(1, len(cases))
+    hr1_ci = bootstrap_mean_ci(hr1_list)
+    mrr_ci = bootstrap_mean_ci(mrr_list)
+    ndcg3_ci = bootstrap_mean_ci(ndcg3_list)
     return {
         "mode": mode,
         "caseCount": len(cases),
         "metrics": {
             "hitRateAt1": round(sum(hr1_list) / n, 4),
+            "hitRateAt1Ci95": list(hr1_ci["ci95"]),
             "precisionAt2": round(sum(p2_list) / n, 4),
             "recallAt2": round(sum(r2_list) / n, 4),
             "mrr": round(sum(mrr_list) / n, 4),
+            "mrrCi95": list(mrr_ci["ci95"]),
             "ndcgAt3": round(sum(ndcg3_list) / n, 4),
+            "ndcgAt3Ci95": list(ndcg3_ci["ci95"]),
             "prerequisiteViolationRate": round(
                 beginner_violations / max(1, beginner_total), 4
             ),
         },
+        "_perCaseHr1": [int(round(x)) for x in hr1_list],
+        "_perCaseMrr": [round(float(x), 4) for x in mrr_list],
+        "_perCaseNdcg3": [round(float(x), 4) for x in ndcg3_list],
         "groupHitRateAt1": {
             grp: round(sum(vals) / max(1, len(vals)), 4)
             for grp, vals in per_group.items()
@@ -254,30 +280,44 @@ def render_recommendation_markdown(report: Dict[str, Any]) -> str:
     v0 = report["variants"]["v0"]["metrics"]
     v1 = report["variants"]["v1"]["metrics"]
     v2 = report["variants"]["v2"]["metrics"]
+    sig = report.get("significance") or {}
+    ds_name = report.get("datasetName", "recommendation_expanded_90_vi.jsonl")
 
     lines = [
         "# BÁO CÁO ĐÁNH GIÁ THỰC NGHIỆM HỆ THỐNG KHUYẾN NGHỊ KHÓA HỌC CÁ NHÂN HÓA (`V0 -> V1 -> V2`)",
         "",
         f"- **Thời điểm đánh giá (UTC):** `{report['generatedAtUtc']}`",
-        f"- **Mô hình Bi-Encoder:** `{report['embeddingModel']}` (`1024-dim` Isometric Projection)",
-        f"- **Quy mô tập kiểm chuẩn:** `{report['caseCount']}` hồ sơ người học đa kịch bản (`recommendation_golden_vi.jsonl`) × `{report['catalogSize']}` khóa học chuẩn.",
+        f"- **Mô hình Bi-Encoder:** `{report['embeddingModel']}` (`1024-dim` Native L2 Vector)",
+        f"- **Quy mô tập kiểm chuẩn:** `{report['caseCount']}` hồ sơ người học phân tầng (`{ds_name}`) × `{report['catalogSize']}` khóa học CNTT mô-đun (`Level 1 -> Level 2 -> Level 3`, xác suất đoán ngẫu nhiên `Top-1 = {round(100.0 / max(1, report['catalogSize']), 2)}%`).",
         "",
         "## 1. Bảng Đối Sánh Định Lượng Ba Thế Hệ Mô Hình (`Ablation Study`)",
         "",
         "| Thước đo đánh giá | `V0` (Lexical + Popularity) | `V1` (Pure Semantic Vector) | `V2` (Hybrid: Semantic + Skill-Gap + Prereq + Behavior) |",
         "| :--- | :---: | :---: | :---: |",
-        f"| **HitRate@1 (↑)** | `{v0['hitRateAt1']}` | `{v1['hitRateAt1']}` | **`{v2['hitRateAt1']}`** |",
+        f"| **HitRate@1 (95% Bootstrap CI ↑)** | `{v0['hitRateAt1']}` `{v0.get('hitRateAt1Ci95', [])}` | `{v1['hitRateAt1']}` `{v1.get('hitRateAt1Ci95', [])}` | **`{v2['hitRateAt1']}` `{v2.get('hitRateAt1Ci95', [])}`** |",
         f"| **Recall@2 (↑)** | `{v0['recallAt2']}` | `{v1['recallAt2']}` | **`{v2['recallAt2']}`** |",
         f"| **Precision@2 (↑)** | `{v0['precisionAt2']}` | `{v1['precisionAt2']}` | **`{v2['precisionAt2']}`** |",
-        f"| **MRR (↑)** | `{v0['mrr']}` | `{v1['mrr']}` | **`{v2['mrr']}`** |",
-        f"| **NDCG@3 (↑)** | `{v0['ndcgAt3']}` | `{v1['ndcgAt3']}` | **`{v2['ndcgAt3']}`** |",
+        f"| **MRR (95% Bootstrap CI ↑)** | `{v0['mrr']}` `{v0.get('mrrCi95', [])}` | `{v1['mrr']}` `{v1.get('mrrCi95', [])}` | **`{v2['mrr']}` `{v2.get('mrrCi95', [])}`** |",
+        f"| **NDCG@3 (95% Bootstrap CI ↑)** | `{v0['ndcgAt3']}` `{v0.get('ndcgAt3Ci95', [])}` | `{v1['ndcgAt3']}` `{v1.get('ndcgAt3Ci95', [])}` | **`{v2['ndcgAt3']}` `{v2.get('ndcgAt3Ci95', [])}`** |",
         f"| **Prerequisite Violation Rate (↓)** | `{v0['prerequisiteViolationRate']}` | `{v1['prerequisiteViolationRate']}` | **`{v2['prerequisiteViolationRate']}`** |",
         "",
-        "## 2. Độ Chính Xác Top-1 (`HitRate@1`) Theo Từng Nhóm Chân Dung Người Học",
-        "",
-        "| Nhóm chân dung người học | `V0` | `V1` | `V2` (Đề xuất) |",
-        "| :--- | :---: | :---: | :---: |",
     ]
+    if sig:
+        lines.extend(
+            [
+                f"- **Kiểm định ý nghĩa thống kê:** `V2 vs V0` trên NDCG@3 đạt `{format_pvalue(sig.get('v0VsV2NdcgPValue', 1.0))}` (McNemar HitRate@1: `{format_pvalue(sig.get('v0VsV2Hr1McNemarPValue', 1.0))}`); `V2 vs V1` trên NDCG@3 đạt `{format_pvalue(sig.get('v1VsV2NdcgPValue', 1.0))}` (McNemar HitRate@1: `{format_pvalue(sig.get('v1VsV2Hr1McNemarPValue', 1.0))}`).",
+                "",
+            ]
+        )
+
+    lines.extend(
+        [
+            "## 2. Độ Chính Xác Top-1 (`HitRate@1`) Theo Từng Nhóm Chân Dung Người Học",
+            "",
+            "| Nhóm chân dung người học | `V0` | `V1` | `V2` (Đề xuất) |",
+            "| :--- | :---: | :---: | :---: |",
+        ]
+    )
     groups = report["variants"]["v2"]["groupHitRateAt1"].keys()
     for grp in groups:
         g0 = report["variants"]["v0"]["groupHitRateAt1"].get(grp, 0.0)
@@ -291,21 +331,48 @@ def render_recommendation_markdown(report: Dict[str, Any]) -> str:
 
 def run_recommendation_ablation() -> Dict[str, Any]:
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-    cases = load_golden_cases()
-    catalog = build_canonical_catalog_candidates()
+    use_expanded = EXPANDED_DATASET_PATH.exists()
+    ds_path = EXPANDED_DATASET_PATH if use_expanded else DATASET_PATH
+    cases = load_golden_cases(ds_path)
+    base_4 = build_canonical_catalog_candidates()
+    catalog = build_expanded_eval_catalog_24(base_4) if len(cases) > 30 else base_4
+
+    v0_res = evaluate_variant("v0", cases, catalog)
+    v1_res = evaluate_variant("v1", cases, catalog)
+    v2_res = evaluate_variant("v2", cases, catalog)
+
+    hr0 = v0_res.pop("_perCaseHr1", [])
+    hr1 = v1_res.pop("_perCaseHr1", [])
+    hr2 = v2_res.pop("_perCaseHr1", [])
+    mrr0 = v0_res.pop("_perCaseMrr", [])
+    mrr1 = v1_res.pop("_perCaseMrr", [])
+    mrr2 = v2_res.pop("_perCaseMrr", [])
+    ndcg0 = v0_res.pop("_perCaseNdcg3", [])
+    ndcg1 = v1_res.pop("_perCaseNdcg3", [])
+    ndcg2 = v2_res.pop("_perCaseNdcg3", [])
 
     variants = {
-        "v0": evaluate_variant("v0", cases, catalog),
-        "v1": evaluate_variant("v1", cases, catalog),
-        "v2": evaluate_variant("v2", cases, catalog),
+        "v0": v0_res,
+        "v1": v1_res,
+        "v2": v2_res,
+    }
+    significance = {
+        "v0VsV2Hr1McNemarPValue": mcnemar_pvalue(hr0, hr2),
+        "v1VsV2Hr1McNemarPValue": mcnemar_pvalue(hr1, hr2),
+        "v0VsV2MrrPValue": paired_permutation_pvalue(mrr0, mrr2),
+        "v1VsV2MrrPValue": paired_permutation_pvalue(mrr1, mrr2),
+        "v0VsV2NdcgPValue": paired_permutation_pvalue(ndcg0, ndcg2),
+        "v1VsV2NdcgPValue": paired_permutation_pvalue(ndcg1, ndcg2),
     }
 
     report = {
         "generatedAtUtc": datetime.now(timezone.utc).isoformat(),
+        "datasetName": ds_path.name,
         "embeddingModel": get_active_embedding_model_name(),
         "catalogSize": len(catalog),
         "caseCount": len(cases),
         "variants": variants,
+        "significance": significance,
     }
 
     out_json = REPORTS_DIR / "recommendation_ablation_v0_v1_v2_vi.json"
