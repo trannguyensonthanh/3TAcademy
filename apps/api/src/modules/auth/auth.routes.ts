@@ -6,7 +6,8 @@
  *   - Đảm nhiệm đăng nhập Email/Password (băm mật khẩu bằng **Argon2**), đăng ký học viên mới
  *     (tạo đồng bộ `accounts` + `account_identities` + `user_profiles` trong 1 Transaction ACID),
  *     đăng nhập **Google OAuth 2.0** (xác thực chữ ký qua `oauth2.googleapis.com/tokeninfo`),
- *     cấp mới cặp JWT (`access_token`, `refresh_token`) gắn song song HttpOnly Cookie + JSON body,
+ *     cấp mới cặp JWT (`access_token`, `refresh_token`) qua HttpOnly Cookie; JSON body chỉ trả `accessToken`
+ *     (refresh token KHÔNG bao giờ lộ ra JavaScript phía trình duyệt),
  *     đăng xuất, lấy hồ sơ phiên hiện tại và đổi mật khẩu.
  *
  * LIÊN KẾT CHÉO (CROSS-LAYER):
@@ -215,7 +216,7 @@ function formatUserResponse(
  *   + Đọc/Ghi DB: Đọc `accounts`, `user_profiles`; cập nhật `accounts.last_login_at`.
  *   + AI Service: Không gọi.
  * - **Đầu vào:** `{ email, password }` (validate qua `loginSchema`).
- * - **Đầu ra:** `{ accessToken, refreshToken, user, isNewUser: false }`.
+ * - **Đầu ra:** `{ accessToken, user, isNewUser: false }`.
  */
 // 1.1 POST /auth/login
 authRouter.post('/login', authAttemptLimiter, validate(loginSchema), async (req, res, next) => {
@@ -293,7 +294,7 @@ authRouter.post('/login', authAttemptLimiter, validate(loginSchema), async (req,
     setAuthCookies(req, res, tokens.accessToken, tokens.refreshToken);
 
     res.json({
-      ...tokens,
+      accessToken: tokens.accessToken,
       user: formatUserResponse(account, profile),
       isNewUser: false,
     });
@@ -313,7 +314,7 @@ authRouter.post('/login', authAttemptLimiter, validate(loginSchema), async (req,
  *   + Đọc/Ghi DB: Đọc/Ghi `accounts`, ghi `account_identities`, ghi `user_profiles`.
  *   + AI Service: Không gọi.
  * - **Đầu vào:** `{ fullName, email, password, phone?, careerGoal? }` (`registerSchema`).
- * - **Đầu ra:** HTTP 201 `{ accessToken, refreshToken, user, isNewUser: true }`.
+ * - **Đầu ra:** HTTP 201 `{ accessToken, user, isNewUser: true }`.
  */
 // 1.2 POST /auth/register
 authRouter.post('/register', authAttemptLimiter, validate(registerSchema), async (req, res, next) => {
@@ -409,7 +410,7 @@ authRouter.post('/register', authAttemptLimiter, validate(registerSchema), async
     setAuthCookies(req, res, tokens.accessToken, tokens.refreshToken);
 
     res.status(201).json({
-      ...tokens,
+      accessToken: tokens.accessToken,
       user: formatUserResponse(result.account, result.profile),
       isNewUser: true,
     });
@@ -504,7 +505,7 @@ async function verifyGoogleIdTokenPayload(idToken: string): Promise<{
  *   + Đọc/Ghi DB: `accounts`, `account_identities`, `user_profiles`.
  *   + Dịch vụ ngoài: `https://oauth2.googleapis.com/tokeninfo` (không gọi `apps/ai-service`).
  * - **Đầu vào:** `{ idToken }` (`googleLoginSchema`).
- * - **Đầu ra:** `{ accessToken, refreshToken, user, isNewUser }`.
+ * - **Đầu ra:** `{ accessToken, user, isNewUser }`.
  */
 // 1.3 POST /auth/google
 authRouter.post('/google', authAttemptLimiter, validate(googleLoginSchema), async (req, res, next) => {
@@ -622,7 +623,7 @@ authRouter.post('/google', authAttemptLimiter, validate(googleLoginSchema), asyn
     setAuthCookies(req, res, tokens.accessToken, tokens.refreshToken);
 
     res.json({
-      ...tokens,
+      accessToken: tokens.accessToken,
       user: formatUserResponse(account, profile),
       isNewUser,
     });
@@ -641,7 +642,7 @@ authRouter.post('/google', authAttemptLimiter, validate(googleLoginSchema), asyn
  *   + Frontend gọi từ: `apps/web/src/services/apiClient.ts` (khi gặp HTTP 401 token hết hạn).
  *   + Đọc DB: `accounts`.
  * - **Đầu vào:** `{ refreshToken? }` hoặc Cookie `refresh_token`.
- * - **Đầu ra:** `{ accessToken, refreshToken }`.
+ * - **Đầu ra:** `{ accessToken }` (refresh token mới được xoay vòng qua HttpOnly Cookie `refresh_token`).
  */
 // 1.4 POST /auth/refresh
 authRouter.post('/refresh', validate(refreshSchema), async (req, res) => {
@@ -696,7 +697,8 @@ authRouter.post('/refresh', validate(refreshSchema), async (req, res) => {
 
     const tokens = generateTokens(account);
     setAuthCookies(req, res, tokens.accessToken, tokens.refreshToken);
-    res.json(tokens);
+    // Refresh token chỉ nằm trong HttpOnly Cookie, không trả về JSON (chống XSS đánh cắp phiên 7 ngày)
+    res.json({ accessToken: tokens.accessToken });
   } catch {
     clearAuthCookies(req, res);
     res.status(401).json({

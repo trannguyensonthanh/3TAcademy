@@ -45,7 +45,6 @@ export interface AuthUserProfile {
  */
 export interface AuthSessionResponse {
   accessToken: string;
-  refreshToken?: string;
   user: AuthUserProfile;
   isNewUser?: boolean;
 }
