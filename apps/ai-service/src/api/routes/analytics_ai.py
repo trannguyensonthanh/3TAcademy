@@ -62,10 +62,11 @@ async def score_enrollments_dropout_risk(req: BatchDropoutRiskRequest):
             struggling_quiz_label=item.strugglingQuizLabel,
             paused_video_label=item.pausedVideoLabel,
         )
-        results.append(evaluate_dropout_risk(feat, variant="v1"))
+        results.append(evaluate_dropout_risk(feat, variant="v2"))
 
+    active_variant = results[0].get("modelVariant", "V2") if results else "V2"
     return {
         "count": len(results),
-        "model": "MULTI_FEATURE_EARLY_WARNING_V1",
+        "model": f"LIGHTGBM_TREESHAP_EARLY_WARNING_{active_variant}",
         "predictions": results,
     }

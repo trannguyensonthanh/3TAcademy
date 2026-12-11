@@ -157,7 +157,7 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
   useEffect(() => {
     if (!seekRequest) return;
     const vid = videoRef.current;
-    const target = Math.max(0, Math.floor(seekRequest.sec));
+    const target = Math.max(0, Math.round(seekRequest.sec * 20) / 20);
     setCurrentSec(target);
     if (vid) {
       const clampedTarget =
@@ -177,6 +177,23 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
         });
     }
   }, [seekRequest]);
+
+  // Đồng bộ thời gian phát với chu kỳ 100ms khi video đang chạy để phụ đề khớp từng nhịp nói (không bị trễ 250-500ms của sự kiện HTML5 timeupdate)
+  useEffect(() => {
+    if (!isPlaying) return;
+    const timer = window.setInterval(() => {
+      const vid = videoRef.current;
+      if (!vid || vid.paused) return;
+      const preciseSec = Math.round(vid.currentTime * 20) / 20;
+      const dur =
+        Number.isFinite(vid.duration) && vid.duration > 0
+          ? Math.round(vid.duration * 10) / 10
+          : durationSec;
+      setCurrentSec(preciseSec);
+      onTimeUpdate?.(preciseSec, dur);
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [isPlaying, durationSec, onTimeUpdate]);
 
   const handleLoadedMetadata = () => {
     const vid = videoRef.current;
@@ -349,13 +366,13 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
             setIsPlaying(true);
           }}
           onTimeUpdate={(e) => {
-            const sec = Math.floor(e.currentTarget.currentTime);
+            const sec = Math.round(e.currentTarget.currentTime * 20) / 20;
             const dur =
               Number.isFinite(e.currentTarget.duration) && e.currentTarget.duration > 0
-                ? Math.floor(e.currentTarget.duration)
+                ? Math.round(e.currentTarget.duration * 10) / 10
                 : durationSec;
             setCurrentSec(sec);
-            if (dur > 0 && dur !== durationSec) {
+            if (dur > 0 && Math.abs(dur - durationSec) >= 0.5) {
               setDurationSec(dur);
               onDurationChange?.(dur);
             }

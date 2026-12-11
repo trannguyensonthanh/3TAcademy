@@ -196,11 +196,42 @@ describe('Advisor fallback and Tutor sources', () => {
       'Ta kết nối Node.js 22.12 với React.js, Socket.IO và hệ số 1.5 v.v. để xử lý thời gian thực ổn định.',
     ]);
 
-    const cues = splitTranscriptIntoSubtitleCues([{ id: 7, startSec: 60, endSec: 90, text: raw }]);
+    const cues = splitTranscriptIntoSubtitleCues(
+      [{ id: 7, startSec: 60, endSec: 90, text: raw }],
+      { maxCharsPerCue: 120 }
+    );
     expect(cues).toHaveLength(2);
     expect(cues[0]!.startSec).toBe(60);
     expect(cues[0]!.endSec - cues[0]!.startSec).toBeLessThanOrEqual(3);
     expect(cues[1]!.endSec).toBe(90);
     expect(cues[1]!.slidePage).toBeNull();
+  });
+
+  it('trims mid-sentence sliding-window word overlap so subsequent chunk cues never drift late', () => {
+    const chunk1 = {
+      id: 1,
+      startSec: 0,
+      endSec: 52,
+      text: 'Caching Đa tầng — [00:00 - 00:51] Chào mừng mọi người đến với buổi học hôm nay. PostgreSQL là hệ quản trị cơ sở dữ liệu bền bỉ, nó sinh ra để lưu trữ dữ liệu an toàn, chứ không phải để gánh sóng thần traffic đổ về.',
+    };
+    const chunk2 = {
+      id: 2,
+      startSec: 45,
+      endSec: 94,
+      text: 'Caching Đa tầng — [00:45 - 01:33] nó sinh ra để lưu trữ dữ liệu an toàn, chứ không phải để gánh sóng thần traffic đổ về. Đó là lúc Redis xuất hiện ở tầng RAM. Mô hình phổ biến nhất để vận hành là Cache-Aside.',
+    };
+
+    const cues = splitTranscriptIntoSubtitleCues([chunk1, chunk2], { maxCharsPerCue: 95 });
+    const allTexts = cues.map((c) => c.text);
+
+    // Không bị lặp lại đoạn gối đầu "nó sinh ra để lưu trữ dữ liệu an toàn..."
+    const overlapHits = allTexts.filter((t) => t.includes('sóng thần traffic đổ về'));
+    expect(overlapHits).toHaveLength(1);
+
+    // Câu mới đầu tiên của chunk 2 ("Đó là lúc Redis xuất hiện ở tầng RAM.") phải bắt đầu ngay tại mốc ~52.0s thay vì bị đẩy trễ sang 58-60s
+    const redisCue = cues.find((c) => c.text.includes('Đó là lúc Redis xuất hiện'));
+    expect(redisCue).toBeDefined();
+    expect(redisCue!.startSec).toBeCloseTo(52, 1);
+    expect(cues[cues.length - 1]!.endSec).toBeCloseTo(94, 1);
   });
 });

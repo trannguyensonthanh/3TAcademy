@@ -195,7 +195,13 @@ def evaluate_head_pose(
 
     count = len(yaw_errs)
     if count == 0:
-        return {"evaluatedFrames": 0, "yawMaeDeg": 0.0, "pitchMaeDeg": 0.0, "rollMaeDeg": 0.0, "overallMaeDeg": 0.0}
+        return {
+            "evaluatedFrames": 0,
+            "yawMaeDeg": None,
+            "pitchMaeDeg": None,
+            "rollMaeDeg": None,
+            "overallMaeDeg": None,
+        }
 
     y_mae = float(np.mean(yaw_errs))
     p_mae = float(np.mean(pitch_errs))

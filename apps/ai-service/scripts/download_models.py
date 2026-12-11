@@ -135,22 +135,51 @@ def download_fastembed_weights() -> None:
         print("[SKIP] Chưa cài `fastembed` trên môi trường Python hiện tại (cài qua `pip install fastembed`).")
         return
     try:
+        import gc
+        import time
         from fastembed import TextEmbedding
         from fastembed.rerank.cross_encoder import TextCrossEncoder
+        from src.rag.embedder import _ensure_custom_onnx_models_registered, _resolve_fastembed_model_id
 
-        print(f"[DOWNLOAD] Đang tải Cross-Encoder Reranker ONNX vào {RERANKER_MODELS_DIR} ...")
-        TextCrossEncoder(
-            model_name="Xenova/ms-marco-MiniLM-L-6-v2",
-            cache_dir=str(RERANKER_MODELS_DIR),
-        )
-        print("[OK] Đã sẵn sàng Cross-Encoder Reranker ONNX!")
+        _ensure_custom_onnx_models_registered()
+        for attempt in range(1, 6):
+            try:
+                print(f"[DOWNLOAD] Đang tải Multilingual Cross-Encoder Reranker ONNX (lần {attempt}) vào {RERANKER_MODELS_DIR} ...")
+                ce = TextCrossEncoder(
+                    model_name="BAAI/bge-reranker-v2-m3-int8",
+                    cache_dir=str(RERANKER_MODELS_DIR),
+                    providers=["CPUExecutionProvider"],
+                    threads=2,
+                )
+                del ce
+                gc.collect()
+                print("[OK] Đã sẵn sàng Multilingual Cross-Encoder Reranker (BAAI/bge-reranker-v2-m3-int8)!")
+                break
+            except Exception as inner_exc:
+                if attempt == 5:
+                    raise
+                print(f"[WARN] Kết nối HuggingFace gián đoạn ({inner_exc}), thử lại sau {attempt * 2}s...")
+                time.sleep(attempt * 2)
 
-        print(f"[DOWNLOAD] Đang tải Multilingual Bi-Encoder ONNX vào {EMBEDDING_MODELS_DIR} ...")
-        TextEmbedding(
-            model_name="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
-            cache_dir=str(EMBEDDING_MODELS_DIR),
-        )
-        print("[OK] Đã sẵn sàng Multilingual Bi-Encoder ONNX!")
+        target_emb = _resolve_fastembed_model_id("intfloat/multilingual-e5-large")
+        for attempt in range(1, 6):
+            try:
+                print(f"[DOWNLOAD] Đang tải Multilingual 1024-dim Bi-Encoder ONNX ({target_emb}, lần {attempt}) vào {EMBEDDING_MODELS_DIR} ...")
+                emb = TextEmbedding(
+                    model_name=target_emb,
+                    cache_dir=str(EMBEDDING_MODELS_DIR),
+                    providers=["CPUExecutionProvider"],
+                    threads=2,
+                )
+                del emb
+                gc.collect()
+                print("[OK] Đã sẵn sàng Multilingual 1024-dim Bi-Encoder (intfloat/multilingual-e5-large)!")
+                break
+            except Exception as inner_exc:
+                if attempt == 5:
+                    raise
+                print(f"[WARN] Kết nối HuggingFace gián đoạn ({inner_exc}), thử lại sau {attempt * 2}s...")
+                time.sleep(attempt * 2)
     except Exception as exc:
         print(f"[WARN] Không thể tải FastEmbed ONNX lúc này: {exc}")
 

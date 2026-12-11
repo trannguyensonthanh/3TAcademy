@@ -1,0 +1,179 @@
+{
+  "generatedAtUtc": "2026-12-10T11:33:53.730320+00:00",
+  "dataset": "OULAD (Open University Learning Analytics Dataset — UCI ID 349)",
+  "rawEnrollments": 32593,
+  "validTemporalSnapshots": 73998,
+  "uniqueStudentsTotal": 23897,
+  "trainSnapshots": 59167,
+  "testSnapshots": 14831,
+  "uniqueTestStudents": 4780,
+  "positiveRate": 0.3763,
+  "featureNames": [
+    "pace_lag",
+    "inactivity_norm",
+    "quiz_fail_ratio",
+    "score_deficit_norm",
+    "engagement_dropoff",
+    "course_maturity"
+  ],
+  "monotoneConstraints": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    0
+  ],
+  "thresholds": {
+    "mediumRisk": 0.38,
+    "highRisk": 0.65
+  },
+  "overallTestMetrics": {
+    "v0_naive_inactivity": {
+      "accuracy": 0.7035,
+      "precision": 0.5849,
+      "recall": 0.6554,
+      "f1Score": 0.6182,
+      "rocAuc": 0.7452,
+      "prAuc": 0.6394,
+      "brierScore": 0.217
+    },
+    "v1_domain_heuristic": {
+      "accuracy": 0.7953,
+      "precision": 0.7858,
+      "recall": 0.6064,
+      "f1Score": 0.6845,
+      "rocAuc": 0.8183,
+      "prAuc": 0.7884,
+      "brierScore": 0.1579
+    },
+    "logistic_regression": {
+      "accuracy": 0.796,
+      "precision": 0.7757,
+      "recall": 0.6232,
+      "f1Score": 0.6911,
+      "rocAuc": 0.8424,
+      "prAuc": 0.808,
+      "brierScore": 0.1431
+    },
+    "random_forest": {
+      "accuracy": 0.8083,
+      "precision": 0.8242,
+      "recall": 0.6059,
+      "f1Score": 0.6984,
+      "rocAuc": 0.8569,
+      "prAuc": 0.8286,
+      "brierScore": 0.1359
+    },
+    "v2_lightgbm_treeshap": {
+      "accuracy": 0.8032,
+      "precision": 0.7984,
+      "recall": 0.6189,
+      "f1Score": 0.6973,
+      "rocAuc": 0.853,
+      "prAuc": 0.8229,
+      "brierScore": 0.1378
+    }
+  },
+  "temporalCutoffBreakdown": {
+    "cutoff_25pct": {
+      "sampleCount": 5244,
+      "v0": {
+        "accuracy": 0.6648,
+        "precision": 0.591,
+        "recall": 0.5429,
+        "f1Score": 0.5659,
+        "rocAuc": 0.6853,
+        "prAuc": 0.6009,
+        "brierScore": 0.2598
+      },
+      "v1": {
+        "accuracy": 0.7164,
+        "precision": 0.743,
+        "recall": 0.4519,
+        "f1Score": 0.562,
+        "rocAuc": 0.7277,
+        "prAuc": 0.6985,
+        "brierScore": 0.218
+      },
+      "v2_lgbm": {
+        "accuracy": 0.7155,
+        "precision": 0.7166,
+        "recall": 0.4851,
+        "f1Score": 0.5785,
+        "rocAuc": 0.7413,
+        "prAuc": 0.7183,
+        "brierScore": 0.1885
+      }
+    },
+    "cutoff_50pct": {
+      "sampleCount": 4932,
+      "v0": {
+        "accuracy": 0.7315,
+        "precision": 0.6239,
+        "recall": 0.6648,
+        "f1Score": 0.6437,
+        "rocAuc": 0.7799,
+        "prAuc": 0.6931,
+        "brierScore": 0.1887
+      },
+      "v1": {
+        "accuracy": 0.8139,
+        "precision": 0.8057,
+        "recall": 0.6454,
+        "f1Score": 0.7167,
+        "rocAuc": 0.8518,
+        "prAuc": 0.8248,
+        "brierScore": 0.1438
+      },
+      "v2_lgbm": {
+        "accuracy": 0.8222,
+        "precision": 0.8119,
+        "recall": 0.667,
+        "f1Score": 0.7324,
+        "rocAuc": 0.8597,
+        "prAuc": 0.84,
+        "brierScore": 0.1298
+      }
+    },
+    "cutoff_75pct": {
+      "sampleCount": 4655,
+      "v0": {
+        "accuracy": 0.7173,
+        "precision": 0.5462,
+        "recall": 0.8003,
+        "f1Score": 0.6493,
+        "rocAuc": 0.8142,
+        "prAuc": 0.6574,
+        "brierScore": 0.1989
+      },
+      "v1": {
+        "accuracy": 0.8644,
+        "precision": 0.8037,
+        "recall": 0.7746,
+        "f1Score": 0.7889,
+        "rocAuc": 0.9057,
+        "prAuc": 0.8805,
+        "brierScore": 0.1049
+      },
+      "v2_lgbm": {
+        "accuracy": 0.8818,
+        "precision": 0.8727,
+        "recall": 0.7477,
+        "f1Score": 0.8054,
+        "rocAuc": 0.9163,
+        "prAuc": 0.8965,
+        "brierScore": 0.0893
+      }
+    }
+  },
+  "globalTreeShapImportance": {
+    "pace_lag": 1.0633,
+    "inactivity_norm": 0.4977,
+    "engagement_dropoff": 0.4826,
+    "course_maturity": 0.3582,
+    "quiz_fail_ratio": 0.0658,
+    "score_deficit_norm": 0.0608
+  },
+  "nativeTreeShapMaxDiff": 1.021405182655144e-14
+}

@@ -66,6 +66,7 @@ import {
 import { aiServiceClient } from '../../integrations/aiService.client.js';
 import { generateGeminiText } from '../../integrations/ragAi.service.js';
 import {
+  resolveDisplayableProctoringImageUrl,
   saveProctoringJpegBuffer,
   stripBase64ImagePrefix,
 } from '../../integrations/proctoringStorage.service.js';
@@ -495,7 +496,7 @@ async function handleGetProfileSkills(req: Request, res: any, next: any) {
       hasReferenceFace: Boolean(
         Array.isArray(profile?.faceEmbedding) && profile.faceEmbedding.length === 512
       ),
-      faceReferenceUrl: profile?.faceReferenceR2Key || '',
+      faceReferenceUrl: resolveDisplayableProctoringImageUrl(profile?.faceReferenceR2Key),
       faceUpdatedAt: profile?.updatedAt ? profile.updatedAt.toISOString() : '',
       cvParsedData,
     };
@@ -565,7 +566,7 @@ profileRouter.get('/me/face-reference', requireAuth, async (req, res, next) => {
 
     res.json({
       hasReferenceFace,
-      faceReferenceUrl: profile?.faceReferenceR2Key || '',
+      faceReferenceUrl: resolveDisplayableProctoringImageUrl(profile?.faceReferenceR2Key),
       updatedAt: profile?.updatedAt ? profile.updatedAt.toISOString() : '',
     });
   } catch (err) {

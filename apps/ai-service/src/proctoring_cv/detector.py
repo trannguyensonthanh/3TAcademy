@@ -715,7 +715,7 @@ def _detect_prohibited_objects_yolo(
     class_ids = np.argmax(class_scores, axis=1)
     max_confs = class_scores[np.arange(len(preds)), class_ids]
 
-    keep_mask = max_confs >= 0.34
+    keep_mask = max_confs >= 0.30
     boxes_xywh = preds[keep_mask, :4]
     kept_scores = class_scores[keep_mask]
     kept_ids = class_ids[keep_mask]
@@ -739,7 +739,7 @@ def _detect_prohibited_objects_yolo(
         h_box = int(bh / scale)
         nms_boxes.append([max(0, x1), max(0, y1), max(1, w_box), max(1, h_box)])
 
-    indices = cv2.dnn.NMSBoxes(nms_boxes, kept_confs.tolist(), 0.34, 0.45)
+    indices = cv2.dnn.NMSBoxes(nms_boxes, kept_confs.tolist(), 0.30, 0.45)
     flat_idx = indices.flatten().tolist() if len(indices) > 0 else []
 
     raw_prohibited: List[Dict[str, Any]] = []
@@ -753,7 +753,7 @@ def _detect_prohibited_objects_yolo(
 
         if cid == 0 and conf >= 0.48:
             person_count += 1
-        elif cid in benign_map and conf >= 0.34:
+        elif cid in benign_map and conf >= 0.32:
             benign_detected.append(
                 {
                     "classId": cid,

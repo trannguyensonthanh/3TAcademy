@@ -20,6 +20,7 @@ import re
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
 import numpy as np
 
+from evals.common_stats import bootstrap_mean_ci
 from evals.proctoring.metrics import summarize_latency, wilson_ci_95
 
 
@@ -171,16 +172,24 @@ def evaluate_rag_query_records(
             ndcg5.append(ndcg_at_k(ret_ids, grades, 5))
 
         hits_int = int(round(sum(h3)))
+        r1_ci = bootstrap_mean_ci(r1)
+        mrr5_ci = bootstrap_mean_ci(mrr5)
+        ndcg5_ci = bootstrap_mean_ci(ndcg5)
         return {
             "queryCount": len(subset),
             "recallAt1": round(float(np.mean(r1)), 4),
+            "recallAt1Ci95": list(r1_ci["ci95"]),
             "recallAt3": round(float(np.mean(r3)), 4),
             "recallAt5": round(float(np.mean(r5)), 4),
             "hitRateAt3": round(float(np.mean(h3)), 4),
             "hitRateAt3Ci95": list(wilson_ci_95(hits_int, len(subset))),
             "mrrAt5": round(float(np.mean(mrr5)), 4),
+            "mrrAt5Ci95": list(mrr5_ci["ci95"]),
             "ndcgAt3": round(float(np.mean(ndcg3)), 4),
             "ndcgAt5": round(float(np.mean(ndcg5)), 4),
+            "ndcgAt5Ci95": list(ndcg5_ci["ci95"]),
+            "_perQueryRecallAt1": [round(float(x), 4) for x in r1],
+            "_perQueryMrrAt5": [round(float(x), 4) for x in mrr5],
         }
 
     overall_ir = _agg_ir(grounded_records)

@@ -78,6 +78,8 @@ WHISPER_MODELS_DIR = MODELS_ROOT / "whisper"
 PROCTORING_MODELS_DIR = MODELS_ROOT / "proctoring"
 EMBEDDING_MODELS_DIR = MODELS_ROOT / "embeddings"
 RERANKER_MODELS_DIR = MODELS_ROOT / "reranker"
+ANALYTICS_MODELS_DIR = MODELS_ROOT / "analytics"
+DROPOUT_LGBM_V2_PATH = ANALYTICS_MODELS_DIR / "dropout_lgbm_v2.txt"
 
 # Đường dẫn file trọng số ONNX / MediaPipe Tasks cục bộ; cho phép đổi model YOLO qua `settings.PROCTOR_YOLO_MODEL`.
 YUNET_ONNX_PATH = PROCTORING_MODELS_DIR / "face_detection_yunet_2023mar.onnx"
@@ -312,6 +314,21 @@ def get_models_registry_status(gemini_configured: bool | None = None) -> Dict[st
                 "directory": str(EMBEDDING_MODELS_DIR),
                 "cached": embedder_cached,
             },
+            "arcface_512_onnx": {
+                "path": str(ARCFACE_MBF_ONNX_PATH),
+                "present": ARCFACE_MBF_ONNX_PATH.exists() and ARCFACE_MBF_ONNX_PATH.stat().st_size > 1_000_000,
+                "sizeKb": round(ARCFACE_MBF_ONNX_PATH.stat().st_size / 1024, 1) if ARCFACE_MBF_ONNX_PATH.exists() else 0,
+            },
+            "silero_vad_onnx": {
+                "path": str(SILERO_VAD_ONNX_PATH),
+                "present": SILERO_VAD_ONNX_PATH.exists() and SILERO_VAD_ONNX_PATH.stat().st_size > 100_000,
+                "sizeKb": round(SILERO_VAD_ONNX_PATH.stat().st_size / 1024, 1) if SILERO_VAD_ONNX_PATH.exists() else 0,
+            },
+            "dropout_lightgbm_v2": {
+                "path": str(DROPOUT_LGBM_V2_PATH),
+                "present": DROPOUT_LGBM_V2_PATH.exists() and DROPOUT_LGBM_V2_PATH.stat().st_size > 10_000,
+                "sizeKb": round(DROPOUT_LGBM_V2_PATH.stat().st_size / 1024, 1) if DROPOUT_LGBM_V2_PATH.exists() else 0,
+            },
         },
         "activePipelines": {
             "speechAsr": (
@@ -346,6 +363,11 @@ def get_models_registry_status(gemini_configured: bool | None = None) -> Dict[st
             ),
             "proctoringCloudTier2": (
                 "GEMINI_VISION_ESCALATION_ACTIVE" if gemini_configured else "LOCAL_CV_VERDICT_ONLY"
+            ),
+            "dropoutEarlyWarning": (
+                "LIGHTGBM_MONOTONE_PLUS_EXACT_TREESHAP_V2"
+                if (has_package("lightgbm") and DROPOUT_LGBM_V2_PATH.exists())
+                else "MULTI_FEATURE_DOMAIN_HEURISTIC_V1"
             ),
         },
     }

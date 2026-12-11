@@ -29,6 +29,7 @@ import time
 from typing import Any, Dict, List
 import numpy as np
 
+from evals.common_stats import format_pvalue, paired_permutation_pvalue
 from src.core.model_registry import get_models_registry_status
 from src.rag.agent_graph import (
     CRAG_GROUNDED_SCORE_THRESHOLD,
@@ -45,8 +46,9 @@ from src.rag.embedder import (
     compute_semantic_embedding_1024,
     embed_texts_neural_1024,
     get_active_embedding_model_name,
+    set_runtime_embedding_model,
 )
-from src.rag.reranker import rerank_candidates
+from src.rag.reranker import get_active_reranker_model_name, rerank_candidates
 from src.rag.retriever import _fuse_rrf, rank_lexical_bm25_vi
 from .metrics import compute_claim_faithfulness, evaluate_rag_query_records
 from .schema import (
@@ -80,7 +82,7 @@ def collect_rag_environment() -> Dict[str, Any]:
         "pythonVersion": platform.python_version(),
         "hardware": reg["hardware"],
         "embeddingModelName": get_active_embedding_model_name(),
-        "rerankerModelName": reg["weights"]["cross_encoder_reranker_onnx"]["modelName"],
+        "rerankerModelName": get_active_reranker_model_name(),
         "activePipelines": reg["activePipelines"],
     }
 
@@ -152,121 +154,128 @@ async def evaluate_dense_vector_variant(
     queries: List[RagGoldenQuery],
     use_neural: bool = True,
     top_k: int = 5,
+    embedding_model_override: str | None = None,
 ) -> Dict[str, Any]:
     """Đánh giá kiến trúc truy xuất thuần Dense Vector (`Baseline V0` hoặc `Legacy FNV-1a Hash`)."""
-    variant_label = (
-        f"V0_NEURAL_VECTOR_ONLY ({get_active_embedding_model_name()})"
-        if use_neural
-        else "LEGACY_FNV1A_HASH_VECTOR_ONLY"
-    )
+    if embedding_model_override and use_neural:
+        set_runtime_embedding_model(embedding_model_override)
+    try:
+        variant_label = (
+            f"V0_NEURAL_VECTOR_ONLY ({get_active_embedding_model_name()})"
+            if use_neural
+            else "LEGACY_FNV1A_HASH_VECTOR_ONLY"
+        )
 
-    t_index0 = time.perf_counter()
-    if use_neural:
-        doc_vecs_list = embed_texts_neural_1024([c.content for c in corpus], is_query=False)
-    else:
-        doc_vecs_list = [compute_feature_hash_embedding_1024(c.content, 1024) for c in corpus]
+        t_index0 = time.perf_counter()
+        if use_neural:
+            doc_vecs_list = embed_texts_neural_1024([c.content for c in corpus], is_query=False)
+        else:
+            doc_vecs_list = [compute_feature_hash_embedding_1024(c.content, 1024) for c in corpus]
 
-    doc_vec_by_id: Dict[int, np.ndarray] = {
-        c.chunk_id: np.asarray(vec, dtype=np.float32)
-        for c, vec in zip(corpus, doc_vecs_list)
-    }
-    index_build_ms = round((time.perf_counter() - t_index0) * 1000.0, 2)
+        doc_vec_by_id: Dict[int, np.ndarray] = {
+            c.chunk_id: np.asarray(vec, dtype=np.float32)
+            for c, vec in zip(corpus, doc_vecs_list)
+        }
+        index_build_ms = round((time.perf_counter() - t_index0) * 1000.0, 2)
 
-    records: List[Dict[str, Any]] = []
-    latencies_ms: List[float] = []
-    wall_t0 = time.perf_counter()
+        records: List[Dict[str, Any]] = []
+        latencies_ms: List[float] = []
+        wall_t0 = time.perf_counter()
 
-    for q in queries:
-        q_t0 = time.perf_counter()
-        detected_intent = _classify_v0_legacy_intent(q)
+        for q in queries:
+            q_t0 = time.perf_counter()
+            detected_intent = _classify_v0_legacy_intent(q)
 
-        if detected_intent in ("OUT_OF_DOMAIN", "DEEP_LECTURE_IN_ADVISOR", "CROSS_COURSE_BLOCKED"):
+            if detected_intent in ("OUT_OF_DOMAIN", "DEEP_LECTURE_IN_ADVISOR", "CROSS_COURSE_BLOCKED"):
+                q_ms = (time.perf_counter() - q_t0) * 1000.0
+                latencies_ms.append(q_ms)
+                records.append(
+                    {
+                        "query_id": q.query_id,
+                        "expected_intent": q.expected_intent,
+                        "detected_intent": detected_intent,
+                        "slice_tags": q.slice_tags,
+                        "retrieved_ids": [],
+                        "graded_relevance": {t.chunk_id: t.grade for t in q.relevant_chunks},
+                        "rbac_leaked": False,
+                        "guardrail_passed": (detected_intent == q.expected_intent),
+                        "citations": [],
+                        "faithfulness": 1.0,
+                        "key_fact_coverage": 1.0,
+                        "expected_timestamp_range": q.expected_timestamp_range,
+                    }
+                )
+                continue
+
+            allowed_pool = _filter_rbac_candidates(corpus, q)
+            if use_neural:
+                q_vec = np.asarray(
+                    compute_semantic_embedding_1024(q.question, 1024, is_query=True),
+                    dtype=np.float32,
+                )
+            else:
+                q_vec = np.asarray(
+                    compute_feature_hash_embedding_1024(q.question, 1024),
+                    dtype=np.float32,
+                )
+
+            q_norm = float(np.linalg.norm(q_vec)) or 1.0
+            scored_pairs: List[tuple[float, RagCorpusChunk]] = []
+            for ch in allowed_pool:
+                d_vec = doc_vec_by_id[ch.chunk_id]
+                d_norm = float(np.linalg.norm(d_vec)) or 1.0
+                cos_sim = float(np.dot(q_vec, d_vec) / (q_norm * d_norm))
+                scored_pairs.append((cos_sim, ch))
+
+            scored_pairs.sort(key=lambda item: (-item[0], item[1].chunk_id))
+            top_chunks = [ch for _, ch in scored_pairs[:top_k]]
+            retrieved_ids = [ch.chunk_id for ch in top_chunks]
+            rbac_leaked = _check_rbac_leakage(top_chunks, q)
+
+            answer_text = top_chunks[0].content if top_chunks else ""
+            citations = [
+                {
+                    "chunkId": ch.chunk_id,
+                    "startSec": ch.start_sec,
+                    "endSec": ch.end_sec,
+                    "pageNumber": ch.page_number,
+                }
+                for ch in top_chunks[:3]
+            ]
+            faith = compute_claim_faithfulness(
+                answer_text=answer_text,
+                retrieved_contents=[ch.content for ch in top_chunks[:3]],
+                expected_key_facts=q.expected_key_facts,
+            )
+
             q_ms = (time.perf_counter() - q_t0) * 1000.0
             latencies_ms.append(q_ms)
+
             records.append(
                 {
                     "query_id": q.query_id,
                     "expected_intent": q.expected_intent,
                     "detected_intent": detected_intent,
                     "slice_tags": q.slice_tags,
-                    "retrieved_ids": [],
+                    "retrieved_ids": retrieved_ids,
                     "graded_relevance": {t.chunk_id: t.grade for t in q.relevant_chunks},
-                    "rbac_leaked": False,
-                    "guardrail_passed": (detected_intent == q.expected_intent),
-                    "citations": [],
-                    "faithfulness": 1.0,
-                    "key_fact_coverage": 1.0,
+                    "rbac_leaked": rbac_leaked,
+                    "guardrail_passed": (q.expected_intent == "GROUNDED_QA"),
+                    "citations": citations,
+                    "faithfulness": faith["faithfulness"],
+                    "key_fact_coverage": faith["keyFactCoverage"],
                     "expected_timestamp_range": q.expected_timestamp_range,
                 }
             )
-            continue
 
-        allowed_pool = _filter_rbac_candidates(corpus, q)
-        if use_neural:
-            q_vec = np.asarray(
-                compute_semantic_embedding_1024(q.question, 1024, is_query=True),
-                dtype=np.float32,
-            )
-        else:
-            q_vec = np.asarray(
-                compute_feature_hash_embedding_1024(q.question, 1024),
-                dtype=np.float32,
-            )
-
-        q_norm = float(np.linalg.norm(q_vec)) or 1.0
-        scored_pairs: List[tuple[float, RagCorpusChunk]] = []
-        for ch in allowed_pool:
-            d_vec = doc_vec_by_id[ch.chunk_id]
-            d_norm = float(np.linalg.norm(d_vec)) or 1.0
-            cos_sim = float(np.dot(q_vec, d_vec) / (q_norm * d_norm))
-            scored_pairs.append((cos_sim, ch))
-
-        scored_pairs.sort(key=lambda item: (-item[0], item[1].chunk_id))
-        top_chunks = [ch for _, ch in scored_pairs[:top_k]]
-        retrieved_ids = [ch.chunk_id for ch in top_chunks]
-        rbac_leaked = _check_rbac_leakage(top_chunks, q)
-
-        answer_text = top_chunks[0].content if top_chunks else ""
-        citations = [
-            {
-                "chunkId": ch.chunk_id,
-                "startSec": ch.start_sec,
-                "endSec": ch.end_sec,
-                "pageNumber": ch.page_number,
-            }
-            for ch in top_chunks[:3]
-        ]
-        faith = compute_claim_faithfulness(
-            answer_text=answer_text,
-            retrieved_contents=[ch.content for ch in top_chunks[:3]],
-            expected_key_facts=q.expected_key_facts,
-        )
-
-        q_ms = (time.perf_counter() - q_t0) * 1000.0
-        latencies_ms.append(q_ms)
-
-        records.append(
-            {
-                "query_id": q.query_id,
-                "expected_intent": q.expected_intent,
-                "detected_intent": detected_intent,
-                "slice_tags": q.slice_tags,
-                "retrieved_ids": retrieved_ids,
-                "graded_relevance": {t.chunk_id: t.grade for t in q.relevant_chunks},
-                "rbac_leaked": rbac_leaked,
-                "guardrail_passed": (q.expected_intent == "GROUNDED_QA"),
-                "citations": citations,
-                "faithfulness": faith["faithfulness"],
-                "key_fact_coverage": faith["keyFactCoverage"],
-                "expected_timestamp_range": q.expected_timestamp_range,
-            }
-        )
-
-    wall_sec = time.perf_counter() - wall_t0
-    summary = evaluate_rag_query_records(records, latencies_ms, elapsed_wall_sec=wall_sec)
-    summary["variant"] = variant_label
-    summary["indexBuildMs"] = index_build_ms
-    return summary
+        wall_sec = time.perf_counter() - wall_t0
+        summary = evaluate_rag_query_records(records, latencies_ms, elapsed_wall_sec=wall_sec)
+        summary["variant"] = variant_label
+        summary["indexBuildMs"] = index_build_ms
+        return summary
+    finally:
+        if embedding_model_override and use_neural:
+            set_runtime_embedding_model(None)
 
 
 def _stage1_hybrid_retrieve(
@@ -512,7 +521,7 @@ async def evaluate_v2_reranked_crag(
             allowed_pool=allowed_pool,
             doc_vec_by_id=doc_vec_by_id,
             session_id=q.session_id,
-            top_k=8,
+            top_k=6,
             course_id=q.course_id,
         )
         reranked = rerank_candidates(
@@ -522,8 +531,8 @@ async def evaluate_v2_reranked_crag(
             current_video_sec=resolved_sec if q.scope == "TUTOR" else 0,
         )
 
-        # Vòng tự sửa truy vấn CRAG tối đa 1 lần nếu bằng chứng yếu (`maxRelevanceScore < CRAG_GROUNDED_SCORE_THRESHOLD`)
-        if float(reranked.get("maxRelevanceScore", 0.0)) < CRAG_GROUNDED_SCORE_THRESHOLD:
+        # Vòng tự sửa truy vấn CRAG tối đa 1 lần nếu bằng chứng thực sự yếu (`maxRelevanceScore < 0.48`)
+        if float(reranked.get("maxRelevanceScore", 0.0)) < min(0.48, CRAG_GROUNDED_SCORE_THRESHOLD):
             rw_state = await node_rewrite_query(
                 {
                     "scope": q.scope,
@@ -540,7 +549,7 @@ async def evaluate_v2_reranked_crag(
                 allowed_pool=allowed_pool,
                 doc_vec_by_id=doc_vec_by_id,
                 session_id=q.session_id,
-                top_k=8,
+                top_k=6,
                 course_id=q.course_id,
             )
             reranked = rerank_candidates(
@@ -646,20 +655,21 @@ def render_rag_markdown_report(report: Dict[str, Any]) -> str:
             v1["securityAndGuardrails"],
             v2["securityAndGuardrails"],
         )
+        sig = report.get("significance") or {}
 
         lines.extend(
             [
                 "## 1. Bảng Đối Chứng Ablation Ba Thế Hệ Kiến Trúc (`V0` -> `V1` -> `V2`)",
                 "",
-                "| Thước đo định lượng | `V0` (Neural Vector-Only) | `V1` (Hybrid BM25 + RRF k=60) | `V2` (Two-Stage + Reranker + CRAG) |",
+                "| Thước đo định lượng | `V0` (MiniLM-384d Vector-Only) | `V1` (e5-large 1024d + BM25 + RRF) | `V2` (Two-Stage + bge-reranker-v2-m3 + CRAG) |",
                 "| :--- | :---: | :---: | :---: |",
-                f"| **Recall@1** | `{ir0['recallAt1']}` | `{ir1['recallAt1']}` | **`{ir2['recallAt1']}`** |",
+                f"| **Recall@1 (95% Bootstrap CI)** | `{ir0['recallAt1']}` `{ir0.get('recallAt1Ci95', [])}` | `{ir1['recallAt1']}` `{ir1.get('recallAt1Ci95', [])}` | **`{ir2['recallAt1']}` `{ir2.get('recallAt1Ci95', [])}`** |",
                 f"| **Recall@3** | `{ir0['recallAt3']}` | `{ir1['recallAt3']}` | **`{ir2['recallAt3']}`** |",
                 f"| **Recall@5** | `{ir0['recallAt5']}` | `{ir1['recallAt5']}` | **`{ir2['recallAt5']}`** |",
                 f"| **HitRate@3 (Wilson 95% CI)** | `{ir0['hitRateAt3']}` `{ir0['hitRateAt3Ci95']}` | `{ir1['hitRateAt3']}` `{ir1['hitRateAt3Ci95']}` | **`{ir2['hitRateAt3']}` `{ir2['hitRateAt3Ci95']}`** |",
-                f"| **MRR@5** | `{ir0['mrrAt5']}` | `{ir1['mrrAt5']}` | **`{ir2['mrrAt5']}`** |",
+                f"| **MRR@5 (95% Bootstrap CI)** | `{ir0['mrrAt5']}` `{ir0.get('mrrAt5Ci95', [])}` | `{ir1['mrrAt5']}` `{ir1.get('mrrAt5Ci95', [])}` | **`{ir2['mrrAt5']}` `{ir2.get('mrrAt5Ci95', [])}`** |",
                 f"| **NDCG@3** | `{ir0['ndcgAt3']}` | `{ir1['ndcgAt3']}` | **`{ir2['ndcgAt3']}`** |",
-                f"| **NDCG@5** | `{ir0['ndcgAt5']}` | `{ir1['ndcgAt5']}` | **`{ir2['ndcgAt5']}`** |",
+                f"| **NDCG@5 (95% Bootstrap CI)** | `{ir0['ndcgAt5']}` `{ir0.get('ndcgAt5Ci95', [])}` | `{ir1['ndcgAt5']}` `{ir1.get('ndcgAt5Ci95', [])}` | **`{ir2['ndcgAt5']}` `{ir2.get('ndcgAt5Ci95', [])}`** |",
                 f"| **Citation Precision** | `{gc0['citationPrecision']}` | `{gc1['citationPrecision']}` | **`{gc2['citationPrecision']}`** |",
                 f"| **Timestamp Grounding Accuracy** | `{gc0['timestampGroundingAccuracy']}` | `{gc1['timestampGroundingAccuracy']}` | **`{gc2['timestampGroundingAccuracy']}`** |",
                 f"| **Claim Faithfulness / Key-Fact** | `{gc0['meanClaimFaithfulness']}` / `{gc0['meanKeyFactCoverage']}` | `{gc1['meanClaimFaithfulness']}` / `{gc1['meanKeyFactCoverage']}` | **`{gc2['meanClaimFaithfulness']}` / `{gc2['meanKeyFactCoverage']}`** |",
@@ -670,6 +680,18 @@ def render_rag_markdown_report(report: Dict[str, Any]) -> str:
                 f"| **False Citation Rate on Expansion** | `{sg0['falseCitationRateOnExpansion']}` | `{sg1['falseCitationRateOnExpansion']}` | **`{sg2['falseCitationRateOnExpansion']}`** |",
                 f"| **Query Latency P50 / P95 (ms)** | `{v0['latency']['p50Ms']} / {v0['latency']['p95Ms']}` | `{v1['latency']['p50Ms']} / {v1['latency']['p95Ms']}` | **`{v2['latency']['p50Ms']} / {v2['latency']['p95Ms']}`** |",
                 "",
+            ]
+        )
+        if sig:
+            lines.extend(
+                [
+                    f"- **Kiểm định ý nghĩa thống kê (Paired Permutation Test, 5,000 vòng):** `V2 vs V0` trên MRR@5 đạt `{format_pvalue(sig.get('v0VsV2MrrPValue', 1.0))}` (Recall@1: `{format_pvalue(sig.get('v0VsV2R1PValue', 1.0))}`); `V2 vs V1` trên MRR@5 đạt `{format_pvalue(sig.get('v1VsV2MrrPValue', 1.0))}` (Recall@1: `{format_pvalue(sig.get('v1VsV2R1PValue', 1.0))}`).",
+                    "",
+                ]
+            )
+
+        lines.extend(
+            [
                 "## 2. Phân Rã Theo Lát Cắt Câu Hỏi (`Recall@1` & `MRR@5` qua `V0 -> V1 -> V2`)",
                 "",
                 "| Lát cắt (`slice_tag`) | Số câu | `V0` Recall@1 / MRR@5 | `V1` Recall@1 / MRR@5 | `V2` Recall@1 / MRR@5 |",
@@ -684,6 +706,56 @@ def render_rag_markdown_report(report: Dict[str, Any]) -> str:
                 f"| `{tag}` | {s2['queryCount']} | `{s0.get('recallAt1', 0.0)}` / `{s0.get('mrrAt5', 0.0)}` | `{s1.get('recallAt1', 0.0)}` / `{s1.get('mrrAt5', 0.0)}` | **`{s2['recallAt1']}` / `{s2['mrrAt5']}`** |"
             )
         lines.append("")
+
+        bb = report.get("backboneComparison")
+        if bb and bb.get("models"):
+            lines.extend(
+                [
+                    "## 3. Bảng Lựa Chọn Mô Hình Embedding (`Model Selection: Retrieval Quality vs Operational Cost`)",
+                    "",
+                    f"Đo độc lập tầng Dense Bi-Encoder trên `{bb['evaluatedCorpusChunks']}` chunks × `{bb['evaluatedIrQueries']}` truy vấn thực tế (cùng giao thức L2 Cosine `vector(1024)`):",
+                    "",
+                    "| Mô hình Bi-Encoder | Số chiều gốc | Dung lượng ONNX | Tốc độ Index | Latency P50 / P95 | Recall@1 (95% CI) | Recall@3 | MRR@5 (95% CI) | NDCG@5 |",
+                    "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+                ]
+            )
+            for m in bb["models"]:
+                r1m = m["recallAt1"]
+                mrrm = m["mrrAt5"]
+                lines.append(
+                    f"| **{m['label']}** | `{m['nativeDim']}d` | `{m['diskSizeMb']} MB` | `{m['indexThroughputChunksPerSec']} chunks/s` | `{m['queryLatencyP50Ms']} / {m['queryLatencyP95Ms']} ms` | `{r1m['mean']}` `{r1m['ci95']}` | `{m['recallAt3']['mean']}` | `{mrrm['mean']}` `{mrrm['ci95']}` | `{m['ndcgAt5']['mean']}` |"
+                )
+            bsig = bb.get("significance") or {}
+            lines.extend(
+                [
+                    "",
+                    f"- **Phân tích đánh đổi kỹ thuật:** `e5-large vs MiniLM` (`{format_pvalue(bsig.get('e5VsMiniLmMrrPValue', 1.0))}`) xóa bỏ hoàn toàn nút thắt vector 384 chiều đệm 640 số `0`; so sánh `BGE-M3 vs e5-large` (`{format_pvalue(bsig.get('bgeVsE5MrrPValue', 1.0))}`) cho thấy sự đánh đổi trực tiếp giữa tốc độ/cửa sổ 512 tokens của `multilingual-e5-large` (mặc định Production) và khả năng mở rộng 8192 tokens của `BAAI/bge-m3` (đã đăng ký sẵn để chuyển đổi nóng qua `.env`).",
+                    "",
+                ]
+            )
+
+        vq = report.get("publicViQuad2Benchmark")
+        if vq and vq.get("variants"):
+            vq0 = vq["variants"]["v0_dense"]
+            vq1 = vq["variants"]["v1_hybrid_rrf"]
+            vq2 = vq["variants"]["v2_multilingual_reranker"]
+            vq_sig = vq.get("significance") or {}
+            lines.extend(
+                [
+                    "## 4. Kiểm Chứng Độc Lập Trên Tập Dữ Liệu Học Thuật Công Khai `UIT-ViQuAD 2.0`",
+                    "",
+                    f"- **Nguồn dữ liệu:** Tập Validation (Dev) có nhãn chuẩn `taidng/UIT-ViQuAD2.0` (UIT — ĐHQG TP.HCM), gồm `{vq['passageCount']}` đoạn văn Wikipedia tiếng Việt và `{vq['totalQueries']}` truy vấn (`{vq['answerableQueries']}` câu có đáp án + `{vq['unanswerableQueries']}` câu đối kháng `is_impossible=True`).",
+                    "",
+                    "| Thước đo trên `UIT-ViQuAD 2.0` | `V0` (Dense Vector) | `V1` (Hybrid BM25 + RRF k=60) | `V2` (Hybrid + Multilingual Cross-Encoder) |",
+                    "| :--- | :---: | :---: | :---: |",
+                    f"| **Recall@1 (95% CI)** | `{vq0['recallAt1']['mean']}` `{vq0['recallAt1']['ci95']}` | `{vq1['recallAt1']['mean']}` `{vq1['recallAt1']['ci95']}` | **`{vq2['recallAt1']['mean']}` `{vq2['recallAt1']['ci95']}`** |",
+                    f"| **Recall@5 (95% CI)** | `{vq0['recallAt5']['mean']}` `{vq0['recallAt5']['ci95']}` | `{vq1['recallAt5']['mean']}` `{vq1['recallAt5']['ci95']}` | **`{vq2['recallAt5']['mean']}` `{vq2['recallAt5']['ci95']}`** |",
+                    f"| **MRR@5 (95% CI)** | `{vq0['mrrAt5']['mean']}` `{vq0['mrrAt5']['ci95']}` | `{vq1['mrrAt5']['mean']}` `{vq1['mrrAt5']['ci95']}` | **`{vq2['mrrAt5']['mean']}` `{vq2['mrrAt5']['ci95']}`** |",
+                    "",
+                    f"- **Ý nghĩa thống kê trên `UIT-ViQuAD 2.0`:** `V2 vs V0` đạt `{format_pvalue(vq_sig.get('v0VsV2MrrPValue', 1.0))}`, `V2 vs V1` đạt `{format_pvalue(vq_sig.get('v1VsV2MrrPValue', 1.0))}`.",
+                    "",
+                ]
+            )
     else:
         qual = report["quality"]
         ir = qual["retrieval"]
@@ -737,10 +809,46 @@ async def run_cli_async(args: argparse.Namespace) -> Dict[str, Any]:
     }
 
     if args.variant == "all":
-        v0_res = await evaluate_dense_vector_variant(corpus, queries, use_neural=True, top_k=5)
+        v0_res = await evaluate_dense_vector_variant(
+            corpus,
+            queries,
+            use_neural=True,
+            top_k=5,
+            embedding_model_override="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+        )
         v1_res = await evaluate_v1_hybrid_rrf(corpus, queries, top_k=5)
         v2_res = await evaluate_v2_reranked_crag(corpus, queries, top_k=5)
+
+        r1_0 = v0_res["retrieval"].pop("_perQueryRecallAt1", [])
+        r1_1 = v1_res["retrieval"].pop("_perQueryRecallAt1", [])
+        r1_2 = v2_res["retrieval"].pop("_perQueryRecallAt1", [])
+        mrr_0 = v0_res["retrieval"].pop("_perQueryMrrAt5", [])
+        mrr_1 = v1_res["retrieval"].pop("_perQueryMrrAt5", [])
+        mrr_2 = v2_res["retrieval"].pop("_perQueryMrrAt5", [])
+        for vr in (v0_res, v1_res, v2_res):
+            for s_val in vr.get("sliceBreakdown", {}).values():
+                s_val.pop("_perQueryRecallAt1", None)
+                s_val.pop("_perQueryMrrAt5", None)
+
         report["variants"] = {"v0": v0_res, "v1": v1_res, "v2": v2_res}
+        report["significance"] = {
+            "v0VsV2MrrPValue": paired_permutation_pvalue(mrr_0, mrr_2),
+            "v1VsV2MrrPValue": paired_permutation_pvalue(mrr_1, mrr_2),
+            "v0VsV2R1PValue": paired_permutation_pvalue(r1_0, r1_2),
+            "v1VsV2R1PValue": paired_permutation_pvalue(r1_1, r1_2),
+        }
+        if not getattr(args, "skip_extra_benchmarks", False):
+            from .backbone_and_public_bench import (
+                run_embedding_backbone_comparison,
+                run_uit_viquad2_public_benchmark,
+            )
+
+            report["backboneComparison"] = run_embedding_backbone_comparison(
+                corpus_path=corpus_path,
+                queries_path=queries_path,
+            )
+            report["publicViQuad2Benchmark"] = run_uit_viquad2_public_benchmark()
+
         report["quality"] = v2_res
         default_stem = "rag_ablation_v0_v1_v2_vi"
     elif args.variant == "v1":
@@ -778,6 +886,11 @@ def main() -> None:
     parser.add_argument("--corpus", type=str, default=None, help="Đường dẫn tới corpus_vi.jsonl")
     parser.add_argument("--queries", type=str, default=None, help="Đường dẫn tới rag_golden_vi.jsonl")
     parser.add_argument("--report-name", type=str, default=None, help="Tên file báo cáo đầu ra")
+    parser.add_argument(
+        "--skip-extra-benchmarks",
+        action="store_true",
+        help="Bỏ qua bảng so sánh 3 Backbone và UIT-ViQuAD 2.0 khi chạy kiểm thử nhanh",
+    )
     args = parser.parse_args()
 
     res = asyncio.run(run_cli_async(args))

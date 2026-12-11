@@ -68,6 +68,7 @@ import {
 import { computeProgressiveSkillMastery } from './skillMasteryModel.js';
 import { aiServiceClient } from '../../integrations/aiService.client.js';
 import {
+  resolveDisplayableProctoringImageUrl,
   saveProctoringJpegBuffer,
   stripBase64ImagePrefix,
 } from '../../integrations/proctoringStorage.service.js';
@@ -1140,7 +1141,7 @@ assessmentRouter.get('/assessments/:assessmentId', requireAuth, async (req, res,
         hasReferenceFace: Boolean(
           Array.isArray(myProfile?.faceEmbedding) && myProfile.faceEmbedding.length === 512
         ),
-        faceReferenceUrl: myProfile?.faceReferenceR2Key || '',
+        faceReferenceUrl: resolveDisplayableProctoringImageUrl(myProfile?.faceReferenceR2Key),
       },
       promptConfig: sanitizedPromptConfig,
       items: sanitizedPromptConfig,
@@ -1501,6 +1502,7 @@ const proctoringEventSchema = z.object({
   videoOffsetSec: z.number().int().min(0).optional(),
   confidence: z.number().min(0).max(1).default(0.95),
   snapshotR2Key: z.string().optional(),
+  snapshotBase64: z.string().optional(),
   snapshotNote: z.string().optional(),
   details: z.record(z.string(), z.unknown()).optional(),
 });
@@ -1531,8 +1533,16 @@ assessmentRouter.post(
       });
 
       const accountId = req.user!.id;
-      const { tier, eventType, videoOffsetSec, confidence, snapshotR2Key, snapshotNote, details } =
-        req.body;
+      const {
+        tier,
+        eventType,
+        videoOffsetSec,
+        confidence,
+        snapshotR2Key,
+        snapshotBase64,
+        snapshotNote,
+        details,
+      } = req.body;
 
       const policy = await getAcademicCompletionPolicy();
       const classified = classifyIncomingProctoringEvent(
@@ -1556,6 +1566,22 @@ assessmentRouter.post(
       // Bước 3: Nếu CV/VLM phát hiện vi phạm có `riskDelta > 0`, ghi biên bản vào `proctoring_events` & cộng dồn điểm rủi ro (`>= ngưỡng -> FLAGGED`)
       const attempt = await getOrCreateOpenAttempt({ assessment, accountId });
 
+      let resolvedSnapshotKey: string | null = snapshotR2Key || null;
+      if (!resolvedSnapshotKey && snapshotBase64 && snapshotBase64.length > 128) {
+        try {
+          const jpegBuf = stripBase64ImagePrefix(snapshotBase64);
+          if (jpegBuf.byteLength > 256) {
+            resolvedSnapshotKey = await saveProctoringJpegBuffer({
+              category: 'evidence',
+              ownerKey: `att-${attempt.id}`,
+              jpegBuffer: jpegBuf,
+            });
+          }
+        } catch {
+          // Không làm gián đoạn phiên thi nếu lưu ảnh đính kèm gặp lỗi tạm
+        }
+      }
+
       const newTotalRisk = Number(attempt.totalRiskScore) + classified.riskDelta;
       const newIntegrityStatus =
         attempt.integrityStatus === 'CONFIRMED_CHEAT'
@@ -1572,8 +1598,13 @@ assessmentRouter.post(
           videoOffsetSec,
           confidence,
           riskDelta: classified.riskDelta.toFixed(2),
-          snapshotR2Key,
-          details: { ...(details || {}), rawEventType: eventType, note: snapshotNote },
+          snapshotR2Key: resolvedSnapshotKey ?? undefined,
+          details: {
+            ...(details || {}),
+            rawEventType: eventType,
+            evidenceUrl: resolvedSnapshotKey,
+            note: snapshotNote,
+          },
         });
 
         await tx
@@ -1974,7 +2005,7 @@ assessmentRouter.post(
         cosineSimilarity: verifyRes.cosineSimilarity,
         faceCount: verifyRes.faceCount,
         headPose: verifyRes.headPose,
-        faceReferenceUrl: prof.faceReferenceR2Key || '',
+        faceReferenceUrl: resolveDisplayableProctoringImageUrl(prof.faceReferenceR2Key),
         message: verifyRes.messageVi,
       });
     } catch (err) {
@@ -1985,12 +2016,13 @@ assessmentRouter.post(
 
 /**
  * Route `POST /api/v1/assessments/:assessmentId/proctoring-audio` — Giám sát âm thanh phòng thi bằng Silero VAD ONNX
- * (chỉ phát hiện hội thoại / đọc nhắc bài kéo dài >= 2.2s, tự lọc tiếng gõ phím & tạp âm nền).
+ * (chỉ phát hiện hội thoại / đọc nhắc bài kéo dài >= 2.2s, tự lọc tiếng gõ phím & tạp âm nền, kèm lưu ảnh Webcam tại thời điểm phát hiện tiếng nói).
  */
 const proctoringAudioSchema = z.object({
   audioBase64: z.string().min(64),
   extHint: z.string().default('.wav'),
   videoOffsetSec: z.number().int().min(0).optional(),
+  snapshotBase64: z.string().optional(),
 });
 
 assessmentRouter.post(
@@ -2019,7 +2051,7 @@ assessmentRouter.post(
       });
 
       const accountId = req.user!.id;
-      const { audioBase64, extHint, videoOffsetSec } = req.body;
+      const { audioBase64, extHint, videoOffsetSec, snapshotBase64 } = req.body;
 
       let vadRes = {
         status: 'FALLBACK',
@@ -2051,6 +2083,22 @@ assessmentRouter.post(
       }
 
       const attempt = await getOrCreateOpenAttempt({ assessment, accountId });
+      let audioSnapshotUrl: string | null = null;
+      if (snapshotBase64 && snapshotBase64.length > 128) {
+        try {
+          const jpegBuf = stripBase64ImagePrefix(snapshotBase64);
+          if (jpegBuf.byteLength > 256) {
+            audioSnapshotUrl = await saveProctoringJpegBuffer({
+              category: 'evidence',
+              ownerKey: `att-${attempt.id}`,
+              jpegBuffer: jpegBuf,
+            });
+          }
+        } catch {
+          // Không gián đoạn phiên thi nếu lưu ảnh đính kèm gặp lỗi tạm
+        }
+      }
+
       const appliedRisk = 20;
       const newTotalRisk = Number(attempt.totalRiskScore) + appliedRisk;
       const newIntegrityStatus =
@@ -2068,9 +2116,11 @@ assessmentRouter.post(
           videoOffsetSec,
           confidence: Math.min(1, Math.max(0, Number(vadRes.maxSpeechProb || 0.9))),
           riskDelta: appliedRisk.toFixed(2),
+          snapshotR2Key: audioSnapshotUrl ?? undefined,
           details: {
             speechDurationSec: vadRes.speechDurationSec,
             longestContinuousSpeechSec: vadRes.longestContinuousSpeechSec,
+            evidenceUrl: audioSnapshotUrl,
             note: vadRes.messageVi,
           },
         });

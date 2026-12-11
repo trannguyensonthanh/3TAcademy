@@ -68,6 +68,7 @@ import { sql } from 'drizzle-orm';
 import { requireAuth, optionalAuth } from '../../middlewares/auth.js';
 import { validate } from '../../middlewares/validate.js';
 import { askCourseTutorRag } from '../../integrations/ragAi.service.js';
+import { queryAndComputeAccountLearningStreak } from './learningStreak.helper.js';
 import {
   buildGroundedTutorCitations,
   parseWebVttCues,
@@ -790,13 +791,22 @@ learningRouter.get('/me/dashboard', requireAuth, async (req, res, next) => {
       };
     });
 
-    const completedSessionsCount = progressRows.filter((p) => p.isCompleted).length;
+    const streakSummary = await queryAndComputeAccountLearningStreak({
+      accountId,
+      progressRows,
+      attemptRows: myAttempts,
+    });
 
     res.json({
       resumeSession,
       sessions: mappedSessions,
       upcomingTasks,
-      streakDays: completedSessionsCount,
+      streakDays: streakSummary.streakDays,
+      studiedToday: streakSummary.studiedToday,
+      streakAtRiskToday: streakSummary.streakAtRiskToday,
+      longestStreakDays: streakSummary.longestStreakDays,
+      totalActiveDays: streakSummary.totalActiveDays,
+      last7Days: streakSummary.last7Days,
       skillMastery: skillStates.map((s) => {
         const score = normalizeMasteryScore(s.masteryScore);
         const rawTrend = Number(s.trend || 0);
@@ -1574,7 +1584,7 @@ learningRouter.get(
             }));
 
       const generatedCues = splitTranscriptIntoSubtitleCues(rawSubtitleBlocks, {
-        maxCharsPerCue: 105,
+        maxCharsPerCue: 90,
         defaultBlockSpanSec: 30,
       });
 

@@ -164,7 +164,8 @@ export const assessmentApi = {
   reportProctoringEvent: (
     assessmentId: string,
     eventType: string,
-    snapshotNote?: string
+    snapshotNote?: string,
+    extra?: { videoOffsetSec?: number; snapshotBase64?: string }
   ) =>
     httpRequest<{
       assessmentId: string;
@@ -173,7 +174,12 @@ export const assessmentApi = {
       timestamp: string;
     }>(`/assessments/${encodeURIComponent(assessmentId)}/proctoring-events`, {
       method: 'POST',
-      body: JSON.stringify({ eventType, snapshotNote }),
+      body: JSON.stringify({
+        eventType,
+        snapshotNote,
+        videoOffsetSec: extra?.videoOffsetSec,
+        snapshotBase64: extra?.snapshotBase64,
+      }),
     }),
 
   /**
@@ -235,7 +241,8 @@ export const assessmentApi = {
     assessmentId: string,
     audioBase64: string,
     videoOffsetSec?: number,
-    extHint = '.wav'
+    extHint = '.wav',
+    snapshotBase64?: string
   ) =>
     httpRequest<{
       assessmentId: string;
@@ -247,6 +254,6 @@ export const assessmentApi = {
       messageVi: string;
     }>(`/assessments/${encodeURIComponent(assessmentId)}/proctoring-audio`, {
       method: 'POST',
-      body: JSON.stringify({ audioBase64, videoOffsetSec, extHint }),
+      body: JSON.stringify({ audioBase64, videoOffsetSec, extHint, snapshotBase64 }),
     }),
 };

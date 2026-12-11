@@ -1,139 +1,153 @@
 {
-  "generatedAtUtc": "2026-12-05T08:26:34.906529+00:00",
-  "embeddingModel": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
-  "catalogSize": 4,
-  "caseCount": 30,
+  "generatedAtUtc": "2026-12-10T16:02:26.127405+00:00",
+  "datasetName": "recommendation_expanded_90_vi.jsonl",
+  "embeddingModel": "intfloat/multilingual-e5-large",
+  "catalogSize": 24,
+  "caseCount": 90,
   "variants": {
     "v0": {
       "mode": "v0",
-      "caseCount": 30,
+      "caseCount": 90,
       "metrics": {
-        "hitRateAt1": 0.6667,
-        "precisionAt2": 0.5833,
-        "recallAt2": 0.9,
-        "mrr": 0.8139,
-        "ndcgAt3": 0.8525,
-        "prerequisiteViolationRate": 0.7
+        "hitRateAt1": 0.7222,
+        "hitRateAt1Ci95": [
+          0.6222,
+          0.8111
+        ],
+        "precisionAt2": 0.4056,
+        "recallAt2": 0.7833,
+        "mrr": 0.7936,
+        "mrrCi95": [
+          0.7185,
+          0.8625
+        ],
+        "ndcgAt3": 0.775,
+        "ndcgAt3Ci95": [
+          0.6962,
+          0.8458
+        ],
+        "prerequisiteViolationRate": 0.0435
       },
       "groupHitRateAt1": {
-        "BEGINNER_CAREER_SWITCH": 0.375,
-        "AI_ENGINEERING_ADVANCE": 1.0,
-        "BACKEND_SYSTEMS": 0.6667,
-        "DATA_ENGINEERING": 1.0,
-        "COLD_START_BEHAVIORAL": 0.4
+        "BEGINNER_CAREER_SWITCH": 0.3889,
+        "AI_ENGINEERING_ADVANCE": 0.7778,
+        "BACKEND_SYSTEMS": 0.8,
+        "DATA_ENGINEERING": 0.875,
+        "COLD_START_BEHAVIORAL": 0.7059,
+        "FRONTEND_AND_QA_ENGINEERING": 1.0
       },
       "cases": [
         {
           "caseId": "REC-BEG-01",
           "personaGroup": "BEGINNER_CAREER_SWITCH",
           "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "nhap-mon-javascript-typescript-git-nen-tang-web",
           "rankedSlugs": [
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
           ],
           "hitAt1": 0.0,
-          "ndcgAt3": 0.5897,
-          "prerequisiteViolated": true
+          "ndcgAt3": 0.0,
+          "prerequisiteViolated": false
         },
         {
           "caseId": "REC-BEG-02",
           "personaGroup": "BEGINNER_CAREER_SWITCH",
           "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
           "rankedSlugs": [
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
           ],
           "hitAt1": 0.0,
-          "ndcgAt3": 0.6443,
-          "prerequisiteViolated": true
+          "ndcgAt3": 0.0,
+          "prerequisiteViolated": false
         },
         {
           "caseId": "REC-BEG-03",
           "personaGroup": "BEGINNER_CAREER_SWITCH",
           "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "nhap-mon-javascript-typescript-git-nen-tang-web",
           "rankedSlugs": [
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
           ],
           "hitAt1": 0.0,
-          "ndcgAt3": 0.6443,
-          "prerequisiteViolated": true
+          "ndcgAt3": 0.0,
+          "prerequisiteViolated": false
         },
         {
           "caseId": "REC-BEG-04",
           "personaGroup": "BEGINNER_CAREER_SWITCH",
           "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "nhap-mon-javascript-typescript-git-nen-tang-web",
           "rankedSlugs": [
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-ai-thuc-chien-rag-agents-llmops"
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
           ],
-          "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.5,
           "prerequisiteViolated": false
         },
         {
           "caseId": "REC-BEG-05",
           "personaGroup": "BEGINNER_CAREER_SWITCH",
           "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
           "rankedSlugs": [
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
             "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-ai-thuc-chien-rag-agents-llmops"
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
           ],
-          "hitAt1": 1.0,
-          "ndcgAt3": 0.9173,
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.5788,
           "prerequisiteViolated": false
         },
         {
           "caseId": "REC-BEG-06",
           "personaGroup": "BEGINNER_CAREER_SWITCH",
           "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
           "rankedSlugs": [
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
           ],
           "hitAt1": 0.0,
-          "ndcgAt3": 0.7098,
-          "prerequisiteViolated": true
+          "ndcgAt3": 0.0,
+          "prerequisiteViolated": false
         },
         {
           "caseId": "REC-BEG-07",
           "personaGroup": "BEGINNER_CAREER_SWITCH",
           "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
           "rankedSlugs": [
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
             "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
           ],
-          "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.6309,
           "prerequisiteViolated": false
         },
         {
           "caseId": "REC-BEG-08",
           "personaGroup": "BEGINNER_CAREER_SWITCH",
           "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
           "rankedSlugs": [
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
           ],
           "hitAt1": 0.0,
-          "ndcgAt3": 0.0827,
-          "prerequisiteViolated": true
+          "ndcgAt3": 0.0,
+          "prerequisiteViolated": false
         },
         {
           "caseId": "REC-AI-01",
@@ -142,11 +156,11 @@
           "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
           "rankedSlugs": [
             "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
           ],
           "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "ndcgAt3": 0.9173,
           "prerequisiteViolated": false
         },
         {
@@ -156,8 +170,8 @@
           "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
           "rankedSlugs": [
             "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 0.9173,
@@ -167,70 +181,70 @@
           "caseId": "REC-AI-03",
           "personaGroup": "AI_ENGINEERING_ADVANCE",
           "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
-          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
           "rankedSlugs": [
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
           ],
-          "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.0,
           "prerequisiteViolated": false
         },
         {
           "caseId": "REC-AI-04",
           "personaGroup": "AI_ENGINEERING_ADVANCE",
           "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
-          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
           "rankedSlugs": [
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
           ],
-          "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.0655,
           "prerequisiteViolated": false
         },
         {
           "caseId": "REC-AI-05",
           "personaGroup": "AI_ENGINEERING_ADVANCE",
           "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
-          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
           "rankedSlugs": [
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
           ],
-          "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.5,
           "prerequisiteViolated": false
         },
         {
           "caseId": "REC-AI-06",
           "personaGroup": "AI_ENGINEERING_ADVANCE",
           "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
-          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
           "rankedSlugs": [
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+            "ky-su-devops-docker-cicd-github-actions-cloud",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
           ],
-          "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.5,
           "prerequisiteViolated": false
         },
         {
           "caseId": "REC-BE-01",
           "personaGroup": "BACKEND_SYSTEMS",
           "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
           "rankedSlugs": [
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "ky-su-ai-thuc-chien-rag-agents-llmops"
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
           ],
-          "hitAt1": 1.0,
-          "ndcgAt3": 0.9828,
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.4587,
           "prerequisiteViolated": false
         },
         {
@@ -240,8 +254,8 @@
           "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
           "rankedSlugs": [
             "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -254,8 +268,8 @@
           "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
           "rankedSlugs": [
             "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "ky-su-devops-docker-cicd-github-actions-cloud"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -268,8 +282,8 @@
           "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
           "rankedSlugs": [
             "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -279,28 +293,28 @@
           "caseId": "REC-BE-05",
           "personaGroup": "BACKEND_SYSTEMS",
           "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
           "rankedSlugs": [
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
           ],
           "hitAt1": 0.0,
-          "ndcgAt3": 0.6309,
+          "ndcgAt3": 0.0,
           "prerequisiteViolated": false
         },
         {
           "caseId": "REC-BE-06",
           "personaGroup": "BACKEND_SYSTEMS",
           "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
           "rankedSlugs": [
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust"
           ],
           "hitAt1": 0.0,
-          "ndcgAt3": 0.5,
+          "ndcgAt3": 0.0,
           "prerequisiteViolated": false
         },
         {
@@ -310,11 +324,11 @@
           "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
           "rankedSlugs": [
             "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
           ],
           "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "ndcgAt3": 0.9173,
           "prerequisiteViolated": false
         },
         {
@@ -324,8 +338,8 @@
           "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
           "rankedSlugs": [
             "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -338,11 +352,11 @@
           "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
           "rankedSlugs": [
             "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "ky-su-ai-thuc-chien-rag-agents-llmops"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
           ],
           "hitAt1": 1.0,
-          "ndcgAt3": 0.9828,
+          "ndcgAt3": 0.9173,
           "prerequisiteViolated": false
         },
         {
@@ -352,8 +366,8 @@
           "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
           "rankedSlugs": [
             "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -363,25 +377,25 @@
           "caseId": "REC-DE-05",
           "personaGroup": "DATA_ENGINEERING",
           "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "nhap-mon-javascript-typescript-git-nen-tang-web",
           "rankedSlugs": [
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
             "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
           ],
-          "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.4966,
           "prerequisiteViolated": false
         },
         {
           "caseId": "REC-CS-01",
           "personaGroup": "COLD_START_BEHAVIORAL",
           "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
           "rankedSlugs": [
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
             "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
           ],
           "hitAt1": 0.0,
           "ndcgAt3": 0.6309,
@@ -391,77 +405,930 @@
           "caseId": "REC-CS-02",
           "personaGroup": "COLD_START_BEHAVIORAL",
           "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "nhap-mon-javascript-typescript-git-nen-tang-web",
           "rankedSlugs": [
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "ky-su-ai-thuc-chien-rag-agents-llmops"
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
           ],
-          "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.5,
           "prerequisiteViolated": false
         },
         {
           "caseId": "REC-CS-03",
           "personaGroup": "COLD_START_BEHAVIORAL",
           "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
-          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "nhap-mon-javascript-typescript-git-nen-tang-web",
           "rankedSlugs": [
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx"
           ],
-          "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.0,
           "prerequisiteViolated": false
         },
         {
           "caseId": "REC-CS-04",
           "personaGroup": "COLD_START_BEHAVIORAL",
           "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
           "rankedSlugs": [
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
             "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
           ],
           "hitAt1": 0.0,
-          "ndcgAt3": 0.6309,
-          "prerequisiteViolated": true
+          "ndcgAt3": 0.0,
+          "prerequisiteViolated": false
         },
         {
           "caseId": "REC-CS-05",
           "personaGroup": "COLD_START_BEHAVIORAL",
           "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+          "rankedSlugs": [
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-09",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "predictedTop1": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "rankedSlugs": [
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9828,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-10",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+          "rankedSlugs": [
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.131,
+          "prerequisiteViolated": true
+        },
+        {
+          "caseId": "REC-BEG-11",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+          "rankedSlugs": [
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-12",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+          "predictedTop1": "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+          "rankedSlugs": [
+            "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-13",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+          "rankedSlugs": [
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.0827,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-14",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "predictedTop1": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "rankedSlugs": [
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-15",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+          "predictedTop1": "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+          "rankedSlugs": [
+            "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-16",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+          "rankedSlugs": [
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-17",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+          "rankedSlugs": [
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.6309,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-18",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "predictedTop1": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "rankedSlugs": [
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-07",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "predictedTop1": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "rankedSlugs": [
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-08",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+          "predictedTop1": "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+          "rankedSlugs": [
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-09",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "mlops-production-feature-store-onnx-serving-drift-monitoring",
+          "predictedTop1": "mlops-production-feature-store-onnx-serving-drift-monitoring",
+          "rankedSlugs": [
+            "mlops-production-feature-store-onnx-serving-drift-monitoring",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-10",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+          "predictedTop1": "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+          "rankedSlugs": [
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-11",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+          "predictedTop1": "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+          "rankedSlugs": [
+            "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "ky-su-devops-docker-cicd-github-actions-cloud"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-12",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "predictedTop1": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "rankedSlugs": [
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-13",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+          "predictedTop1": "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+          "rankedSlugs": [
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-14",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "mlops-production-feature-store-onnx-serving-drift-monitoring",
+          "predictedTop1": "mlops-production-feature-store-onnx-serving-drift-monitoring",
+          "rankedSlugs": [
+            "mlops-production-feature-store-onnx-serving-drift-monitoring",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-15",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+          "predictedTop1": "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+          "rankedSlugs": [
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+            "ky-su-devops-docker-cicd-github-actions-cloud",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-16",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+          "predictedTop1": "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+          "rankedSlugs": [
+            "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-17",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "predictedTop1": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "rankedSlugs": [
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-18",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
           "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
           "rankedSlugs": [
             "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-07",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+          "predictedTop1": "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+          "rankedSlugs": [
+            "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-08",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "ky-su-devops-docker-cicd-github-actions-cloud",
+          "predictedTop1": "ky-su-devops-docker-cicd-github-actions-cloud",
+          "rankedSlugs": [
+            "ky-su-devops-docker-cicd-github-actions-cloud",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-09",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+          "predictedTop1": "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+          "rankedSlugs": [
+            "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "ky-su-devops-docker-cicd-github-actions-cloud"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-10",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+          "predictedTop1": "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+          "rankedSlugs": [
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-11",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+          "predictedTop1": "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+          "rankedSlugs": [
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-12",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+          "predictedTop1": "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+          "rankedSlugs": [
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-13",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+          "predictedTop1": "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+          "rankedSlugs": [
+            "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-14",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+          "predictedTop1": "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+          "rankedSlugs": [
+            "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-15",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "ky-su-devops-docker-cicd-github-actions-cloud",
+          "predictedTop1": "ky-su-devops-docker-cicd-github-actions-cloud",
+          "rankedSlugs": [
+            "ky-su-devops-docker-cicd-github-actions-cloud",
+            "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-16",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+          "predictedTop1": "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+          "rankedSlugs": [
+            "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-17",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+          "predictedTop1": "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+          "rankedSlugs": [
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-18",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+          "predictedTop1": "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+          "rankedSlugs": [
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "ky-su-devops-docker-cicd-github-actions-cloud"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-19",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+          "rankedSlugs": [
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
           ],
           "hitAt1": 0.0,
-          "ndcgAt3": 0.7098,
-          "prerequisiteViolated": true
+          "ndcgAt3": 0.6309,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-20",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+          "predictedTop1": "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+          "rankedSlugs": [
+            "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-06",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+          "predictedTop1": "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+          "rankedSlugs": [
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "lap-trinh-he-thong-golang-goroutines-grpc-protobuf"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-07",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+          "predictedTop1": "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+          "rankedSlugs": [
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-FE-01",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "predictedTop1": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "rankedSlugs": [
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-FE-02",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "predictedTop1": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "rankedSlugs": [
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-FE-03",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals",
+          "predictedTop1": "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals",
+          "rankedSlugs": [
+            "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "ky-su-devops-docker-cicd-github-actions-cloud"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-FE-04",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals",
+          "predictedTop1": "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals",
+          "rankedSlugs": [
+            "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-QA-01",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "kiem-thu-tu-dong-playwright-api-contract-k6",
+          "predictedTop1": "kiem-thu-tu-dong-playwright-api-contract-k6",
+          "rankedSlugs": [
+            "kiem-thu-tu-dong-playwright-api-contract-k6",
+            "ky-su-devops-docker-cicd-github-actions-cloud",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-QA-02",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "kiem-thu-tu-dong-playwright-api-contract-k6",
+          "predictedTop1": "kiem-thu-tu-dong-playwright-api-contract-k6",
+          "rankedSlugs": [
+            "kiem-thu-tu-dong-playwright-api-contract-k6",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-QA-03",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "kien-truc-qa-platform-chaos-engineering-distributed-k6",
+          "predictedTop1": "kien-truc-qa-platform-chaos-engineering-distributed-k6",
+          "rankedSlugs": [
+            "kien-truc-qa-platform-chaos-engineering-distributed-k6",
+            "ky-su-devops-docker-cicd-github-actions-cloud",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-QA-04",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "kien-truc-qa-platform-chaos-engineering-distributed-k6",
+          "predictedTop1": "kien-truc-qa-platform-chaos-engineering-distributed-k6",
+          "rankedSlugs": [
+            "kien-truc-qa-platform-chaos-engineering-distributed-k6",
+            "ky-su-devops-docker-cicd-github-actions-cloud",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-08",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "rankedSlugs": [
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-FE-05",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "predictedTop1": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "rankedSlugs": [
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "ky-su-devops-docker-cicd-github-actions-cloud"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-06",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+          "predictedTop1": "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+          "rankedSlugs": [
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-07",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "predictedTop1": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "rankedSlugs": [
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-08",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "predictedTop1": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "rankedSlugs": [
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-09",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "ky-su-devops-docker-cicd-github-actions-cloud",
+          "predictedTop1": "ky-su-devops-docker-cicd-github-actions-cloud",
+          "rankedSlugs": [
+            "ky-su-devops-docker-cicd-github-actions-cloud",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-10",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+          "predictedTop1": "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+          "rankedSlugs": [
+            "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-11",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+          "predictedTop1": "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+          "rankedSlugs": [
+            "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+            "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-12",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "kiem-thu-tu-dong-playwright-api-contract-k6",
+          "predictedTop1": "kiem-thu-tu-dong-playwright-api-contract-k6",
+          "rankedSlugs": [
+            "kiem-thu-tu-dong-playwright-api-contract-k6",
+            "kien-truc-qa-platform-chaos-engineering-distributed-k6",
+            "ky-su-devops-docker-cicd-github-actions-cloud"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-13",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+          "predictedTop1": "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+          "rankedSlugs": [
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-14",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+          "rankedSlugs": [
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-15",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "predictedTop1": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "rankedSlugs": [
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-16",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+          "predictedTop1": "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+          "rankedSlugs": [
+            "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-17",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+          "predictedTop1": "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+          "rankedSlugs": [
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "lap-trinh-he-thong-golang-goroutines-grpc-protobuf"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
         }
       ]
     },
     "v1": {
       "mode": "v1",
-      "caseCount": 30,
+      "caseCount": 90,
       "metrics": {
-        "hitRateAt1": 0.6667,
-        "precisionAt2": 0.6,
-        "recallAt2": 0.8833,
-        "mrr": 0.8111,
-        "ndcgAt3": 0.8374,
-        "prerequisiteViolationRate": 0.6
+        "hitRateAt1": 0.8667,
+        "hitRateAt1Ci95": [
+          0.7889,
+          0.9333
+        ],
+        "precisionAt2": 0.55,
+        "recallAt2": 0.8944,
+        "mrr": 0.906,
+        "mrrCi95": [
+          0.8533,
+          0.9544
+        ],
+        "ndcgAt3": 0.9027,
+        "ndcgAt3Ci95": [
+          0.8503,
+          0.9504
+        ],
+        "prerequisiteViolationRate": 0.2609
       },
       "groupHitRateAt1": {
-        "BEGINNER_CAREER_SWITCH": 0.375,
-        "AI_ENGINEERING_ADVANCE": 0.5,
+        "BEGINNER_CAREER_SWITCH": 0.6111,
+        "AI_ENGINEERING_ADVANCE": 0.8333,
         "BACKEND_SYSTEMS": 1.0,
-        "DATA_ENGINEERING": 0.8,
-        "COLD_START_BEHAVIORAL": 0.8
+        "DATA_ENGINEERING": 0.875,
+        "COLD_START_BEHAVIORAL": 0.9412,
+        "FRONTEND_AND_QA_ENGINEERING": 1.0
       },
       "cases": [
         {
@@ -471,40 +1338,40 @@
           "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
           "rankedSlugs": [
             "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
           ],
           "hitAt1": 0.0,
-          "ndcgAt3": 0.7098,
+          "ndcgAt3": 0.131,
           "prerequisiteViolated": true
         },
         {
           "caseId": "REC-BEG-02",
           "personaGroup": "BEGINNER_CAREER_SWITCH",
           "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
           "rankedSlugs": [
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
             "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
             "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
           ],
           "hitAt1": 0.0,
-          "ndcgAt3": 0.5897,
-          "prerequisiteViolated": true
+          "ndcgAt3": 0.5413,
+          "prerequisiteViolated": false
         },
         {
           "caseId": "REC-BEG-03",
           "personaGroup": "BEGINNER_CAREER_SWITCH",
           "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
           "rankedSlugs": [
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
             "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "ky-su-ai-thuc-chien-rag-agents-llmops"
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "lap-trinh-he-thong-golang-goroutines-grpc-protobuf"
           ],
-          "hitAt1": 0.0,
-          "ndcgAt3": 0.7098,
-          "prerequisiteViolated": true
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
         },
         {
           "caseId": "REC-BEG-04",
@@ -513,8 +1380,8 @@
           "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
           "rankedSlugs": [
             "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -524,28 +1391,28 @@
           "caseId": "REC-BEG-05",
           "personaGroup": "BEGINNER_CAREER_SWITCH",
           "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
           "rankedSlugs": [
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
             "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance"
           ],
-          "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.5788,
           "prerequisiteViolated": false
         },
         {
           "caseId": "REC-BEG-06",
           "personaGroup": "BEGINNER_CAREER_SWITCH",
           "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
           "rankedSlugs": [
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
           ],
           "hitAt1": 0.0,
-          "ndcgAt3": 0.131,
+          "ndcgAt3": 0.0655,
           "prerequisiteViolated": true
         },
         {
@@ -555,8 +1422,8 @@
           "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
           "rankedSlugs": [
             "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -569,8 +1436,8 @@
           "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
           "rankedSlugs": [
             "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
           ],
           "hitAt1": 0.0,
           "ndcgAt3": 0.131,
@@ -583,11 +1450,11 @@
           "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
           "rankedSlugs": [
             "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
           ],
           "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "ndcgAt3": 0.9828,
           "prerequisiteViolated": false
         },
         {
@@ -597,50 +1464,50 @@
           "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
           "rankedSlugs": [
             "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+            "lap-trinh-he-thong-golang-goroutines-grpc-protobuf"
           ],
           "hitAt1": 1.0,
-          "ndcgAt3": 0.9828,
+          "ndcgAt3": 0.9173,
           "prerequisiteViolated": false
         },
         {
           "caseId": "REC-AI-03",
           "personaGroup": "AI_ENGINEERING_ADVANCE",
           "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
-          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
           "rankedSlugs": [
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
             "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx"
           ],
-          "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.0,
           "prerequisiteViolated": false
         },
         {
           "caseId": "REC-AI-04",
           "personaGroup": "AI_ENGINEERING_ADVANCE",
           "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
-          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
           "rankedSlugs": [
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+            "mlops-production-feature-store-onnx-serving-drift-monitoring",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
           ],
           "hitAt1": 0.0,
-          "ndcgAt3": 0.6443,
+          "ndcgAt3": 0.4587,
           "prerequisiteViolated": false
         },
         {
           "caseId": "REC-AI-05",
           "personaGroup": "AI_ENGINEERING_ADVANCE",
           "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
-          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
           "rankedSlugs": [
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
             "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
           ],
           "hitAt1": 0.0,
           "ndcgAt3": 0.6309,
@@ -650,14 +1517,14 @@
           "caseId": "REC-AI-06",
           "personaGroup": "AI_ENGINEERING_ADVANCE",
           "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
-          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
           "rankedSlugs": [
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
             "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx"
           ],
-          "hitAt1": 0.0,
-          "ndcgAt3": 0.6309,
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
           "prerequisiteViolated": false
         },
         {
@@ -667,11 +1534,11 @@
           "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
           "rankedSlugs": [
             "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+            "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals"
           ],
           "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "ndcgAt3": 0.9173,
           "prerequisiteViolated": false
         },
         {
@@ -681,8 +1548,8 @@
           "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
           "rankedSlugs": [
             "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+            "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -695,8 +1562,8 @@
           "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
           "rankedSlugs": [
             "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "ky-su-devops-docker-cicd-github-actions-cloud",
+            "lap-trinh-he-thong-golang-goroutines-grpc-protobuf"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -709,8 +1576,8 @@
           "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
           "rankedSlugs": [
             "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "kiem-thu-tu-dong-playwright-api-contract-k6"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -723,8 +1590,8 @@
           "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
           "rankedSlugs": [
             "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -737,8 +1604,8 @@
           "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
           "rankedSlugs": [
             "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "ky-su-devops-docker-cicd-github-actions-cloud",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -751,8 +1618,8 @@
           "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
           "rankedSlugs": [
             "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 0.9173,
@@ -765,8 +1632,8 @@
           "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
           "rankedSlugs": [
             "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-ai-thuc-chien-rag-agents-llmops"
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -779,8 +1646,8 @@
           "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
           "rankedSlugs": [
             "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 0.9173,
@@ -790,11 +1657,11 @@
           "caseId": "REC-DE-04",
           "personaGroup": "DATA_ENGINEERING",
           "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "analytics-engineering-cohort-dax-nang-cao-bi-governance",
           "rankedSlugs": [
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance",
             "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "ky-su-ai-thuc-chien-rag-agents-llmops"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
           ],
           "hitAt1": 0.0,
           "ndcgAt3": 0.6309,
@@ -808,7 +1675,7 @@
           "rankedSlugs": [
             "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
             "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 0.7872,
@@ -821,8 +1688,8 @@
           "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
           "rankedSlugs": [
             "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -835,8 +1702,8 @@
           "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
           "rankedSlugs": [
             "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+            "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -849,8 +1716,8 @@
           "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
           "rankedSlugs": [
             "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -863,8 +1730,8 @@
           "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
           "rankedSlugs": [
             "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -877,32 +1744,885 @@
           "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
           "rankedSlugs": [
             "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails"
           ],
           "hitAt1": 0.0,
-          "ndcgAt3": 0.7098,
+          "ndcgAt3": 0.131,
           "prerequisiteViolated": true
+        },
+        {
+          "caseId": "REC-BEG-09",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "predictedTop1": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "rankedSlugs": [
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-10",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+          "rankedSlugs": [
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+            "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.131,
+          "prerequisiteViolated": true
+        },
+        {
+          "caseId": "REC-BEG-11",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+          "rankedSlugs": [
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-12",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+          "predictedTop1": "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+          "rankedSlugs": [
+            "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+            "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+            "ky-su-devops-docker-cicd-github-actions-cloud"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9828,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-13",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "rankedSlugs": [
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.5897,
+          "prerequisiteViolated": true
+        },
+        {
+          "caseId": "REC-BEG-14",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "predictedTop1": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "rankedSlugs": [
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-15",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+          "predictedTop1": "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+          "rankedSlugs": [
+            "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9828,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-16",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+          "rankedSlugs": [
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-17",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "rankedSlugs": [
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-18",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "predictedTop1": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "rankedSlugs": [
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "kiem-thu-tu-dong-playwright-api-contract-k6",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-07",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "predictedTop1": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "rankedSlugs": [
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+            "mlops-production-feature-store-onnx-serving-drift-monitoring",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-08",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+          "predictedTop1": "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+          "rankedSlugs": [
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+            "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-09",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "mlops-production-feature-store-onnx-serving-drift-monitoring",
+          "predictedTop1": "mlops-production-feature-store-onnx-serving-drift-monitoring",
+          "rankedSlugs": [
+            "mlops-production-feature-store-onnx-serving-drift-monitoring",
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+            "computer-vision-nang-cao-multi-object-tracking-video-analytics"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-10",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+          "predictedTop1": "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+          "rankedSlugs": [
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+            "kien-truc-qa-platform-chaos-engineering-distributed-k6"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-11",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+          "predictedTop1": "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+          "rankedSlugs": [
+            "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+            "mlops-production-feature-store-onnx-serving-drift-monitoring",
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-12",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "predictedTop1": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "rankedSlugs": [
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+            "mlops-production-feature-store-onnx-serving-drift-monitoring"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-13",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+          "predictedTop1": "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+          "rankedSlugs": [
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+            "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+            "mlops-production-feature-store-onnx-serving-drift-monitoring"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-14",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "mlops-production-feature-store-onnx-serving-drift-monitoring",
+          "predictedTop1": "mlops-production-feature-store-onnx-serving-drift-monitoring",
+          "rankedSlugs": [
+            "mlops-production-feature-store-onnx-serving-drift-monitoring",
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+            "computer-vision-nang-cao-multi-object-tracking-video-analytics"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-15",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+          "predictedTop1": "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+          "rankedSlugs": [
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+            "kiem-thu-tu-dong-playwright-api-contract-k6",
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-16",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+          "predictedTop1": "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+          "rankedSlugs": [
+            "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+            "mlops-production-feature-store-onnx-serving-drift-monitoring",
+            "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-17",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "predictedTop1": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "rankedSlugs": [
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-18",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-07",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+          "predictedTop1": "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+          "rankedSlugs": [
+            "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-08",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "ky-su-devops-docker-cicd-github-actions-cloud",
+          "predictedTop1": "ky-su-devops-docker-cicd-github-actions-cloud",
+          "rankedSlugs": [
+            "ky-su-devops-docker-cicd-github-actions-cloud",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9828,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-09",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+          "predictedTop1": "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+          "rankedSlugs": [
+            "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+            "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-10",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+          "predictedTop1": "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+          "rankedSlugs": [
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+            "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-11",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+          "predictedTop1": "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+          "rankedSlugs": [
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+            "kien-truc-qa-platform-chaos-engineering-distributed-k6"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-12",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+          "predictedTop1": "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+          "rankedSlugs": [
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+            "ky-su-devops-docker-cicd-github-actions-cloud",
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-13",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+          "predictedTop1": "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+          "rankedSlugs": [
+            "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-14",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+          "predictedTop1": "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+          "rankedSlugs": [
+            "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-15",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "ky-su-devops-docker-cicd-github-actions-cloud",
+          "predictedTop1": "ky-su-devops-docker-cicd-github-actions-cloud",
+          "rankedSlugs": [
+            "ky-su-devops-docker-cicd-github-actions-cloud",
+            "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-16",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+          "predictedTop1": "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+          "rankedSlugs": [
+            "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-17",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+          "predictedTop1": "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+          "rankedSlugs": [
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+            "kien-truc-qa-platform-chaos-engineering-distributed-k6",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-18",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+          "predictedTop1": "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+          "rankedSlugs": [
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+            "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-19",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+          "predictedTop1": "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+          "rankedSlugs": [
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-20",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+          "predictedTop1": "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+          "rankedSlugs": [
+            "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+            "kiem-thu-tu-dong-playwright-api-contract-k6",
+            "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-06",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+          "predictedTop1": "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+          "rankedSlugs": [
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-07",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+          "predictedTop1": "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+          "rankedSlugs": [
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-FE-01",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "predictedTop1": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "rankedSlugs": [
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-FE-02",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "predictedTop1": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "rankedSlugs": [
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "kiem-thu-tu-dong-playwright-api-contract-k6",
+            "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-FE-03",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals",
+          "predictedTop1": "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals",
+          "rankedSlugs": [
+            "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-FE-04",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals",
+          "predictedTop1": "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals",
+          "rankedSlugs": [
+            "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals",
+            "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+            "chuyen-gia-devsecops-pentest-waf-soc-security-automation"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-QA-01",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "kiem-thu-tu-dong-playwright-api-contract-k6",
+          "predictedTop1": "kiem-thu-tu-dong-playwright-api-contract-k6",
+          "rankedSlugs": [
+            "kiem-thu-tu-dong-playwright-api-contract-k6",
+            "kien-truc-qa-platform-chaos-engineering-distributed-k6",
+            "chuyen-gia-devsecops-pentest-waf-soc-security-automation"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-QA-02",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "kiem-thu-tu-dong-playwright-api-contract-k6",
+          "predictedTop1": "kiem-thu-tu-dong-playwright-api-contract-k6",
+          "rankedSlugs": [
+            "kiem-thu-tu-dong-playwright-api-contract-k6",
+            "kien-truc-qa-platform-chaos-engineering-distributed-k6",
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-QA-03",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "kien-truc-qa-platform-chaos-engineering-distributed-k6",
+          "predictedTop1": "kien-truc-qa-platform-chaos-engineering-distributed-k6",
+          "rankedSlugs": [
+            "kien-truc-qa-platform-chaos-engineering-distributed-k6",
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-QA-04",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "kien-truc-qa-platform-chaos-engineering-distributed-k6",
+          "predictedTop1": "kien-truc-qa-platform-chaos-engineering-distributed-k6",
+          "rankedSlugs": [
+            "kien-truc-qa-platform-chaos-engineering-distributed-k6",
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-08",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "rankedSlugs": [
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-FE-05",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "predictedTop1": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "rankedSlugs": [
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "ky-su-devops-docker-cicd-github-actions-cloud"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-06",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+          "predictedTop1": "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+          "rankedSlugs": [
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+            "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-07",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "predictedTop1": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "rankedSlugs": [
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "kiem-thu-tu-dong-playwright-api-contract-k6",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-08",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "predictedTop1": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "rankedSlugs": [
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "mlops-production-feature-store-onnx-serving-drift-monitoring"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-09",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "ky-su-devops-docker-cicd-github-actions-cloud",
+          "predictedTop1": "ky-su-devops-docker-cicd-github-actions-cloud",
+          "rankedSlugs": [
+            "ky-su-devops-docker-cicd-github-actions-cloud",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-10",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+          "predictedTop1": "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+          "rankedSlugs": [
+            "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-11",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+          "predictedTop1": "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+          "rankedSlugs": [
+            "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-12",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "kiem-thu-tu-dong-playwright-api-contract-k6",
+          "predictedTop1": "kiem-thu-tu-dong-playwright-api-contract-k6",
+          "rankedSlugs": [
+            "kiem-thu-tu-dong-playwright-api-contract-k6",
+            "kien-truc-qa-platform-chaos-engineering-distributed-k6",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-13",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+          "predictedTop1": "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+          "rankedSlugs": [
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-14",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+          "rankedSlugs": [
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-15",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "predictedTop1": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "rankedSlugs": [
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-16",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+          "predictedTop1": "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+          "rankedSlugs": [
+            "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-17",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+          "predictedTop1": "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+          "rankedSlugs": [
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
         }
       ]
     },
     "v2": {
       "mode": "v2",
-      "caseCount": 30,
+      "caseCount": 90,
       "metrics": {
-        "hitRateAt1": 1.0,
-        "precisionAt2": 0.6667,
-        "recallAt2": 1.0,
-        "mrr": 1.0,
-        "ndcgAt3": 0.9955,
+        "hitRateAt1": 0.9556,
+        "hitRateAt1Ci95": [
+          0.9111,
+          0.9889
+        ],
+        "precisionAt2": 0.5333,
+        "recallAt2": 0.9944,
+        "mrr": 0.9778,
+        "mrrCi95": [
+          0.9556,
+          0.9944
+        ],
+        "ndcgAt3": 0.9593,
+        "ndcgAt3Ci95": [
+          0.9399,
+          0.976
+        ],
         "prerequisiteViolationRate": 0.0
       },
       "groupHitRateAt1": {
-        "BEGINNER_CAREER_SWITCH": 1.0,
-        "AI_ENGINEERING_ADVANCE": 1.0,
-        "BACKEND_SYSTEMS": 1.0,
-        "DATA_ENGINEERING": 1.0,
-        "COLD_START_BEHAVIORAL": 1.0
+        "BEGINNER_CAREER_SWITCH": 0.9444,
+        "AI_ENGINEERING_ADVANCE": 0.9444,
+        "BACKEND_SYSTEMS": 0.95,
+        "DATA_ENGINEERING": 0.875,
+        "COLD_START_BEHAVIORAL": 1.0,
+        "FRONTEND_AND_QA_ENGINEERING": 1.0
       },
       "cases": [
         {
@@ -912,11 +2632,11 @@
           "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
           "rankedSlugs": [
             "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
           ],
           "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "ndcgAt3": 0.9173,
           "prerequisiteViolated": false
         },
         {
@@ -926,25 +2646,25 @@
           "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
           "rankedSlugs": [
             "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "ky-su-ai-thuc-chien-rag-agents-llmops"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
           ],
           "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "ndcgAt3": 0.9173,
           "prerequisiteViolated": false
         },
         {
           "caseId": "REC-BEG-03",
           "personaGroup": "BEGINNER_CAREER_SWITCH",
           "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
           "rankedSlugs": [
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
             "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-ai-thuc-chien-rag-agents-llmops"
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
           ],
-          "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.5788,
           "prerequisiteViolated": false
         },
         {
@@ -954,8 +2674,8 @@
           "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
           "rankedSlugs": [
             "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -968,8 +2688,8 @@
           "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
           "rankedSlugs": [
             "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-ai-thuc-chien-rag-agents-llmops"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 0.9173,
@@ -982,11 +2702,11 @@
           "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
           "rankedSlugs": [
             "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
           ],
           "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "ndcgAt3": 0.9173,
           "prerequisiteViolated": false
         },
         {
@@ -996,8 +2716,8 @@
           "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
           "rankedSlugs": [
             "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -1010,11 +2730,11 @@
           "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
           "rankedSlugs": [
             "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "ky-su-ai-thuc-chien-rag-agents-llmops"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
           ],
           "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "ndcgAt3": 0.9173,
           "prerequisiteViolated": false
         },
         {
@@ -1024,11 +2744,11 @@
           "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
           "rankedSlugs": [
             "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails"
           ],
           "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "ndcgAt3": 0.9173,
           "prerequisiteViolated": false
         },
         {
@@ -1038,11 +2758,11 @@
           "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
           "rankedSlugs": [
             "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
           ],
           "hitAt1": 1.0,
-          "ndcgAt3": 0.9828,
+          "ndcgAt3": 0.9173,
           "prerequisiteViolated": false
         },
         {
@@ -1052,8 +2772,8 @@
           "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
           "rankedSlugs": [
             "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -1066,11 +2786,11 @@
           "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
           "rankedSlugs": [
             "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
           ],
           "hitAt1": 1.0,
-          "ndcgAt3": 0.9828,
+          "ndcgAt3": 0.9173,
           "prerequisiteViolated": false
         },
         {
@@ -1080,8 +2800,8 @@
           "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
           "rankedSlugs": [
             "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -1094,8 +2814,8 @@
           "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
           "rankedSlugs": [
             "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -1105,14 +2825,14 @@
           "caseId": "REC-BE-01",
           "personaGroup": "BACKEND_SYSTEMS",
           "primarySlug": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-          "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+          "predictedTop1": "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
           "rankedSlugs": [
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
             "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices"
           ],
-          "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.5788,
           "prerequisiteViolated": false
         },
         {
@@ -1122,8 +2842,8 @@
           "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
           "rankedSlugs": [
             "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+            "kien-truc-qa-platform-chaos-engineering-distributed-k6"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -1136,8 +2856,8 @@
           "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
           "rankedSlugs": [
             "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "ky-su-devops-docker-cicd-github-actions-cloud",
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -1150,8 +2870,8 @@
           "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
           "rankedSlugs": [
             "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+            "kien-truc-qa-platform-chaos-engineering-distributed-k6"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -1164,8 +2884,8 @@
           "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
           "rankedSlugs": [
             "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+            "kien-truc-qa-platform-chaos-engineering-distributed-k6"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -1178,8 +2898,8 @@
           "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
           "rankedSlugs": [
             "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+            "kien-truc-qa-platform-chaos-engineering-distributed-k6"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -1192,11 +2912,11 @@
           "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
           "rankedSlugs": [
             "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "ky-su-ai-thuc-chien-rag-agents-llmops"
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance"
           ],
           "hitAt1": 1.0,
-          "ndcgAt3": 0.9828,
+          "ndcgAt3": 0.9173,
           "prerequisiteViolated": false
         },
         {
@@ -1206,8 +2926,8 @@
           "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
           "rankedSlugs": [
             "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -1217,14 +2937,14 @@
           "caseId": "REC-DE-03",
           "personaGroup": "DATA_ENGINEERING",
           "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
           "rankedSlugs": [
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
             "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices"
           ],
-          "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.5788,
           "prerequisiteViolated": false
         },
         {
@@ -1234,8 +2954,8 @@
           "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
           "rankedSlugs": [
             "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -1248,11 +2968,11 @@
           "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
           "rankedSlugs": [
             "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance"
           ],
           "hitAt1": 1.0,
-          "ndcgAt3": 1.0,
+          "ndcgAt3": 0.7872,
           "prerequisiteViolated": false
         },
         {
@@ -1262,8 +2982,8 @@
           "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
           "rankedSlugs": [
             "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "ky-su-ai-thuc-chien-rag-agents-llmops"
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -1276,8 +2996,8 @@
           "predictedTop1": "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
           "rankedSlugs": [
             "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+            "kien-truc-qa-platform-chaos-engineering-distributed-k6"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -1290,8 +3010,8 @@
           "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
           "rankedSlugs": [
             "ky-su-ai-thuc-chien-rag-agents-llmops",
-            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -1304,8 +3024,8 @@
           "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
           "rankedSlugs": [
             "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
-            "ky-su-ai-thuc-chien-rag-agents-llmops"
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -1318,8 +3038,848 @@
           "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
           "rankedSlugs": [
             "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
-            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-09",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "predictedTop1": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "rankedSlugs": [
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-10",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "rankedSlugs": [
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-11",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+          "rankedSlugs": [
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-12",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+          "predictedTop1": "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+          "rankedSlugs": [
+            "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-13",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "rankedSlugs": [
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-14",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "predictedTop1": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "rankedSlugs": [
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-15",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+          "predictedTop1": "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+          "rankedSlugs": [
+            "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-16",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+          "rankedSlugs": [
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-17",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "predictedTop1": "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+          "rankedSlugs": [
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BEG-18",
+          "personaGroup": "BEGINNER_CAREER_SWITCH",
+          "primarySlug": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "predictedTop1": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "rankedSlugs": [
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-07",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "predictedTop1": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "rankedSlugs": [
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-08",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+          "predictedTop1": "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+          "rankedSlugs": [
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+            "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-09",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "mlops-production-feature-store-onnx-serving-drift-monitoring",
+          "predictedTop1": "mlops-production-feature-store-onnx-serving-drift-monitoring",
+          "rankedSlugs": [
+            "mlops-production-feature-store-onnx-serving-drift-monitoring",
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-10",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+          "predictedTop1": "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+          "rankedSlugs": [
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
             "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-11",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+          "predictedTop1": "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+          "rankedSlugs": [
+            "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-12",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "predictedTop1": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "rankedSlugs": [
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-13",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+          "predictedTop1": "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+          "rankedSlugs": [
+            "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
+          ],
+          "hitAt1": 0.0,
+          "ndcgAt3": 0.6309,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-14",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "mlops-production-feature-store-onnx-serving-drift-monitoring",
+          "predictedTop1": "mlops-production-feature-store-onnx-serving-drift-monitoring",
+          "rankedSlugs": [
+            "mlops-production-feature-store-onnx-serving-drift-monitoring",
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-15",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+          "predictedTop1": "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+          "rankedSlugs": [
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+            "kiem-thu-tu-dong-playwright-api-contract-k6",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-16",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+          "predictedTop1": "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+          "rankedSlugs": [
+            "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-17",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "predictedTop1": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "rankedSlugs": [
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-AI-18",
+          "personaGroup": "AI_ENGINEERING_ADVANCE",
+          "primarySlug": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "predictedTop1": "ky-su-ai-thuc-chien-rag-agents-llmops",
+          "rankedSlugs": [
+            "ky-su-ai-thuc-chien-rag-agents-llmops",
+            "kien-truc-multi-agent-langgraph-tool-routing-ai-guardrails",
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-07",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+          "predictedTop1": "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+          "rankedSlugs": [
+            "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-08",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "ky-su-devops-docker-cicd-github-actions-cloud",
+          "predictedTop1": "ky-su-devops-docker-cicd-github-actions-cloud",
+          "rankedSlugs": [
+            "ky-su-devops-docker-cicd-github-actions-cloud",
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+            "mlops-production-feature-store-onnx-serving-drift-monitoring"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-09",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+          "predictedTop1": "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+          "rankedSlugs": [
+            "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+            "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-10",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+          "predictedTop1": "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+          "rankedSlugs": [
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "mlops-production-feature-store-onnx-serving-drift-monitoring"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-11",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+          "predictedTop1": "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+          "rankedSlugs": [
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+            "kien-truc-qa-platform-chaos-engineering-distributed-k6"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-12",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+          "predictedTop1": "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+          "rankedSlugs": [
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-13",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+          "predictedTop1": "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+          "rankedSlugs": [
+            "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+            "mlops-production-feature-store-onnx-serving-drift-monitoring"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-14",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+          "predictedTop1": "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+          "rankedSlugs": [
+            "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-15",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "ky-su-devops-docker-cicd-github-actions-cloud",
+          "predictedTop1": "ky-su-devops-docker-cicd-github-actions-cloud",
+          "rankedSlugs": [
+            "ky-su-devops-docker-cicd-github-actions-cloud",
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+            "mlops-production-feature-store-onnx-serving-drift-monitoring"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-16",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+          "predictedTop1": "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+          "rankedSlugs": [
+            "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+            "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-17",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+          "predictedTop1": "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+          "rankedSlugs": [
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+            "mlops-production-feature-store-onnx-serving-drift-monitoring",
+            "kiem-thu-tu-dong-playwright-api-contract-k6"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-18",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+          "predictedTop1": "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+          "rankedSlugs": [
+            "kien-truc-microservices-tai-chinh-saga-outbox-redlock",
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+            "kien-truc-qa-platform-chaos-engineering-distributed-k6"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-19",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+          "predictedTop1": "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+          "rankedSlugs": [
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-BE-20",
+          "personaGroup": "BACKEND_SYSTEMS",
+          "primarySlug": "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+          "predictedTop1": "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+          "rankedSlugs": [
+            "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+            "kiem-thu-tu-dong-playwright-api-contract-k6",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-06",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+          "predictedTop1": "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+          "rankedSlugs": [
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-07",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+          "predictedTop1": "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+          "rankedSlugs": [
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-FE-01",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "predictedTop1": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "rankedSlugs": [
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals",
+            "kiem-thu-tu-dong-playwright-api-contract-k6"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-FE-02",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "predictedTop1": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "rankedSlugs": [
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals",
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-FE-03",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals",
+          "predictedTop1": "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals",
+          "rankedSlugs": [
+            "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals",
+            "kiem-thu-tu-dong-playwright-api-contract-k6",
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-FE-04",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals",
+          "predictedTop1": "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals",
+          "rankedSlugs": [
+            "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals",
+            "kiem-thu-tu-dong-playwright-api-contract-k6",
+            "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-QA-01",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "kiem-thu-tu-dong-playwright-api-contract-k6",
+          "predictedTop1": "kiem-thu-tu-dong-playwright-api-contract-k6",
+          "rankedSlugs": [
+            "kiem-thu-tu-dong-playwright-api-contract-k6",
+            "ky-su-devops-docker-cicd-github-actions-cloud",
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 0.9173,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-QA-02",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "kiem-thu-tu-dong-playwright-api-contract-k6",
+          "predictedTop1": "kiem-thu-tu-dong-playwright-api-contract-k6",
+          "rankedSlugs": [
+            "kiem-thu-tu-dong-playwright-api-contract-k6",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "kien-truc-qa-platform-chaos-engineering-distributed-k6"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-QA-03",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "kien-truc-qa-platform-chaos-engineering-distributed-k6",
+          "predictedTop1": "kien-truc-qa-platform-chaos-engineering-distributed-k6",
+          "rankedSlugs": [
+            "kien-truc-qa-platform-chaos-engineering-distributed-k6",
+            "ky-su-devops-docker-cicd-github-actions-cloud",
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-QA-04",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "kien-truc-qa-platform-chaos-engineering-distributed-k6",
+          "predictedTop1": "kien-truc-qa-platform-chaos-engineering-distributed-k6",
+          "rankedSlugs": [
+            "kien-truc-qa-platform-chaos-engineering-distributed-k6",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "ky-su-ai-thuc-chien-rag-agents-llmops"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-DE-08",
+          "personaGroup": "DATA_ENGINEERING",
+          "primarySlug": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "predictedTop1": "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+          "rankedSlugs": [
+            "ky-su-du-lieu-hien-dai-streaming-kafka-pyspark-lakehouse",
+            "he-thong-phan-tan-golang-kafka-high-throughput-microservices",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-FE-05",
+          "personaGroup": "FRONTEND_AND_QA_ENGINEERING",
+          "primarySlug": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "predictedTop1": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "rankedSlugs": [
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-06",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+          "predictedTop1": "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+          "rankedSlugs": [
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx",
+            "computer-vision-nang-cao-multi-object-tracking-video-analytics",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-07",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "predictedTop1": "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+          "rankedSlugs": [
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "kien-truc-frontend-quy-mo-lon-design-system-core-web-vitals",
+            "kiem-thu-tu-dong-playwright-api-contract-k6"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-08",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "predictedTop1": "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+          "rankedSlugs": [
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap",
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+            "thi-giac-may-tinh-thuc-chien-opencv-yolo11-arcface-onnx"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-09",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "ky-su-devops-docker-cicd-github-actions-cloud",
+          "predictedTop1": "ky-su-devops-docker-cicd-github-actions-cloud",
+          "rankedSlugs": [
+            "ky-su-devops-docker-cicd-github-actions-cloud",
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+            "mlops-production-feature-store-onnx-serving-drift-monitoring"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-10",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+          "predictedTop1": "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+          "rankedSlugs": [
+            "lap-trinh-he-thong-golang-goroutines-grpc-protobuf",
+            "phat-trien-frontend-hien-dai-react-nextjs-tailwind",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-11",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+          "predictedTop1": "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+          "rankedSlugs": [
+            "bao-mat-ung-dung-web-owasp-oauth2-oidc-zero-trust",
+            "chuyen-gia-devsecops-pentest-waf-soc-security-automation",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-12",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "kiem-thu-tu-dong-playwright-api-contract-k6",
+          "predictedTop1": "kiem-thu-tu-dong-playwright-api-contract-k6",
+          "rankedSlugs": [
+            "kiem-thu-tu-dong-playwright-api-contract-k6",
+            "ky-su-devops-docker-cicd-github-actions-cloud",
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-13",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+          "predictedTop1": "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+          "rankedSlugs": [
+            "kien-truc-cloud-native-kubernetes-terraform-argocd-observability",
+            "mlops-production-feature-store-onnx-serving-drift-monitoring",
+            "kiem-thu-tu-dong-playwright-api-contract-k6"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-14",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+          "predictedTop1": "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+          "rankedSlugs": [
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard",
+            "lap-trinh-python-sql-thuc-chien-cho-ky-su-du-lieu-ai",
+            "nhap-mon-javascript-typescript-git-nen-tang-web"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-15",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "predictedTop1": "nhap-mon-javascript-typescript-git-nen-tang-web",
+          "rankedSlugs": [
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-16",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+          "predictedTop1": "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+          "rankedSlugs": [
+            "nen-tang-linux-mang-may-tinh-bash-shell-cho-ky-su",
+            "nhap-mon-javascript-typescript-git-nen-tang-web",
+            "nhap-mon-phan-tich-du-lieu-kinh-doanh-sql-powerbi-dashboard"
+          ],
+          "hitAt1": 1.0,
+          "ndcgAt3": 1.0,
+          "prerequisiteViolated": false
+        },
+        {
+          "caseId": "REC-CS-17",
+          "personaGroup": "COLD_START_BEHAVIORAL",
+          "primarySlug": "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+          "predictedTop1": "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+          "rankedSlugs": [
+            "analytics-engineering-cohort-dax-nang-cao-bi-governance",
+            "kien-truc-backend-chuyen-sau-typescript-postgresql-distributed-systems",
+            "hoc-may-du-lieu-bang-lightgbm-xgboost-treeshap"
           ],
           "hitAt1": 1.0,
           "ndcgAt3": 1.0,
@@ -1327,5 +3887,13 @@
         }
       ]
     }
+  },
+  "significance": {
+    "v0VsV2Hr1McNemarPValue": 1.9e-05,
+    "v1VsV2Hr1McNemarPValue": 0.076813,
+    "v0VsV2MrrPValue": 0.0002,
+    "v1VsV2MrrPValue": 0.015397,
+    "v0VsV2NdcgPValue": 0.0002,
+    "v1VsV2NdcgPValue": 0.025395
   }
 }

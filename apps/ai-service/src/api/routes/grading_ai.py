@@ -28,14 +28,40 @@ grading_router = APIRouter(
 )
 
 
+from typing import Literal
+
+
 class GenerateQuizRequest(BaseModel):
-    """Schema đầu vào để AI sinh bộ câu hỏi trắc nghiệm 4 đáp án gắn với `session_id` và `skill_ids`."""
+    """Schema đầu vào để AI sinh bộ câu hỏi trắc nghiệm 4 đáp án gắn với `session_id`, độ khó và định hướng riêng của giảng viên."""
 
     session_id: int
     session_title: str
     transcript_text: str = ""
     skill_ids: list[int] = Field(default_factory=list)
-    question_count: int = Field(default=4, ge=1, le=15)
+    question_count: int = Field(default=5, ge=1, le=25)
+    difficulty: Literal["EASY", "MEDIUM", "HARD", "MIXED"] = "MIXED"
+    instructor_prompt: str = Field(default="", max_length=2500)
+
+
+DIFFICULTY_GUIDANCE_VI: dict[str, str] = {
+    "EASY": (
+        "MỨC ĐỘ CƠ BẢN (Nhớ & Hiểu khái niệm): Đặt câu hỏi rõ ràng, ngắn gọn, dễ tiếp cận cho người mới bắt đầu. "
+        "Kiểm tra khả năng nhận diện đúng khái niệm, vai trò của từng thành phần và nguyên lý nền tảng được giảng trong bài. "
+        "Tránh đánh đố phức tạp hoặc lồng ghép nhiều tầng bẫy."
+    ),
+    "MEDIUM": (
+        "MỨC ĐỘ TRUNG BÌNH (Hiểu & Vận dụng thực hành): Kết hợp kiểm tra hiểu đúng bản chất với cách áp dụng vào bài toán thực hành tiêu chuẩn trong buổi học. "
+        "Các phương án nhiễu phản ánh những nhầm lẫn thường gặp khi mới bắt tay vào code hoặc thiết kế."
+    ),
+    "HARD": (
+        "MỨC ĐỘ NÂNG CAO (Phân tích tình huống, Trade-offs & Chẩn đoán lỗi): Đặt học viên vào tình huống thực tế trên hệ thống, "
+        "yêu cầu phân tích nguyên nhân gốc rễ (Why/How), đánh đổi kiến trúc (trade-offs) và nhận diện các lỗi ngầm dễ mắc phải."
+    ),
+    "MIXED": (
+        "MỨC ĐỘ PHÂN HÓA CÂN ĐỐI (Mặc định): Phân bổ hài hòa khoảng 30% câu cơ bản kiểm tra nắm vững khái niệm cốt lõi, "
+        "40% câu vận dụng thực hành bám sát bài giảng, và 30% câu tình huống phân tích chuyên sâu."
+    ),
+}
 
 
 def _build_deterministic_quiz_items(req: GenerateQuizRequest) -> list[dict]:
@@ -110,11 +136,18 @@ def _build_deterministic_quiz_items(req: GenerateQuizRequest) -> list[dict]:
     ]
 
     # Bước 3: Lặp xoay vòng theo `question_count` và gán vòng tròn `skill_id` để phân bổ đều năng lực cần đánh giá.
+    custom_focus = (req.instructor_prompt or "").strip()
     items: list[dict] = []
     for idx in range(req.question_count):
         tpl = templates[idx % len(templates)]
+        cycle_round = idx // len(templates)
         skill_id = req.skill_ids[idx % len(req.skill_ids)] if req.skill_ids else 1
-        prompt_text, options, correct_idx, explanation = tpl
+        base_prompt, options, correct_idx, explanation = tpl
+        prompt_text = (
+            f"{base_prompt} (Trọng tâm yêu cầu: {custom_focus[:90]})"
+            if custom_focus and idx == 0
+            else (f"Câu mở rộng #{idx + 1} — {base_prompt}" if cycle_round > 0 else base_prompt)
+        )
         option_letters = ["A", "B", "C", "D"]
         items.append(
             {
@@ -145,42 +178,52 @@ def _build_deterministic_quiz_items(req: GenerateQuizRequest) -> list[dict]:
 
 @grading_router.post("/generate-quiz")
 async def generate_session_quiz(req: GenerateQuizRequest):
-    """Sinh nháp bộ câu hỏi trắc nghiệm từ tiêu đề và nội dung phụ đề buổi học bằng LLM (có fallback an toàn).
-
-    Mục tiêu:
-        Giảm thời gian soạn đề của giảng viên: gửi prompt có cấu trúc yêu cầu LLM trả về JSON thuần
-        gồm 4 phương án A/B/C/D, vị trí đáp án đúng và giải thích chi tiết.
-    Liên kết luồng (Cross-layer):
-        - Được gọi từ `AiServiceClient.generateQuizDraft()` (`apps/api/src/integrations/aiService.client.ts`),
-          do `apps/api/src/modules/teach/teach.routes.ts` kích hoạt.
-        - Gọi `LLMGateway.generate_text()` (`src/core/llm_gateway.py`).
-    Đầu vào / Đầu ra:
-        - Input: `GenerateQuizRequest` (`session_id`, `session_title`, `transcript_text`, `skill_ids`, `question_count`).
-        - Output: Dict JSON `{ "session_id": int, "generated_items": list[dict] }`.
-    """
-    # AI Quiz Generator synced 100% with `apps/api/src/integrations/aiService.client.ts`.
-    # Uses Gemini when configured and falls back cleanly to contextual questions.
+    """Sinh nháp bộ câu hỏi trắc nghiệm từ tiêu đề, học liệu buổi học, độ khó và định hướng riêng của giảng viên."""
     try:
-        # Bước 1: Thiết kế System Prompt kiểm tra tư duy bản chất (Why/How, Trade-offs, Bẫy ngầm) thay vì học vẹt cú pháp.
-        sys_inst = (
-            "Bạn là Giảng viên Trưởng giàu kinh nghiệm thực chiến tại 3T Academy. "
-            "Từ nội dung bài giảng và tài liệu đi kèm, hãy thiết kế bộ câu hỏi trắc nghiệm 4 lựa chọn kiểm tra SỰ HIỂU BẢN CHẤT của học viên: "
-            "tập trung vào cơ chế vận hành bên dưới (Why/How), tình huống chẩn đoán lỗi thực tế, đánh đổi thiết kế (trade-offs) và các cạm bẫy hay sập nhất. "
-            "TUYỆT ĐỐI KHÔNG hỏi học vẹt cú pháp vụn vặt, KHÔNG bịa số liệu ngoài bài giảng, và cả 3 phương án nhiễu (distractors) đều phải là những ngộ nhận kỹ thuật có vẻ hợp lý chứ không viết phương án ngô nghê cho đủ chỗ. "
-            "Chỉ trả về mảng JSON thuần (không bọc markdown codeblock) theo cấu trúc: "
-            '[{"prompt": "...", "options": ["...", "...", "...", "..."], "correctIndex": 0, "explanationMd": "..."}]. '
-            "Phân bổ correctIndex đa dạng giữa 0, 1, 2, 3; trường explanationMd giải thích ngắn gọn lý do đúng VÀ vì sao hướng nghĩ phổ biến kia sai."
+        difficulty_key = (req.difficulty or "MIXED").upper()
+        difficulty_guide = DIFFICULTY_GUIDANCE_VI.get(
+            difficulty_key, DIFFICULTY_GUIDANCE_VI["MIXED"]
         )
-        # Cho phép đọc tới 12.000 ký tự học liệu (trải đều toàn bộ video 8-15 phút + Slide PDF) thay vì chỉ cắt 3.000 ký tự đầu.
+        custom_prompt = (req.instructor_prompt or "").strip()
+
+        if custom_prompt:
+            pedagogical_directive = (
+                "ƯU TIÊN CAO NHẤT — TUÂN THỦ ĐỊNH HƯỚNG RA ĐỀ RIÊNG CỦA GIẢNG VIÊN:\n"
+                f'"""\n{custom_prompt}\n"""\n'
+                f"Đồng thời kết hợp mức độ khó tham chiếu ({difficulty_key}): {difficulty_guide}"
+            )
+        else:
+            pedagogical_directive = (
+                f"CHẾ ĐỘ MẶC ĐỊNH THEO ĐỘ KHÓ ({difficulty_key}):\n"
+                f"{difficulty_guide}\n"
+                "Tập trung đánh giá sự hiểu biết thực chất dựa trên nội dung bài giảng và tài liệu đi kèm; "
+                "cả 3 phương án nhiễu (distractors) đều phải hợp lý về ngữ cảnh kỹ thuật, không viết phương án ngô nghê cho đủ chỗ."
+            )
+
+        sys_inst = (
+            "Bạn là Giảng viên phụ trách chuyên môn tại 3T Academy. "
+            f"Từ nội dung bài giảng và tài liệu đi kèm, hãy biên soạn ĐÚNG {req.question_count} câu hỏi trắc nghiệm 4 lựa chọn (A, B, C, D).\n\n"
+            f"{pedagogical_directive}\n\n"
+            "QUY TẮC BẮT BUỘC:\n"
+            "1. Bám sát kiến thức có thật trong bài giảng/tài liệu buổi học; KHÔNG bịa đặt số liệu ngoài luồng.\n"
+            f"2. Tạo đúng {req.question_count} câu hỏi không trùng lặp ý nhau.\n"
+            "3. Phân bổ vị trí đáp án đúng (`correctIndex`) đa dạng giữa 0, 1, 2, 3.\n"
+            "4. Trường `explanationMd` giải thích ngắn gọn, rõ ràng vì sao đáp án đó đúng để học viên ôn tập sau khi nộp bài.\n"
+            "5. Chỉ trả về mảng JSON thuần (không bọc markdown codeblock) theo đúng cấu trúc:\n"
+            '[{"prompt": "...", "options": ["...", "...", "...", "..."], "correctIndex": 0, "explanationMd": "..."}]'
+        )
+        # Cho phép đọc tới 14.000 ký tự học liệu (trải đều toàn bộ video + Slide PDF)
         full_transcript = (req.transcript_text or "").strip()
-        if len(full_transcript) > 12000:
-            sampled_transcript = full_transcript[:6000] + "\n...\n" + full_transcript[-6000:]
+        if len(full_transcript) > 14000:
+            sampled_transcript = full_transcript[:7000] + "\n...\n" + full_transcript[-7000:]
         else:
             sampled_transcript = full_transcript
         user_prompt = (
             f"Tiêu đề buổi học: {req.session_title}\n"
-            f"Số câu hỏi cần tạo: {req.question_count}\n"
-            f"Nội dung tóm tắt / phụ đề & slide bài giảng:\n{sampled_transcript}"
+            f"Số lượng câu hỏi bắt buộc: {req.question_count} câu\n"
+            f"Độ khó yêu cầu: {difficulty_key}\n"
+            + (f"Định hướng riêng từ giảng viên: {custom_prompt}\n" if custom_prompt else "")
+            + f"Nội dung tóm tắt / lời giảng & slide bài giảng:\n{sampled_transcript}"
         )
         # Bước 2: Gọi LLM bất đồng bộ qua `LLMGateway` (tự động fallback qua các model Gemini và vLLM).
         raw_json = await LLMGateway.generate_text(
