@@ -68,7 +68,7 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({
                 x2={svgWidth - padRight}
                 y2={y}
                 stroke="currentColor"
-                className="text-[#E2ECE7] dark:text-[#1E2D24]"
+                className="text-line dark:text-line-dark"
                 strokeWidth="1"
                 strokeDasharray={tick === 0 ? undefined : '3 3'}
               />
@@ -76,7 +76,7 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({
                 x={padLeft - 8}
                 y={y + 4}
                 textAnchor="end"
-                className="fill-[#64748B] dark:fill-[#94A3B8] font-mono text-[10px] tabular-nums"
+                className="fill-faint dark:fill-muted-dark tabular-nums text-[10px]"
               >
                 {tick}
               </text>
@@ -107,7 +107,7 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({
                   width={colSlotW - 8}
                   height={plotH}
                   rx="8"
-                  className="fill-[#10B981]/8"
+                  className="fill-brand/8"
                 />
               )}
 
@@ -138,7 +138,7 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({
                 x={centerX}
                 y={currentBottomY - 7}
                 textAnchor="middle"
-                className="fill-[#0F172A] dark:fill-[#ECFDF5] font-mono text-[10px] font-bold tabular-nums"
+                className="fill-ink dark:fill-ink-dark tabular-nums text-[10px] font-bold "
               >
                 {totalVal} {unit}
               </text>
@@ -150,8 +150,8 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({
                 textAnchor="middle"
                 className={`text-[11px] font-semibold ${
                   isHovered
-                    ? 'fill-[#059669] dark:fill-[#34D399] font-bold'
-                    : 'fill-[#0F172A] dark:fill-[#ECFDF5]'
+                    ? 'fill-brand-hover dark:fill-brand-bright font-bold'
+                    : 'fill-ink dark:fill-ink-dark'
                 }`}
               >
                 {datum.label}
@@ -161,7 +161,7 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({
                   x={centerX}
                   y={padTop + plotH + 33}
                   textAnchor="middle"
-                  className="fill-[#64748B] font-mono text-[9.5px]"
+                  className="fill-faint tabular-nums text-[9.5px]"
                 >
                   {datum.subLabel}
                 </text>
@@ -172,7 +172,7 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({
       </svg>
 
       {/* Legend */}
-      <div className="flex flex-wrap items-center justify-center gap-5 text-xs text-[#475569] dark:text-[#94A3B8]">
+      <div className="flex flex-wrap items-center justify-center gap-5 text-xs text-muted dark:text-muted-dark">
         {segments.map((seg) => (
           <div key={seg.key} className="inline-flex items-center gap-2">
             <span
@@ -187,13 +187,13 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({
       {/* Floating Tooltip */}
       {activeDatum && hoveredIdx !== null && (
         <div
-          className="pointer-events-none absolute z-30 w-64 rounded-xl bg-[#0F172A] text-white p-3.5 shadow-lg border border-emerald-500/40 text-xs space-y-1.5"
+          className="pointer-events-none absolute z-30 w-64 rounded-xl bg-ink text-white p-3.5 shadow-raised border border-emerald-500/40 text-xs space-y-1.5"
           style={{
             left: `${Math.min(65, Math.max(5, ((hoveredIdx + 0.5) / data.length) * 100 - 15))}%`,
             top: '8px',
           }}
         >
-          <div className="flex items-center justify-between font-mono text-[11px] text-emerald-300 font-bold">
+          <div className="flex items-center justify-between tabular-nums text-[11px] text-emerald-300 font-bold">
             <span>{activeDatum.label}</span>
             <span>
               Tổng: {activeTotal} {unit}
@@ -220,7 +220,7 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({
                     />
                     <span>{seg.label}:</span>
                   </span>
-                  <span className="font-mono font-bold tabular-nums text-white">
+                  <span className="tabular-nums font-bold  text-white">
                     {v} {unit} ({pct}%)
                   </span>
                 </div>

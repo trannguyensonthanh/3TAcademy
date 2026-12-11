@@ -61,7 +61,7 @@ export const GraduationCertificateDiploma: React.FC<GraduationCertificateDiploma
   return (
     <div className="space-y-4">
       {showActionHeader && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-emerald-950 text-white px-5 py-4 rounded-xl border border-emerald-800 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-emerald-950 text-white px-5 py-4 rounded-xl border border-emerald-800 shadow-card">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-lg bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0 mt-0.5">
               <Award className="w-5 h-5" />
@@ -86,7 +86,7 @@ export const GraduationCertificateDiploma: React.FC<GraduationCertificateDiploma
             onClick={handleDownloadPdf}
             disabled={isExporting}
             data-testid="export-certificate-pdf-btn"
-            className="px-5 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 text-xs font-extrabold transition-all flex items-center justify-center gap-2 shadow-sm shrink-0 cursor-pointer"
+            className="px-5 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 text-xs font-extrabold transition-all flex items-center justify-center gap-2 shadow-card shrink-0 cursor-pointer"
           >
             <Download className="w-4 h-4" />
             {isExporting ? 'Đang xuất PDF...' : 'Xuất Bằng Tốt Nghiệp PDF'}
@@ -123,10 +123,10 @@ export const GraduationCertificateDiploma: React.FC<GraduationCertificateDiploma
       {/* Ceremonial "Bằng Khen / Bằng Tốt Nghiệp" Visual Frame */}
       <div
         data-testid="graduation-diploma-card"
-        className="relative rounded-xl bg-[#FFFDF7] p-3 sm:p-5 shadow-md border-4 border-[#064E3B]"
+        className="relative rounded-xl bg-paper p-3 sm:p-5 shadow-raised border-4 border-brand-forest"
       >
         {/* Outer Gold Frame */}
-        <div className="relative border-2 border-amber-700 p-1.5 sm:p-2.5 bg-gradient-to-br from-[#FFFDF8] via-[#FEF9EC] to-[#FDF4DC]">
+        <div className="relative border-2 border-amber-700 p-1.5 sm:p-2.5 bg-gradient-to-br from-paper via-cream to-cream-deep">
           {/* Inner Pinstripe Frame */}
           <div className="relative border border-amber-600/70 px-5 py-7 sm:px-10 sm:py-9">
             {/* 4 Corner Ornaments */}
@@ -138,24 +138,24 @@ export const GraduationCertificateDiploma: React.FC<GraduationCertificateDiploma
             {/* Top Official Header: Bilingual Institutional & National Motto */}
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center border-b border-amber-700/25 pb-5">
               <div className="md:col-span-5 text-center">
-                <p className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-emerald-950">
+                <p className="text-[11px] sm:text-xs font-extrabold text-emerald-950">
                   HỌC VIỆN CÔNG NGHỆ & AI THỰC CHIẾN 3T ACADEMY
                 </p>
-                <p className="text-[11px] font-bold uppercase tracking-wide text-amber-800 mt-0.5">
+                <p className="text-[11px] font-bold text-amber-800 mt-0.5">
                   HỘI ĐỒNG ĐÀO TẠO & KHẢO THÍ CẤP CAO
                 </p>
                 <div className="w-28 h-0.5 bg-amber-700/60 mx-auto mt-1.5" />
               </div>
 
               <div className="md:col-span-2 flex justify-center">
-                <div className="w-14 h-14 rounded-full bg-emerald-950 border-2 border-amber-500 shadow-sm flex flex-col items-center justify-center text-amber-300">
+                <div className="w-14 h-14 rounded-full bg-emerald-950 border-2 border-amber-500 shadow-card flex flex-col items-center justify-center text-amber-300">
                   <Award className="w-6 h-6 text-amber-400" />
                   <span className="text-[9px] font-black tracking-widest uppercase">3T SEAL</span>
                 </div>
               </div>
 
               <div className="md:col-span-5 text-center">
-                <p className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-slate-900">
+                <p className="text-[11px] sm:text-xs font-extrabold text-slate-900">
                   CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
                 </p>
                 <p className="text-xs font-serif font-bold text-slate-800 mt-0.5">
@@ -211,7 +211,7 @@ export const GraduationCertificateDiploma: React.FC<GraduationCertificateDiploma
               </h2>
 
               {/* Classification & Final Score Ribbon */}
-              <div className="inline-flex flex-wrap items-center justify-center gap-3 px-5 py-2.5 rounded-lg bg-amber-100/90 border-2 border-amber-600 text-amber-950 shadow-2xs mt-2">
+              <div className="inline-flex flex-wrap items-center justify-center gap-3 px-5 py-2.5 rounded-lg bg-amber-100/90 border-2 border-amber-600 text-amber-950 shadow-card mt-2">
                 <span className="flex items-center gap-1.5 text-xs sm:text-sm font-extrabold uppercase">
                   <Sparkles className="w-4 h-4 text-amber-700" />
                   Xếp loại: {classification.vi}
@@ -227,7 +227,7 @@ export const GraduationCertificateDiploma: React.FC<GraduationCertificateDiploma
             {certificate.skillsMastered && certificate.skillsMastered.length > 0 && (
               <div className="mt-6 pt-5 border-t border-amber-700/25">
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-950 flex items-center gap-1.5">
+                  <span className="text-[11px] font-extrabold text-emerald-950 flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
                     Bảng Kết Quả Thẩm Định Năng Lực Chuyên Môn (Verified Competencies)
                   </span>
@@ -239,7 +239,7 @@ export const GraduationCertificateDiploma: React.FC<GraduationCertificateDiploma
                   {certificate.skillsMastered.map((skill) => (
                     <div
                       key={skill.code}
-                      className="p-3 rounded-lg bg-white border border-amber-700/25 shadow-2xs flex flex-col justify-between"
+                      className="p-3 rounded-lg bg-white border border-amber-700/25 shadow-card flex flex-col justify-between"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-1">
@@ -314,7 +314,7 @@ export const GraduationCertificateDiploma: React.FC<GraduationCertificateDiploma
 
               {/* Column 2: Head Instructor Signature */}
               <div className="text-center">
-                <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-800">
+                <p className="text-[11px] font-extrabold text-slate-800">
                   TRƯỞNG BAN GIẢNG HUẤN CHUYÊN MÔN
                 </p>
                 <p className="text-[11px] italic text-slate-500 font-serif">(Chữ ký điện tử đã xác thực)</p>
@@ -327,7 +327,7 @@ export const GraduationCertificateDiploma: React.FC<GraduationCertificateDiploma
 
               {/* Column 3: Official Academy Seal Stamp & Director Signature */}
               <div className="text-center relative">
-                <p className="text-[11px] font-extrabold uppercase tracking-wider text-red-900">
+                <p className="text-[11px] font-extrabold text-red-900">
                   CHỦ TỊCH HỘI ĐỒNG CẤP CHỨNG CHỈ
                 </p>
                 <p className="text-[11px] italic text-slate-500 font-serif">(Ký tên và đóng dấu pháp nhân)</p>

@@ -22,6 +22,7 @@ import { FaceEnrollmentModal } from '../components/FaceEnrollmentModal';
 import { assessmentApi, StudentSafePromptConfigItem } from '../services/assessment.api';
 import { buildApiWebSocketUrl } from '../services/apiClient';
 import { useAsyncData } from '../hooks/useAsyncData';
+import { stripLeadingQuestionLabel } from '../utils/questionText';
 import {
   BrowserFaceLandmarkerHandle,
   BrowserTemporalProctorEngine,
@@ -864,42 +865,42 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
     proctoringState === 'NORMAL'
       ? {
           badgeBg:
-            'bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 border-[#10B981]',
-          borderRing: 'border-[#10B981]',
+            'bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright border-brand',
+          borderRing: 'border-brand',
           label: 'Trạng thái giám sát: Bình thường',
           message: 'Camera ổn định — Chúc bạn làm bài thi thật tốt nhé!',
           icon: CheckCircle2,
-          iconColor: 'text-[#10B981]',
+          iconColor: 'text-brand',
         }
       : proctoringState === 'WARNING'
       ? {
-          badgeBg: 'bg-amber-500/15 text-[#B45309] dark:text-amber-300 border-[#F59E0B]',
-          borderRing: 'border-[#F59E0B]',
+          badgeBg: 'bg-amber-500/15 text-warning-strong dark:text-amber-300 border-warning',
+          borderRing: 'border-warning',
           label: 'Trạng thái giám sát: Nhắc nhở nhẹ',
           message:
             latestAlertMessage ||
             'Hệ thống phát hiện thay đổi hướng nhìn hoặc tiêu điểm, bạn vui lòng tập trung vào màn hình làm bài nhé.',
           icon: AlertTriangle,
-          iconColor: 'text-[#F59E0B]',
+          iconColor: 'text-warning',
         }
       : {
-          badgeBg: 'bg-red-500/15 text-[#EF4444] border-[#EF4444]',
-          borderRing: 'border-[#EF4444]',
+          badgeBg: 'bg-red-500/15 text-danger border-danger',
+          borderRing: 'border-danger',
           label: 'Trạng thái giám sát: Cảnh báo vi phạm',
           message:
             latestAlertMessage ||
             'Phát hiện dấu hiệu bất thường trong phòng thi. Sự kiện đã được lưu ảnh để Giảng viên xem xét.',
           icon: ShieldAlert,
-          iconColor: 'text-[#EF4444]',
+          iconColor: 'text-danger',
         };
 
   const StatusIcon = proctorStatusInfo.icon;
   const currentQuestion = examQuestions[currentIdx] ?? examQuestions[0];
 
   return (
-    <div className="min-h-screen bg-[#F7FBF9] dark:bg-[#090F0C] text-[#0F172A] dark:text-[#ECFDF5] pb-28">
+    <div className="min-h-screen bg-canvas dark:bg-canvas-dark text-ink dark:text-ink-dark pb-28">
       {/* Top Bar */}
-      <div className="bg-white dark:bg-[#111A15] border-b border-[#E2ECE7] dark:border-[#1E2D24] px-6 py-3.5 sticky top-0 z-30">
+      <div className="bg-white dark:bg-surface-dark border-b border-line dark:border-line-dark px-6 py-3.5 sticky top-0 z-30">
         <div className="max-w-[1360px] mx-auto flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
@@ -909,24 +910,24 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                   ? navigate(`/app/cohorts/${targetCohort.id}`)
                   : navigate('/app')
               }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-brand text-xs font-semibold cursor-pointer"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-[#10B981]" />
+              <ArrowLeft className="w-3.5 h-3.5 text-brand" />
               <span>Quay lại Lớp học</span>
             </button>
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#10B981]">
+              <div className="text-[11px] font-bold text-brand">
                 KỲ THI TỐT NGHIỆP CUỐI KHÓA · {examQuestions.length} CÂU TRẮC NGHIỆM (A, B, C, D)
               </div>
               <h1 className="text-sm sm:text-base font-bold">
-                {examPayload?.title || 'Bài Thi Cuối Khóa (Có Camera Đồng Hành Giám Sát)'}
+                {examPayload?.title || 'Bài Thi Cuối Khóa (Có Camera Giám Sát)'}
               </h1>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 font-mono text-xs font-bold">
-              <Clock className="w-3.5 h-3.5 text-[#10B981]" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright tabular-nums text-xs font-bold">
+              <Clock className="w-3.5 h-3.5 text-brand" />
               <span>Thời gian còn lại: {formatClock(examSeconds)}</span>
             </span>
 
@@ -934,7 +935,7 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
               <button
                 type="button"
                 onClick={handleSubmitFinalExam}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-bold shadow-card cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Nộp bài</span>
@@ -949,32 +950,32 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
             BƯỚC 1: KIỂM TRA THIẾT BỊ & XÁC NHẬN KHUÔN MẶT TRƯỚC GIỜ THI
            ==================================================================== */}
         {step === 'CHECKIN' && (
-          <div className="max-w-3xl mx-auto rounded-2xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-6 sm:p-8 shadow-[0_1px_3px_rgba(15,23,42,0.03)] space-y-6">
+          <div className="max-w-3xl mx-auto rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-6 sm:p-8 shadow-[0_1px_3px_rgba(15,23,42,0.03)] space-y-6">
             <div className="space-y-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 text-xs font-bold">
-                <ShieldCheck className="w-4 h-4 text-[#10B981]" />
-                <span>BƯỚC 1 / 2 · KIỂM TRA THIẾT BỊ &amp; XÁC NHẬN KHUÔN MẶT TRƯỚC GIỜ THI</span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright text-xs font-bold">
+                <ShieldCheck className="w-4 h-4 text-brand" />
+                <span>Bước 1/2 · Kiểm tra thiết bị &amp; xác nhận khuôn mặt</span>
               </span>
-              <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+              <h2 className="text-xl sm:text-2xl font-bold text-ink dark:text-ink-dark">
                 Sẵn sàng bước vào kỳ thi tốt nghiệp cuối khóa ({examQuestions.length} câu trắc nghiệm A, B, C, D)
               </h2>
-              <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-                Bài thi cuối khóa sử dụng 100% câu hỏi Trắc nghiệm 4 đáp án (A, B, C, D) để bạn chỉ cần dùng chuột chọn đáp án mà mắt luôn hướng thẳng vào màn hình.
+              <p className="text-xs sm:text-sm text-muted dark:text-muted-dark leading-relaxed">
+                Bài thi gồm câu hỏi trắc nghiệm 4 đáp án (A, B, C, D).
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
               {/* Real Webcam Preview Box */}
-              <div className="rounded-2xl bg-[#090F0C] border-2 border-[#10B981] p-5 text-white space-y-4 relative overflow-hidden">
+              <div className="rounded-2xl bg-canvas-dark border-2 border-brand p-5 text-white space-y-4 relative overflow-hidden">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-emerald-400 font-bold">
-                    <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
+                  <span className="inline-flex items-center gap-1.5 tabular-nums text-brand-bright font-bold">
+                    <span className="w-2 h-2 rounded-full bg-brand animate-pulse" />
                     {webcamActive ? 'Camera đang hoạt động trực tiếp' : 'Camera HD · Sẵn sàng'}
                   </span>
-                  <span className="font-mono text-[11px] text-slate-400">1080p · 30fps</span>
+                  <span className="tabular-nums text-[11px] text-slate-400">1080p · 30fps</span>
                 </div>
 
-                <div className="rounded-xl overflow-hidden border border-dashed border-emerald-500/40 bg-emerald-950/20 min-h-[190px] flex flex-col items-center justify-center relative">
+                <div className="rounded-xl overflow-hidden border border-dashed border-brand/40 bg-brand-soft-dark min-h-[190px] flex flex-col items-center justify-center relative">
                   {webcamActive ? (
                     <video
                       ref={checkinVideoRef}
@@ -987,11 +988,11 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                     <div className="py-6 flex flex-col items-center justify-center space-y-3">
                       <AvatarWithFallback
                         name={studentDisplayName}
-                        className="w-20 h-20 rounded-full ring-4 ring-[#10B981]"
+                        className="w-20 h-20 rounded-full ring-4 ring-brand"
                       />
                       <div className="text-center">
                         <div className="text-sm font-bold">Học viên: {studentDisplayName}</div>
-                        <div className="text-[11px] text-emerald-300">
+                        <div className="text-[11px] text-brand-bright">
                           {studentDisplayEmail}
                         </div>
                       </div>
@@ -1005,14 +1006,14 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                     onClick={() => void handleEnableRealWebcam()}
                     className="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                   >
-                    <Video className="w-3.5 h-3.5 text-emerald-400" />
+                    <Video className="w-3.5 h-3.5 text-brand-bright" />
                     <span>{webcamActive ? 'Làm mới Camera' : '1. Bật Camera & Mic'}</span>
                   </button>
                   <button
                     type="button"
                     disabled={checkinVerify.status === 'VERIFYING'}
                     onClick={() => void handleVerifyCheckinIdentity()}
-                    className="py-2.5 px-3 rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-60 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                    className="py-2.5 px-3 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-60 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                   >
                     {checkinVerify.status === 'VERIFYING' ? (
                       <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -1030,7 +1031,7 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                 </div>
 
                 {webcamNotice && (
-                  <p className="text-[11px] text-emerald-300 leading-relaxed">{webcamNotice}</p>
+                  <p className="text-[11px] text-brand-bright leading-relaxed">{webcamNotice}</p>
                 )}
               </div>
 
@@ -1045,7 +1046,7 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                         <div className="font-bold text-amber-800 dark:text-amber-300">
                           Chưa có Khuôn mặt mẫu trong Hồ sơ cá nhân
                         </div>
-                        <p className="text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                        <p className="text-muted dark:text-muted-dark leading-relaxed">
                           Để đảm bảo tính minh bạch của chứng chỉ tốt nghiệp, học viên cần đăng ký ảnh khuôn mặt mẫu một lần trước khi vào phòng thi.
                         </p>
                       </div>
@@ -1054,36 +1055,36 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                       <button
                         type="button"
                         onClick={() => setEnrollModalOpen(true)}
-                        className="px-3.5 py-2 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer"
+                        className="px-3.5 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer"
                       >
                         Đăng ký khuôn mặt ngay tại đây
                       </button>
                       <button
                         type="button"
                         onClick={() => navigate('/app/profile-cv')}
-                        className="px-3 py-2 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-semibold cursor-pointer"
+                        className="px-3 py-2 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card text-xs font-semibold cursor-pointer"
                       >
                         Mở trang Hồ sơ cá nhân
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div className="p-3.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] flex items-center justify-between gap-3">
+                  <div className="p-3.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       {profileFaceUrl ? (
                         <img
                           src={profileFaceUrl}
                           alt="Ảnh mẫu hồ sơ"
-                          className="w-10 h-10 rounded-lg object-cover ring-1 ring-[#10B981] shrink-0"
+                          className="w-10 h-10 rounded-lg object-cover ring-1 ring-brand shrink-0"
                         />
                       ) : (
-                        <UserCheck className="w-5 h-5 text-[#10B981] shrink-0" />
+                        <UserCheck className="w-5 h-5 text-brand shrink-0" />
                       )}
                       <div className="min-w-0 text-xs">
-                        <div className="font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                        <div className="font-bold text-ink dark:text-ink-dark">
                           Đã có Khuôn mặt mẫu Hồ sơ
                         </div>
-                        <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] truncate">
+                        <div className="text-[11px] text-muted dark:text-muted-dark truncate">
                           Sẵn sàng đối chiếu danh tính chính chủ
                         </div>
                       </div>
@@ -1091,7 +1092,7 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                     <button
                       type="button"
                       onClick={() => setEnrollModalOpen(true)}
-                      className="text-[11px] font-semibold text-[#059669] dark:text-[#34D399] hover:underline shrink-0 cursor-pointer"
+                      className="text-[11px] font-semibold text-brand-hover dark:text-brand-bright hover:underline shrink-0 cursor-pointer"
                     >
                       Cập nhật lại
                     </button>
@@ -1099,21 +1100,20 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                 )}
 
                 {checkinVerify.status === 'VERIFIED' && faceCaptured && (
-                  <div className="p-4 rounded-xl bg-[#D1FAE5]/70 dark:bg-emerald-950/80 border border-[#10B981] space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#065F46] dark:text-emerald-300">
+                  <div className="p-4 rounded-xl bg-brand-soft/70 dark:bg-brand-soft-dark border border-brand space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 text-xs font-bold text-brand-strong dark:text-brand-bright">
                       <span className="inline-flex items-center gap-1.5">
-                        <UserCheck className="w-4 h-4 text-[#10B981]" />
+                        <UserCheck className="w-4 h-4 text-brand" />
                         <span>Xác thực danh tính chính chủ thành công</span>
                       </span>
                       {typeof checkinVerify.matchPercent === 'number' && (
-                        <span className="font-mono px-2 py-0.5 rounded bg-white/70 dark:bg-emerald-900/60">
+                        <span className="tabular-nums px-2 py-0.5 rounded bg-white/70 dark:bg-brand-soft-dark">
                           {checkinVerify.matchPercent}% khớp
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-[#065F46]/90 dark:text-emerald-200/90 leading-relaxed">
-                      Thiết bị Camera ({deviceCheckInfo?.resolutionLabel || '640×480'})
-                      {micActive ? ', Micro bảo vệ phòng thi yên tĩnh' : ''} và góc ngồi của bạn đã được hiệu chuẩn. Bạn có thể bắt đầu làm bài ngay bây giờ.
+                    <p className="text-xs text-brand-strong/90 dark:text-brand-bright leading-relaxed">
+                      Camera và góc ngồi đã sẵn sàng. Bạn có thể bắt đầu làm bài.
                     </p>
                   </div>
                 )}
@@ -1131,12 +1131,12 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                   </div>
                 )}
 
-                <div className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-2 text-xs text-[#475569] dark:text-[#94A3B8]">
-                  <div className="font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                <div className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-2 text-xs text-muted dark:text-muted-dark">
+                  <div className="font-bold text-ink dark:text-ink-dark">
                     Quy chế Bàn thi sạch &amp; Quyền lợi tốt nghiệp:
                   </div>
                   <p>• <strong>Dọn sạch mặt bàn trước giờ thi:</strong> Không đeo tai nghe, không để điện thoại, tài liệu giấy hoặc đồ vật cá nhân dư thừa trong vùng quan sát Camera.</p>
-                  <p>• Cấp ngay <strong>Bằng Chứng Nhận Tốt Nghiệp 3T Academy</strong> (chữ ký số HMAC-SHA256) và đồng bộ Hồ sơ CV khi ca thi hợp lệ.</p>
+                  <p>• Cấp ngay <strong>Bằng Chứng Nhận Tốt Nghiệp 3T Academy</strong> và đồng bộ Hồ sơ CV khi ca thi hợp lệ.</p>
                 </div>
 
                 {(submitError || examError) && (
@@ -1149,7 +1149,7 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                   type="button"
                   disabled={isLoadingExam || !hasProfileFace || !faceCaptured}
                   onClick={() => void handleEnterExamActive()}
-                  className="w-full py-3.5 px-5 rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-45 disabled:cursor-not-allowed text-white text-sm font-bold shadow-sm flex items-center justify-center gap-2 cursor-pointer transition-all"
+                  className="w-full py-3.5 px-5 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-45 disabled:cursor-not-allowed text-white text-sm font-bold shadow-card flex items-center justify-center gap-2 cursor-pointer transition-all"
                 >
                   <Maximize2 className="w-4 h-4" />
                   <span>Bắt đầu vào phòng thi toàn màn hình</span>
@@ -1186,7 +1186,7 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
               >
                 <StatusIcon className={`w-5 h-5 shrink-0 mt-0.5 ${proctorStatusInfo.iconColor}`} />
                 <div className="space-y-1 text-xs">
-                  <div className="font-bold uppercase tracking-wider">
+                  <div className="font-bold">
                     {proctorStatusInfo.label}
                   </div>
                   <div className="text-sm font-bold leading-snug">
@@ -1196,13 +1196,13 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
               </div>
 
               {/* Thanh chọn nhanh câu hỏi 1 -> 25 */}
-              <div className="rounded-2xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-4 space-y-2.5">
+              <div className="rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-4 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="font-bold">
                     Danh sách {examQuestions.length} câu hỏi trắc nghiệm (A, B, C, D):
                   </span>
                   <div className="flex items-center gap-3">
-                    <span className="font-mono text-[#059669] dark:text-[#34D399] font-bold">
+                    <span className="tabular-nums text-brand-hover dark:text-brand-bright font-bold">
                       Đã chọn: {Object.keys(selectedAnswers).length}/{examQuestions.length} câu
                     </span>
                   </div>
@@ -1216,12 +1216,12 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                         key={q.number}
                         type="button"
                         onClick={() => setCurrentIdx(idx)}
-                        className={`py-1.5 rounded-lg font-mono text-xs font-bold border transition-all cursor-pointer ${
+                        className={`py-1.5 rounded-lg tabular-nums text-xs font-bold border transition-all cursor-pointer ${
                           isCurrent
-                            ? 'bg-[#0F172A] dark:bg-white text-white dark:text-[#0F172A] border-[#10B981]'
+                            ? 'bg-ink dark:bg-white text-white dark:text-ink border-brand'
                             : chosen
-                            ? 'bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 border-[#10B981]'
-                            : 'bg-[#F7FBF9] dark:bg-[#090F0C] border-[#E2ECE7] dark:border-[#1E2D24]'
+                            ? 'bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright border-brand'
+                            : 'bg-canvas dark:bg-canvas-dark border-line dark:border-line-dark'
                         }`}
                       >
                         {q.number}
@@ -1232,18 +1232,15 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
               </div>
 
               {/* Câu hỏi trắc nghiệm hiện tại (4 đáp án A, B, C, D) */}
-              <article className="rounded-2xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-5">
+              <article className="rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-6 space-y-5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-mono font-bold text-[#059669] dark:text-[#34D399]">
+                  <span className="tabular-nums font-bold text-brand-hover dark:text-brand-bright">
                     {currentQuestion.scenarioTag}
-                  </span>
-                  <span className="text-[#475569] dark:text-[#94A3B8]">
-                    Chỉ cần dùng chuột tích chọn 1 đáp án A, B, C hoặc D
                   </span>
                 </div>
 
-                <h2 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#ECFDF5] leading-snug">
-                  Câu {currentQuestion.number}: {currentQuestion.prompt}
+                <h2 className="text-base sm:text-lg font-bold text-ink dark:text-ink-dark leading-snug">
+                  Câu {currentQuestion.number}: {stripLeadingQuestionLabel(currentQuestion.prompt)}
                 </h2>
 
                 <div className="space-y-2.5">
@@ -1262,15 +1259,15 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                         }
                         className={`w-full text-left p-4 rounded-xl border text-xs sm:text-sm font-medium transition-all flex items-start gap-3 cursor-pointer ${
                           chosen
-                            ? 'bg-[#D1FAE5]/60 dark:bg-emerald-950/70 border-2 border-[#10B981] font-semibold'
-                            : 'bg-[#F7FBF9] dark:bg-[#090F0C] border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981]'
+                            ? 'bg-brand-soft/60 dark:bg-brand-soft-dark border-2 border-brand font-semibold'
+                            : 'bg-canvas dark:bg-canvas-dark border-line dark:border-line-dark hover:border-brand'
                         }`}
                       >
                         <span
-                          className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-mono font-bold shrink-0 mt-0.5 ${
+                          className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs tabular-nums font-bold shrink-0 mt-0.5 ${
                             chosen
-                              ? 'bg-[#10B981] text-white'
-                              : 'bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24]'
+                              ? 'bg-brand text-white'
+                              : 'bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card'
                           }`}
                         >
                           {letter}
@@ -1281,12 +1278,12 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                   })}
                 </div>
 
-                <div className="flex items-center justify-between pt-4 border-t border-[#E2ECE7] dark:border-[#1E2D24]">
+                <div className="flex items-center justify-between pt-4 border-t border-line dark:border-line-dark">
                   <button
                     type="button"
                     disabled={currentIdx === 0}
                     onClick={() => setCurrentIdx((prev) => Math.max(0, prev - 1))}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-xs font-semibold disabled:opacity-40 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-xs font-semibold disabled:opacity-40 cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Câu trước</span>
@@ -1301,7 +1298,7 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                             Math.min(examQuestions.length - 1, prev + 1)
                           )
                         }
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs font-bold cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-brand text-xs font-bold cursor-pointer"
                       >
                         <span>Câu tiếp theo</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -1311,7 +1308,7 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                     <button
                       type="button"
                       onClick={handleSubmitFinalExam}
-                      className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>Nộp bài &amp; Chấm điểm tức thì</span>
@@ -1324,17 +1321,17 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
             {/* Cột Phải 4 phần: Khung Camera Giám sát Thông minh ở góc màn hình */}
             <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-20">
               <div
-                className={`rounded-2xl bg-[#090F0C] text-white border-2 ${proctorStatusInfo.borderRing} p-5 space-y-4 shadow-lg`}
+                className={`rounded-2xl bg-canvas-dark text-white border-2 ${proctorStatusInfo.borderRing} p-5 space-y-4 shadow-raised`}
               >
                 <div className="flex items-center justify-between text-xs">
-                  <span className="inline-flex items-center gap-1.5 font-mono font-bold text-emerald-400">
+                  <span className="inline-flex items-center gap-1.5 font-bold text-brand-bright">
                     <Eye className="w-4 h-4" />
-                    <span>KHUNG CAMERA GIÁM SÁT</span>
+                    <span>Camera giám sát</span>
                   </span>
                   <button
                     type="button"
                     onClick={handleEnableRealWebcam}
-                    className="inline-flex items-center gap-1 font-mono text-[11px] px-2.5 py-1 rounded bg-[#10B981] hover:bg-[#059669] text-white font-bold cursor-pointer"
+                    className="inline-flex items-center gap-1 tabular-nums text-[11px] px-2.5 py-1 rounded bg-brand hover:bg-brand-hover text-white font-bold cursor-pointer"
                   >
                     <Video className="w-3 h-3" />
                     <span>{webcamActive ? 'Camera: Đang bật' : 'Bật Camera'}</span>
@@ -1355,16 +1352,16 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                     <div className="p-4 flex items-center gap-3.5">
                       <AvatarWithFallback
                         name={studentDisplayName}
-                        className="w-14 h-14 rounded-full ring-2 ring-[#10B981] shrink-0"
+                        className="w-14 h-14 rounded-full ring-2 ring-brand shrink-0"
                       />
                       <div className="min-w-0 space-y-1">
                         <div className="text-xs font-bold text-white truncate">
                           {studentDisplayName}
                         </div>
-                        <div className="text-[11px] text-emerald-300">
+                        <div className="text-[11px] text-brand-bright">
                           Khuôn mặt trùng khớp với hồ sơ học viên
                         </div>
-                        <div className="text-[11px] text-slate-400 font-mono">
+                        <div className="text-[11px] text-slate-400 tabular-nums">
                           {studentDisplayEmail}
                         </div>
                       </div>
@@ -1373,12 +1370,12 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                 </div>
 
                 {webcamNotice && (
-                  <div className="text-[11px] text-emerald-300">{webcamNotice}</div>
+                  <div className="text-[11px] text-brand-bright">{webcamNotice}</div>
                 )}
 
                 {cvTelemetry && (
                   <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px] space-y-1.5">
-                    <div className="flex items-center justify-between text-emerald-400 font-semibold">
+                    <div className="flex items-center justify-between text-brand-bright font-semibold">
                       <span className="inline-flex items-center gap-1.5">
                         <UserCheck className="w-3.5 h-3.5" />
                         <span>
@@ -1390,20 +1387,20 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                             : ''}
                         </span>
                       </span>
-                      <span className="font-mono text-[10px] text-slate-400">
+                      <span className="tabular-nums text-[10px] text-slate-400">
                         {cvTelemetry.faceCount === 1 ? '1 người' : `${cvTelemetry.faceCount} người`}
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-slate-300">
                       <span className="inline-flex items-center gap-1.5">
-                        <Mic className="w-3 h-3 text-emerald-400" />
+                        <Mic className="w-3 h-3 text-brand-bright" />
                         <span>
                           {micActive
                             ? 'Không gian âm thanh: Đang bảo vệ'
                             : 'Giám sát hình ảnh trực tuyến'}
                         </span>
                       </span>
-                      <span className="font-mono text-[10px] text-emerald-300">
+                      <span className="tabular-nums text-[10px] text-brand-bright">
                         Hoạt động mượt
                       </span>
                     </div>
@@ -1426,7 +1423,7 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                       key={i}
                       className="p-2 rounded bg-slate-900/90 border border-slate-800 text-slate-300"
                     >
-                      <span className="font-mono text-emerald-400">[{log.time}]</span> {log.text}
+                      <span className="tabular-nums text-brand-bright">[{log.time}]</span> {log.text}
                     </div>
                   ))}
                 </div>

@@ -474,10 +474,10 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
   return (
     <div className="space-y-6">
       {/* Thanh tiêu đề & Nút hành động cố định góc trên */}
-      <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#ECFDF5]">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink dark:text-ink-dark">
               Quy chế Đào tạo &amp; Cấu hình Vận hành Động
             </h1>
             {isDirty ? (
@@ -485,16 +485,16 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                 Có thay đổi chưa lưu
               </span>
             ) : (
-              <span className="px-2.5 py-0.5 rounded-full bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-[#34D399] text-[11px] font-bold">
+              <span className="px-2.5 py-0.5 rounded-full bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright text-[11px] font-bold">
                 Đang đồng bộ trực tuyến
               </span>
             )}
           </div>
-          <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8]">
+          <p className="text-xs sm:text-sm text-muted dark:text-muted-dark">
             Mọi điều chỉnh tại đây được lưu vào bảng <code className="font-mono">system_settings</code> và áp dụng tức thì cho toàn bộ Phòng học, Phòng thi AI Proctoring, Cổng VietQR SePay và Cố vấn AI.
           </p>
           {form.updatedAt && (
-            <p className="text-[11px] font-mono text-[#64748B] dark:text-[#6EE7B7]/70">
+            <p className="text-[11px] tabular-nums text-faint dark:text-brand-glow/70">
               Cập nhật gần nhất: {new Date(form.updatedAt).toLocaleString('vi-VN')}
             </p>
           )}
@@ -505,16 +505,16 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
             type="button"
             disabled={isSaving}
             onClick={() => void handleSave(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] hover:border-[#10B981] text-xs font-bold cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark hover:border-brand text-xs font-bold cursor-pointer disabled:opacity-50"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-[#10B981]" />
+            <RotateCcw className="w-3.5 h-3.5 text-brand" />
             <span>Khôi phục mặc định</span>
           </button>
           <button
             type="button"
             disabled={isSaving}
             onClick={() => void handleSave(false)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer disabled:opacity-50 shadow-xs"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer disabled:opacity-50 shadow-card"
           >
             {isSaving ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -530,7 +530,7 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
         <div
           className={`p-4 rounded-xl text-xs font-bold flex items-center gap-2.5 border ${
             notice.type === 'success'
-              ? 'bg-[#D1FAE5] dark:bg-[#065F46]/40 border-[#10B981] text-[#065F46] dark:text-[#34D399]'
+              ? 'bg-brand-soft dark:bg-brand-strong/40 border-brand text-brand-strong dark:text-brand-bright'
               : 'bg-rose-500/10 border-rose-500/40 text-rose-600 dark:text-rose-300'
           }`}
         >
@@ -555,25 +555,25 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
               onClick={() => setActiveSubTab(tab.id)}
               className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
                 active
-                  ? 'bg-[#10B981]/12 dark:bg-[#10B981]/20 border-[#10B981] shadow-2xs'
-                  : 'bg-white dark:bg-[#111A15] border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981]/60'
+                  ? 'bg-brand/12 dark:bg-brand/20 border-brand shadow-card'
+                  : 'bg-white dark:bg-surface-dark border-line dark:border-line-dark hover:border-brand/60'
               }`}
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <div
                   className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                     active
-                      ? 'bg-[#10B981] text-white'
-                      : 'bg-[#F7FBF9] dark:bg-[#090F0C] text-[#059669] dark:text-[#34D399]'
+                      ? 'bg-brand text-white'
+                      : 'bg-canvas dark:bg-canvas-dark text-brand-hover dark:text-brand-bright'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5] truncate">
+                  <div className="text-xs sm:text-sm font-bold text-ink dark:text-ink-dark truncate">
                     {tab.label}
                   </div>
-                  <div className="text-[11px] font-mono text-[#475569] dark:text-[#94A3B8] truncate">
+                  <div className="text-[11px] tabular-nums text-muted dark:text-muted-dark truncate">
                     {tab.badge}
                   </div>
                 </div>
@@ -590,28 +590,28 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Khối 1A: Hoàn thành buổi học & Mở khóa thi */}
-            <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-5">
+            <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-5">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#D1FAE5] dark:bg-emerald-950 text-[#059669] dark:text-[#34D399] flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-brand-soft dark:bg-brand-soft-dark text-brand-hover dark:text-brand-bright flex items-center justify-center">
                   <BookOpen className="w-4 h-4" />
                 </div>
                 <div>
                   <h2 className="text-base font-bold">
                     1. Điều kiện Hoàn thành Buổi học &amp; Mở khóa Thi
                   </h2>
-                  <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                  <p className="text-xs text-muted dark:text-muted-dark">
                     Kiểm soát chuẩn đầu ra từng buổi học trước khi cho phép dự thi tốt nghiệp
                   </p>
                 </div>
               </div>
 
               <div className="space-y-4">
-                <div className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-2">
+                <div className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-2">
                   <div className="flex items-center justify-between gap-3">
                     <label className="text-xs font-bold">
                       Điểm chuẩn vượt bài Quiz mỗi buổi học (%)
                     </label>
-                    <span className="font-mono text-sm font-bold text-[#10B981]">
+                    <span className="tabular-nums text-sm font-bold text-brand">
                       {form.sessionQuizPassPct}% ({(form.sessionQuizPassPct / 10).toFixed(1)}/10)
                     </span>
                   </div>
@@ -627,19 +627,19 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                         sessionQuizPassPct: Number(e.target.value),
                       }))
                     }
-                    className="w-full accent-[#10B981] cursor-pointer"
+                    className="w-full accent-brand cursor-pointer"
                   />
-                  <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                  <p className="text-[11px] text-muted dark:text-muted-dark">
                     Học viên đạt từ mức này trở lên ở Quiz cuối buổi sẽ được đánh dấu hoàn thành buổi học.
                   </p>
                 </div>
 
-                <div className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-2">
+                <div className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-2">
                   <div className="flex items-center justify-between gap-3">
                     <label className="text-xs font-bold">
                       Thời lượng xem Video tối thiểu trước khi nộp Quiz (%)
                     </label>
-                    <span className="font-mono text-sm font-bold text-[#10B981]">
+                    <span className="tabular-nums text-sm font-bold text-brand">
                       {form.minVideoWatchPct === 0
                         ? '0% (Không bắt buộc)'
                         : `${form.minVideoWatchPct}% thời lượng`}
@@ -657,19 +657,19 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                         minVideoWatchPct: Number(e.target.value),
                       }))
                     }
-                    className="w-full accent-[#10B981] cursor-pointer"
+                    className="w-full accent-brand cursor-pointer"
                   />
-                  <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                  <p className="text-[11px] text-muted dark:text-muted-dark">
                     Đặt 0% nếu cho phép học viên làm Quiz ngay; tăng lên (VD 70%–80%) nếu bắt buộc xem đủ bài giảng.
                   </p>
                 </div>
 
-                <div className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-2">
+                <div className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-2">
                   <div className="flex items-center justify-between gap-3">
                     <label className="text-xs font-bold">
                       Tỷ lệ số buổi bắt buộc hoàn thành để mở thi cuối khóa (%)
                     </label>
-                    <span className="font-mono text-sm font-bold text-[#10B981]">
+                    <span className="tabular-nums text-sm font-bold text-brand">
                       {form.requiredSessionCompletionPct}% (
                       {Math.max(1, Math.ceil((6 * form.requiredSessionCompletionPct) / 100))}/6 buổi)
                     </span>
@@ -686,9 +686,9 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                         requiredSessionCompletionPct: Number(e.target.value),
                       }))
                     }
-                    className="w-full accent-[#10B981] cursor-pointer"
+                    className="w-full accent-brand cursor-pointer"
                   />
-                  <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                  <p className="text-[11px] text-muted dark:text-muted-dark">
                     Mặc định 100% yêu cầu đủ 6/6 buổi; giảm xuống 80% (5/6 buổi) nếu cho phép vắng có phép 1 buổi.
                   </p>
                 </div>
@@ -696,28 +696,28 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
             </div>
 
             {/* Khối 1B: Sát hạch cuối khóa & Chính sách Cấp Bằng */}
-            <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-5">
+            <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-5">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#D1FAE5] dark:bg-emerald-950 text-[#059669] dark:text-[#34D399] flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-brand-soft dark:bg-brand-soft-dark text-brand-hover dark:text-brand-bright flex items-center justify-center">
                   <GraduationCap className="w-4 h-4" />
                 </div>
                 <div>
                   <h2 className="text-base font-bold">
                     2. Ngưỡng Sát hạch Tốt nghiệp &amp; Cấp Chứng chỉ Số
                   </h2>
-                  <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                  <p className="text-xs text-muted dark:text-muted-dark">
                     Chuẩn đầu ra trước khi ký số Chứng chỉ HMAC-SHA256 lên sổ cái công khai
                   </p>
                 </div>
               </div>
 
               <div className="space-y-4">
-                <div className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-2">
+                <div className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-2">
                   <div className="flex items-center justify-between gap-3">
                     <label className="text-xs font-bold">
                       Điểm chuẩn đạt Kỳ thi Sát hạch Tốt nghiệp (%)
                     </label>
-                    <span className="font-mono text-sm font-bold text-[#10B981]">
+                    <span className="tabular-nums text-sm font-bold text-brand">
                       {form.finalExamPassPct}% ({(form.finalExamPassPct / 10).toFixed(1)}/10)
                     </span>
                   </div>
@@ -733,11 +733,11 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                         finalExamPassPct: Number(e.target.value),
                       }))
                     }
-                    className="w-full accent-[#10B981] cursor-pointer"
+                    className="w-full accent-brand cursor-pointer"
                   />
                 </div>
 
-                <div className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-3">
+                <div className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-3">
                   <label className="flex items-start gap-3 cursor-pointer">
                     <input
                       type="checkbox"
@@ -748,19 +748,19 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                           autoIssueCertificate: e.target.checked,
                         }))
                       }
-                      className="mt-0.5 accent-[#10B981] w-4 h-4 cursor-pointer"
+                      className="mt-0.5 accent-brand w-4 h-4 cursor-pointer"
                     />
                     <span className="text-xs leading-relaxed">
-                      <strong className="block text-[#0F172A] dark:text-white">
+                      <strong className="block text-ink dark:text-white">
                         Tự động ký cấp Chứng chỉ HMAC-SHA256 ngay khi thi đạt &amp; sạch vi phạm
                       </strong>
-                      <span className="text-[#475569] dark:text-[#94A3B8]">
+                      <span className="text-muted dark:text-muted-dark">
                         Khi tắt, học viên thi đậu vẫn hoàn tất khóa học nhưng chờ Admin duyệt cấp bằng thủ công tại mục Học phí &amp; Chứng chỉ.
                       </span>
                     </span>
                   </label>
 
-                  <label className="flex items-start gap-3 cursor-pointer pt-2.5 border-t border-[#E2ECE7] dark:border-[#1E2D24]">
+                  <label className="flex items-start gap-3 cursor-pointer pt-2.5 border-t border-line dark:border-line-dark">
                     <input
                       type="checkbox"
                       checked={form.syncExistingAssessments}
@@ -770,13 +770,13 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                           syncExistingAssessments: e.target.checked,
                         }))
                       }
-                      className="mt-0.5 accent-[#10B981] w-4 h-4 cursor-pointer"
+                      className="mt-0.5 accent-brand w-4 h-4 cursor-pointer"
                     />
                     <span className="text-xs leading-relaxed">
-                      <strong className="block text-[#0F172A] dark:text-white">
+                      <strong className="block text-ink dark:text-white">
                         Đồng bộ áp dụng ngay cho toàn bộ các đợt học &amp; đề thi hiện hành
                       </strong>
-                      <span className="text-[#475569] dark:text-[#94A3B8]">
+                      <span className="text-muted dark:text-muted-dark">
                         Tự động cập nhật <code className="font-mono">pass_score_pct</code>, <code className="font-mono">duration_minutes</code> và <code className="font-mono">max_attempts</code> trên các bài Quiz &amp; Kỳ thi đang mở.
                       </span>
                     </span>
@@ -787,18 +787,18 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
           </div>
 
           {/* Khối 1C: Thông số Mặc định cho Đề kiểm tra & Mở lớp khai giảng */}
-          <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-4">
+          <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-4">
             <div>
               <h2 className="text-base font-bold">
                 3. Thông số Khởi tạo Mặc định cho Đề kiểm tra &amp; Đợt khai giảng mới
               </h2>
-              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+              <p className="text-xs text-muted dark:text-muted-dark">
                 Áp dụng tự động khi Admin mở lớp mới hoặc khi Giảng viên khởi tạo đề Quiz bằng AI
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              <div className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-1.5">
+              <div className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-1.5">
                 <label className="text-xs font-bold block">Thời lượng Quiz buổi (phút)</label>
                 <input
                   type="number"
@@ -814,12 +814,12 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                       ),
                     }))
                   }
-                  className="w-full px-3 py-2 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#111A15] font-mono text-xs font-bold"
+                  className="w-full px-3 py-2 rounded-lg border border-line dark:border-line-dark bg-white dark:bg-surface-dark font-mono text-xs font-bold"
                 />
-                <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Mặc định: 15 phút</p>
+                <p className="text-[11px] text-muted dark:text-muted-dark">Mặc định: 15 phút</p>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-1.5">
+              <div className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-1.5">
                 <label className="text-xs font-bold block">Số lượt làm Quiz buổi tối đa</label>
                 <input
                   type="number"
@@ -835,12 +835,12 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                       ),
                     }))
                   }
-                  className="w-full px-3 py-2 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#111A15] font-mono text-xs font-bold"
+                  className="w-full px-3 py-2 rounded-lg border border-line dark:border-line-dark bg-white dark:bg-surface-dark font-mono text-xs font-bold"
                 />
-                <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Mặc định: 5 lượt</p>
+                <p className="text-[11px] text-muted dark:text-muted-dark">Mặc định: 5 lượt</p>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-1.5">
+              <div className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-1.5">
                 <label className="text-xs font-bold block">Thời lượng Thi cuối khóa (phút)</label>
                 <input
                   type="number"
@@ -856,12 +856,12 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                       ),
                     }))
                   }
-                  className="w-full px-3 py-2 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#111A15] font-mono text-xs font-bold"
+                  className="w-full px-3 py-2 rounded-lg border border-line dark:border-line-dark bg-white dark:bg-surface-dark font-mono text-xs font-bold"
                 />
-                <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Mặc định: 45 phút</p>
+                <p className="text-[11px] text-muted dark:text-muted-dark">Mặc định: 45 phút</p>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-1.5">
+              <div className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-1.5">
                 <label className="text-xs font-bold block">Số lượt Thi cuối khóa tối đa</label>
                 <input
                   type="number"
@@ -877,12 +877,12 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                       ),
                     }))
                   }
-                  className="w-full px-3 py-2 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#111A15] font-mono text-xs font-bold"
+                  className="w-full px-3 py-2 rounded-lg border border-line dark:border-line-dark bg-white dark:bg-surface-dark font-mono text-xs font-bold"
                 />
-                <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Mặc định: 3 lượt</p>
+                <p className="text-[11px] text-muted dark:text-muted-dark">Mặc định: 3 lượt</p>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-1.5">
+              <div className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-1.5">
                 <label className="text-xs font-bold block">Sĩ số lớp tối đa mặc định</label>
                 <input
                   type="number"
@@ -898,9 +898,9 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                       ),
                     }))
                   }
-                  className="w-full px-3 py-2 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#111A15] font-mono text-xs font-bold"
+                  className="w-full px-3 py-2 rounded-lg border border-line dark:border-line-dark bg-white dark:bg-surface-dark font-mono text-xs font-bold"
                 />
-                <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Mặc định: 35 HV/lớp</p>
+                <p className="text-[11px] text-muted dark:text-muted-dark">Mặc định: 35 HV/lớp</p>
               </div>
             </div>
           </div>
@@ -912,17 +912,17 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
          ===================================================================== */}
       {activeSubTab === 'PROCTORING' && (
         <div className="space-y-6">
-          <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-5">
+          <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-5">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#D1FAE5] dark:bg-emerald-950 text-[#059669] dark:text-[#34D399] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-brand-soft dark:bg-brand-soft-dark text-brand-hover dark:text-brand-bright flex items-center justify-center shrink-0">
                   <ShieldAlert className="w-5 h-5" />
                 </div>
                 <div>
                   <h2 className="text-base font-bold">
                     Ngưỡng Gắn Cờ Hậu Kiểm &amp; Chế Độ Giám Sát Mẫu (Presets)
                   </h2>
-                  <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                  <p className="text-xs text-muted dark:text-muted-dark">
                     Khi tổng điểm rủi ro cộng dồn của ca thi chạm ngưỡng này, bài thi tự động chuyển sang trạng thái <code className="font-mono">FLAGGED</code> để Giảng viên xem lại ảnh bằng chứng. Đặt trọng số <code className="font-mono">0đ</code> để cho phép hành vi đó (ví dụ: Thi mở tài liệu).
                   </p>
                 </div>
@@ -932,14 +932,14 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => applyProctoringPreset('STANDARD')}
-                  className="px-3 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] hover:border-[#10B981] text-xs font-bold cursor-pointer"
+                  className="px-3 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark hover:border-brand text-xs font-bold cursor-pointer"
                 >
                   Tiêu chuẩn (60đ)
                 </button>
                 <button
                   type="button"
                   onClick={() => applyProctoringPreset('OPEN_BOOK')}
-                  className="px-3 py-2 rounded-xl border border-[#10B981]/50 bg-[#D1FAE5]/40 dark:bg-emerald-950/50 text-[#065F46] dark:text-[#34D399] hover:border-[#10B981] text-xs font-bold cursor-pointer"
+                  className="px-3 py-2 rounded-xl border border-brand/50 bg-brand-soft/40 dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright hover:border-brand text-xs font-bold cursor-pointer"
                 >
                   Thi Mở Tài Liệu (Sách = 0đ)
                 </button>
@@ -953,13 +953,13 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1 flex-1">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold">
                     Ngưỡng tổng điểm rủi ro tự động gắn cờ Hậu kiểm (FLAGGED)
                   </label>
-                  <span className="font-mono text-sm font-bold text-[#10B981]">
+                  <span className="tabular-nums text-sm font-bold text-brand">
                     {form.proctoringFlagRiskThreshold} điểm
                   </span>
                 </div>
@@ -975,7 +975,7 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                       proctoringFlagRiskThreshold: Number(e.target.value),
                     }))
                   }
-                  className="w-full accent-[#10B981] cursor-pointer"
+                  className="w-full accent-brand cursor-pointer"
                 />
               </div>
               <input
@@ -993,7 +993,7 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                     ),
                   }))
                 }
-                className="w-28 px-3 py-2 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#111A15] font-mono text-sm font-bold text-center"
+                className="w-28 px-3 py-2 rounded-lg border border-line dark:border-line-dark bg-white dark:bg-surface-dark tabular-nums text-sm font-bold text-center"
               />
             </div>
 
@@ -1009,31 +1009,31 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                     key={item.key}
                     className={`p-4 rounded-xl border space-y-2.5 transition-colors ${
                       weight === 0
-                        ? 'bg-emerald-500/5 border-emerald-500/30'
+                        ? 'bg-brand/5 border-brand/30'
                         : weight >= form.proctoringFlagRiskThreshold
                           ? 'bg-rose-500/5 border-rose-500/30'
-                          : 'bg-[#F7FBF9] dark:bg-[#090F0C] border-[#E2ECE7] dark:border-[#1E2D24]'
+                          : 'bg-canvas dark:bg-canvas-dark border-line dark:border-line-dark'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                          <span className="text-xs sm:text-sm font-bold text-ink dark:text-ink-dark">
                             {item.title}
                           </span>
-                          <span className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-[10px] font-mono font-semibold text-[#475569] dark:text-[#94A3B8]">
+                          <span className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-[10px] tabular-nums font-semibold text-muted dark:text-muted-dark">
                             {item.detectorTag}
                           </span>
                         </div>
-                        <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5">
+                        <p className="text-[11px] text-muted dark:text-muted-dark mt-0.5">
                           {item.desc}
                         </p>
                       </div>
 
                       <span
-                        className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold shrink-0 ${
+                        className={`px-2 py-0.5 rounded-md text-[11px] tabular-nums font-bold shrink-0 ${
                           weight === 0
-                            ? 'bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-[#34D399]'
+                            ? 'bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright'
                             : weight >= form.proctoringFlagRiskThreshold
                               ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300'
                               : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
@@ -1063,7 +1063,7 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                             },
                           }))
                         }
-                        className="flex-1 accent-[#10B981] cursor-pointer"
+                        className="flex-1 accent-brand cursor-pointer"
                       />
                       <input
                         type="number"
@@ -1082,7 +1082,7 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                             },
                           }))
                         }
-                        className="w-16 px-2 py-1 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#111A15] font-mono text-xs font-bold text-center"
+                        className="w-16 px-2 py-1 rounded-lg border border-line dark:border-line-dark bg-white dark:bg-surface-dark tabular-nums text-xs font-bold text-center"
                       />
                     </div>
                   </div>
@@ -1099,16 +1099,16 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
       {activeSubTab === 'OPERATIONS' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Cột trái (7/12): VietQR SePay + Live QR Preview */}
-          <div className="lg:col-span-7 bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-5">
+          <div className="lg:col-span-7 bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-5">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[#D1FAE5] dark:bg-emerald-950 text-[#059669] dark:text-[#34D399] flex items-center justify-center">
+              <div className="w-9 h-9 rounded-xl bg-brand-soft dark:bg-brand-soft-dark text-brand-hover dark:text-brand-bright flex items-center justify-center">
                 <QrCode className="w-4 h-4" />
               </div>
               <div>
                 <h2 className="text-base font-bold">
                   Cổng Thanh toán Học phí VietQR SePay &amp; Thời hạn Đơn
                 </h2>
-                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                <p className="text-xs text-muted dark:text-muted-dark">
                   Tài khoản thụ hưởng sinh mã QR tự động khi học viên đăng ký lớp học mới
                 </p>
               </div>
@@ -1128,7 +1128,7 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                       setForm((prev) => ({ ...prev, sepayBankName: e.target.value }))
                     }
                     placeholder="VD: MBBank, VCB, ACB..."
-                    className="w-full px-3.5 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm font-mono font-bold"
+                    className="w-full px-3.5 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm tabular-nums font-bold"
                   />
                   <datalist id="vietqr-banks-list">
                     {POPULAR_VIETQR_BANKS.map((b) => (
@@ -1146,7 +1146,7 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                       setForm((prev) => ({ ...prev, sepayAccountNumber: e.target.value }))
                     }
                     placeholder="VD: 0389998888"
-                    className="w-full px-3.5 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm font-mono font-bold"
+                    className="w-full px-3.5 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm tabular-nums font-bold"
                   />
                 </div>
 
@@ -1161,7 +1161,7 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                       setForm((prev) => ({ ...prev, sepayAccountHolder: e.target.value }))
                     }
                     placeholder="VD: HOC VIEN CONG NGHE 3T"
-                    className="w-full px-3.5 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm font-mono uppercase"
+                    className="w-full px-3.5 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm font-mono uppercase"
                   />
                 </div>
 
@@ -1170,7 +1170,7 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                     <label className="text-xs font-bold">
                       Thời hạn hiệu lực mã QR giữ chỗ đơn hàng (phút)
                     </label>
-                    <span className="font-mono text-xs font-bold text-[#10B981]">
+                    <span className="tabular-nums text-xs font-bold text-brand">
                       {form.orderExpirationMinutes} phút
                     </span>
                   </div>
@@ -1188,17 +1188,17 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                         ),
                       }))
                     }
-                    className="w-full px-3.5 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm font-mono font-bold"
+                    className="w-full px-3.5 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm tabular-nums font-bold"
                   />
                 </div>
               </div>
 
               {/* Khung xem trước mã VietQR trực tiếp */}
-              <div className="sm:col-span-5 p-4 rounded-2xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#10B981]/40 flex flex-col items-center text-center space-y-2.5">
-                <span className="text-[11px] font-bold text-[#059669] dark:text-[#34D399]">
+              <div className="sm:col-span-5 p-4 rounded-2xl bg-canvas dark:bg-canvas-dark border border-brand/40 flex flex-col items-center text-center space-y-2.5">
+                <span className="text-[11px] font-bold text-brand-hover dark:text-brand-bright">
                   Xem trước mã VietQR (Mẫu 10.000đ)
                 </span>
-                <div className="bg-white p-2.5 rounded-xl border border-[#E2ECE7] shadow-2xs">
+                <div className="bg-white p-2.5 rounded-xl border border-line shadow-card">
                   <img
                     src={previewQrUrl}
                     alt="Xem trước VietQR SePay"
@@ -1206,10 +1206,10 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                   />
                 </div>
                 <div className="space-y-0.5 text-[11px]">
-                  <div className="font-mono font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                  <div className="tabular-nums font-bold text-ink dark:text-ink-dark">
                     {form.sepayBankName || '—'} · {form.sepayAccountNumber || '—'}
                   </div>
-                  <div className="text-[#475569] dark:text-[#94A3B8] truncate max-w-[200px]">
+                  <div className="text-muted dark:text-muted-dark truncate max-w-[200px]">
                     {form.sepayAccountHolder || '—'}
                   </div>
                 </div>
@@ -1220,21 +1220,21 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
           {/* Cột phải (5/12): Lượt Phỏng vấn AI + AI Nhắc học tự động */}
           <div className="lg:col-span-5 space-y-6">
             {/* Khối Phỏng vấn AI */}
-            <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-4">
+            <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-4">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#D1FAE5] dark:bg-emerald-950 text-[#059669] dark:text-[#34D399] flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-brand-soft dark:bg-brand-soft-dark text-brand-hover dark:text-brand-bright flex items-center justify-center">
                   <Mic className="w-4 h-4" />
                 </div>
                 <div>
                   <h2 className="text-base font-bold">Chính sách Lượt Phỏng vấn 1-1 cùng AI</h2>
-                  <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                  <p className="text-xs text-muted dark:text-muted-dark">
                     Điều chỉnh số lượt cấp miễn phí, thưởng ghi danh và chi phí mỗi phiên
                   </p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="p-3.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-1">
+                <div className="p-3.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-1">
                   <label className="text-[11px] font-bold block">Tặng đăng ký mới</label>
                   <input
                     type="number"
@@ -1250,14 +1250,14 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                         ),
                       }))
                     }
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#111A15] font-mono text-sm font-bold"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-line dark:border-line-dark bg-white dark:bg-surface-dark tabular-nums text-sm font-bold"
                   />
-                  <span className="text-[10px] text-[#475569] dark:text-[#94A3B8] block">
+                  <span className="text-[10px] text-muted dark:text-muted-dark block">
                     lượt miễn phí
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-1">
+                <div className="p-3.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-1">
                   <label className="text-[11px] font-bold block">Thưởng mua khóa</label>
                   <input
                     type="number"
@@ -1273,14 +1273,14 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                         ),
                       }))
                     }
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#111A15] font-mono text-sm font-bold text-[#10B981]"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-line dark:border-line-dark bg-white dark:bg-surface-dark tabular-nums text-sm font-bold text-brand"
                   />
-                  <span className="text-[10px] text-[#475569] dark:text-[#94A3B8] block">
+                  <span className="text-[10px] text-muted dark:text-muted-dark block">
                     +lượt / đợt học
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-1">
+                <div className="p-3.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-1">
                   <label className="text-[11px] font-bold block">Phí mỗi ca hoàn tất</label>
                   <input
                     type="number"
@@ -1296,9 +1296,9 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                         ),
                       }))
                     }
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#111A15] font-mono text-sm font-bold"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-line dark:border-line-dark bg-white dark:bg-surface-dark tabular-nums text-sm font-bold"
                   />
-                  <span className="text-[10px] text-[#475569] dark:text-[#94A3B8] block">
+                  <span className="text-[10px] text-muted dark:text-muted-dark block">
                     0 = miễn phí
                   </span>
                 </div>
@@ -1306,15 +1306,15 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
             </div>
 
             {/* Khối AI Nhắc học tự động */}
-            <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-4">
+            <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-[#D1FAE5] dark:bg-emerald-950 text-[#059669] dark:text-[#34D399] flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-xl bg-brand-soft dark:bg-brand-soft-dark text-brand-hover dark:text-brand-bright flex items-center justify-center">
                     <BellRing className="w-4 h-4" />
                   </div>
                   <div>
                     <h2 className="text-base font-bold">Vận hành AI Nhắc học Tự động</h2>
-                    <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                    <p className="text-xs text-muted dark:text-muted-dark">
                       Chuông Web &amp; Email nhắc lịch học, video xem dở (UTC+7)
                     </p>
                   </div>
@@ -1327,16 +1327,16 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, reminderEnabled: e.target.checked }))
                     }
-                    className="accent-[#10B981] w-4 h-4 cursor-pointer"
+                    className="accent-brand w-4 h-4 cursor-pointer"
                   />
-                  <span className="text-xs font-bold text-[#059669] dark:text-[#34D399]">
+                  <span className="text-xs font-bold text-brand-hover dark:text-brand-bright">
                     {form.reminderEnabled ? 'Đang bật' : 'Tạm tắt'}
                   </span>
                 </label>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="p-3.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-1">
+                <div className="p-3.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-1">
                   <label className="text-[11px] font-bold block">Giãn cách nhắc (giờ)</label>
                   <input
                     type="number"
@@ -1352,11 +1352,11 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                         ),
                       }))
                     }
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#111A15] font-mono text-xs font-bold"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-line dark:border-line-dark bg-white dark:bg-surface-dark tabular-nums text-xs font-bold"
                   />
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-1">
+                <div className="p-3.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-1">
                   <label className="text-[11px] font-bold block">Giờ nghỉ tối (Từ)</label>
                   <input
                     type="time"
@@ -1364,11 +1364,11 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, quietHoursStart: e.target.value }))
                     }
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#111A15] font-mono text-xs font-bold"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-line dark:border-line-dark bg-white dark:bg-surface-dark tabular-nums text-xs font-bold"
                   />
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-1">
+                <div className="p-3.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-1">
                   <label className="text-[11px] font-bold block">Giờ nghỉ sáng (Đến)</label>
                   <input
                     type="time"
@@ -1376,7 +1376,7 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, quietHoursEnd: e.target.value }))
                     }
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] bg-white dark:bg-[#111A15] font-mono text-xs font-bold"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-line dark:border-line-dark bg-white dark:bg-surface-dark tabular-nums text-xs font-bold"
                   />
                 </div>
               </div>
@@ -1391,16 +1391,16 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
       {activeSubTab === 'BRANDING_FAQ' && (
         <div className="space-y-6">
           {/* Thông tin thương hiệu & Liên hệ */}
-          <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-4">
+          <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-4">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[#D1FAE5] dark:bg-emerald-950 text-[#059669] dark:text-[#34D399] flex items-center justify-center">
+              <div className="w-9 h-9 rounded-xl bg-brand-soft dark:bg-brand-soft-dark text-brand-hover dark:text-brand-bright flex items-center justify-center">
                 <Building2 className="w-4 h-4" />
               </div>
               <div>
                 <h2 className="text-base font-bold">
                   Định danh Thương hiệu Học viện &amp; Kênh Hỗ trợ Học vụ
                 </h2>
-                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                <p className="text-xs text-muted dark:text-muted-dark">
                   Hiển thị trên trang Giới thiệu Học viện (/about), Email nhắc học và tri thức phản hồi của Cố vấn AI
                 </p>
               </div>
@@ -1418,7 +1418,7 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                       branding: { ...prev.branding, academyName: e.target.value },
                     }))
                   }
-                  className="w-full px-3.5 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm font-semibold"
+                  className="w-full px-3.5 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm font-semibold"
                 />
               </div>
 
@@ -1433,7 +1433,7 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                       branding: { ...prev.branding, tagline: e.target.value },
                     }))
                   }
-                  className="w-full px-3.5 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm"
+                  className="w-full px-3.5 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm"
                 />
               </div>
 
@@ -1448,7 +1448,7 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                       branding: { ...prev.branding, hotline: e.target.value },
                     }))
                   }
-                  className="w-full px-3.5 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm font-mono font-bold"
+                  className="w-full px-3.5 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm tabular-nums font-bold"
                 />
               </div>
 
@@ -1463,24 +1463,24 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                       branding: { ...prev.branding, supportEmail: e.target.value },
                     }))
                   }
-                  className="w-full px-3.5 py-2 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-sm font-mono"
+                  className="w-full px-3.5 py-2 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-sm tabular-nums"
                 />
               </div>
             </div>
           </div>
 
           {/* Quản trị bộ câu hỏi thường gặp FAQ */}
-          <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-5">
+          <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#D1FAE5] dark:bg-emerald-950 text-[#059669] dark:text-[#34D399] flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-brand-soft dark:bg-brand-soft-dark text-brand-hover dark:text-brand-bright flex items-center justify-center shrink-0">
                   <HelpCircle className="w-4 h-4" />
                 </div>
                 <div>
                   <h2 className="text-base font-bold">
                     Câu hỏi thường gặp công khai ({form.faqs.length} mục · Đồng bộ Vector RAG 1024-dim)
                   </h2>
-                  <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                  <p className="text-xs text-muted dark:text-muted-dark">
                     Khi bấm Lưu, toàn bộ câu hỏi tại đây tự động hiển thị trên trang <code className="font-mono">/about</code> và được tái nhúng vào kho tri thức <code className="font-mono">PUBLIC FAQ</code> của Cố vấn Nghề nghiệp AI.
                   </p>
                 </div>
@@ -1490,7 +1490,7 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                 <button
                   type="button"
                   onClick={handleSyncFaqNumbersWithCurrentPolicy}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#10B981]/60 bg-[#D1FAE5]/40 dark:bg-emerald-950/50 text-[#065F46] dark:text-[#34D399] hover:border-[#10B981] text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-brand/60 bg-brand-soft/40 dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright hover:border-brand text-xs font-bold cursor-pointer"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>Đồng bộ số liệu FAQ theo Quy chế hiện tại</span>
@@ -1498,7 +1498,7 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                 <button
                   type="button"
                   onClick={handleAddFaq}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Thêm câu hỏi</span>
@@ -1510,10 +1510,10 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
               {form.faqs.map((faq, idx) => (
                 <div
                   key={faq.id || idx}
-                  className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-3"
+                  className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-3"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="px-2 py-0.5 rounded bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-[#34D399] text-[11px] font-mono font-bold">
+                    <span className="px-2 py-0.5 rounded bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright text-[11px] tabular-nums font-bold">
                       FAQ #{idx + 1}
                     </span>
                     <div className="flex items-center gap-1">
@@ -1522,7 +1522,7 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                         disabled={idx === 0}
                         onClick={() => handleMoveFaq(idx, 'UP')}
                         title="Đẩy câu hỏi lên"
-                        className="p-1.5 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] disabled:opacity-40 cursor-pointer"
+                        className="p-1.5 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand disabled:opacity-40 cursor-pointer"
                       >
                         <ArrowUp className="w-3.5 h-3.5" />
                       </button>
@@ -1531,7 +1531,7 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                         disabled={idx === form.faqs.length - 1}
                         onClick={() => handleMoveFaq(idx, 'DOWN')}
                         title="Hạ câu hỏi xuống"
-                        className="p-1.5 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] disabled:opacity-40 cursor-pointer"
+                        className="p-1.5 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand disabled:opacity-40 cursor-pointer"
                       >
                         <ArrowDown className="w-3.5 h-3.5" />
                       </button>
@@ -1540,7 +1540,7 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                         disabled={form.faqs.length <= 1}
                         onClick={() => handleDeleteFaq(idx)}
                         title="Xóa câu hỏi này"
-                        className="p-1.5 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-rose-500 text-rose-500 disabled:opacity-40 cursor-pointer"
+                        className="p-1.5 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-rose-500 text-rose-500 disabled:opacity-40 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1552,7 +1552,7 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                     value={faq.question}
                     onChange={(e) => handleUpdateFaq(idx, { question: e.target.value })}
                     placeholder="Nhập câu hỏi thường gặp..."
-                    className="w-full px-3.5 py-2 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs sm:text-sm font-bold"
+                    className="w-full px-3.5 py-2 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card text-xs sm:text-sm font-bold"
                   />
 
                   <textarea
@@ -1560,7 +1560,7 @@ export const AdminSystemPolicyPanel: React.FC<AdminSystemPolicyPanelProps> = ({
                     value={faq.answer}
                     onChange={(e) => handleUpdateFaq(idx, { answer: e.target.value })}
                     placeholder="Nhập nội dung giải đáp chi tiết..."
-                    className="w-full px-3.5 py-2 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs sm:text-sm leading-relaxed"
+                    className="w-full px-3.5 py-2 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card text-xs sm:text-sm leading-relaxed"
                   />
                 </div>
               ))}

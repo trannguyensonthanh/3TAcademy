@@ -8,7 +8,6 @@ import {
   Maximize2,
   RotateCcw,
   RotateCw,
-  CheckCircle2,
   Sparkles,
   Loader2,
 } from 'lucide-react';
@@ -311,13 +310,10 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
     setMediaError('Không thể tải luồng video này. Vui lòng bấm Thử tải lại.');
   };
 
-  const progressPct =
-    durationSec > 0 ? Math.min(100, Math.round((currentSec / durationSec) * 100)) : 0;
-
   if (!activeSrc) {
     return (
-      <div className="rounded-2xl overflow-hidden bg-[#0F172A] border border-[#1E293B] shadow-md text-white select-none">
-        <div className="aspect-video bg-[#090F0C] flex flex-col items-center justify-center p-8 text-center space-y-3">
+      <div className="rounded-2xl overflow-hidden bg-ink border border-slate-deep shadow-raised text-white select-none">
+        <div className="aspect-video bg-canvas-dark flex flex-col items-center justify-center p-8 text-center space-y-3">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300">
             Chưa có video bài giảng
           </div>
@@ -336,7 +332,7 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
   return (
     <div
       ref={containerRef}
-      className="rounded-2xl overflow-hidden bg-[#0F172A] border border-[#1E293B] shadow-md text-white select-none"
+      className="rounded-2xl overflow-hidden bg-ink border border-slate-deep shadow-raised text-white select-none"
     >
       {/* 16:9 Video Viewport */}
       <div className="relative aspect-video bg-black flex items-center justify-center">
@@ -380,24 +376,17 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
           className="w-full h-full object-contain cursor-pointer"
         />
 
-        {/* Top Bar Overlay */}
-        <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-black/75 border border-white/15 font-mono text-[11px] text-[#34D399]">
-            <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
-            <span>VIDEO BÀI GIẢNG HD · LƯU TIẾN ĐỘ TỰ ĐỘNG</span>
+        {/* Subtle anti-piracy watermark (unobtrusive, top-right) */}
+        {watermarkText && (
+          <span className="absolute top-3 right-4 pointer-events-none text-[10px] text-white/35 max-w-[45%] truncate">
+            {watermarkText}
           </span>
+        )}
 
-          {watermarkText && (
-            <span className="px-2.5 py-1 rounded-md bg-black/60 border border-white/10 font-mono text-[11px] text-white/80">
-              {watermarkText}
-            </span>
-          )}
-        </div>
-
-        {/* Resume Toast */}
+        {/* Resume Toast — clean pill, auto-dismisses */}
         {resumeToast && (
-          <div className="absolute top-12 left-3 px-3 py-1.5 rounded-lg bg-[#064E3B]/90 border border-[#10B981]/50 text-xs font-mono text-[#A7F3D0] flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-[#34D399]" />
+          <div className="absolute top-3 left-3 px-3 py-1.5 rounded-lg bg-black/70 backdrop-blur-sm text-xs text-white flex items-center gap-1.5 pointer-events-none">
+            <Sparkles className="w-3.5 h-3.5 text-brand-bright shrink-0" />
             <span>{resumeToast}</span>
           </div>
         )}
@@ -406,7 +395,7 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
         {isBuffering && !mediaError && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/20">
             <div className="px-4 py-2 rounded-xl bg-black/75 border border-white/15 flex items-center gap-2 text-xs font-medium text-white">
-              <Loader2 className="w-4 h-4 text-[#10B981] animate-spin" />
+              <Loader2 className="w-4 h-4 text-brand animate-spin" />
               <span>Đang tải video bài giảng...</span>
             </div>
           </div>
@@ -420,7 +409,7 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
             aria-label="Phát bài giảng"
             className="group relative z-10 flex flex-col items-center gap-2.5 px-6 py-4 rounded-2xl bg-black/65 hover:bg-black/80 border border-white/20 transition-all cursor-pointer"
           >
-            <div className="w-14 h-14 rounded-full bg-[#10B981] group-hover:bg-[#059669] flex items-center justify-center shadow-lg transition-transform group-hover:scale-105">
+            <div className="w-14 h-14 rounded-full bg-brand group-hover:bg-brand-hover flex items-center justify-center shadow-raised transition-transform group-hover:scale-105">
               <Play className="w-6 h-6 text-white fill-current ml-0.5" />
             </div>
             <span className="text-xs font-bold text-white max-w-md text-center line-clamp-1">
@@ -443,7 +432,7 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
                   vid.load();
                 }
               }}
-              className="px-4 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer"
             >
               Thử tải lại video bài giảng
             </button>
@@ -463,7 +452,7 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
       </div>
 
       {/* Interactive Timeline & Controls Bar */}
-      <div className="p-3.5 bg-[#0F172A] border-t border-white/10 space-y-3">
+      <div className="p-3.5 bg-ink border-t border-white/10 space-y-3">
         {/* Seek Slider + Chapter Markers */}
         <div className="space-y-1.5">
           <input
@@ -473,14 +462,13 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
             value={Math.min(currentSec, Math.max(durationSec, 1))}
             onChange={(e) => handleSeekTo(Number(e.target.value))}
             aria-label="Thanh thời gian bài giảng"
-            className="w-full accent-[#10B981] cursor-pointer h-1.5 rounded-lg"
+            className="w-full accent-brand cursor-pointer h-1.5 rounded-lg"
           />
 
-          <div className="flex items-center justify-between text-[11px] font-mono text-[#94A3B8]">
-            <span>
-              {formatTimestamp(currentSec)} / {formatTimestamp(durationSec)} ({progressPct}%)
+          <div className="flex items-center justify-between text-[11px] text-white/55">
+            <span className="tabular-nums">
+              {formatTimestamp(currentSec)} / {formatTimestamp(durationSec)}
             </span>
-            <span>Tốc độ phát: {playbackRate}x</span>
           </div>
         </div>
 
@@ -490,7 +478,7 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
             <button
               type="button"
               onClick={() => void handleTogglePlay()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer"
             >
               {isPlaying ? (
                 <>
@@ -509,7 +497,7 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
               type="button"
               onClick={() => handleSkipBy(-10)}
               title="Lùi 10 giây"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-mono cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>-10s</span>
@@ -519,7 +507,7 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
               type="button"
               onClick={() => handleSkipBy(10)}
               title="Tiến 10 giây"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-mono cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs cursor-pointer"
             >
               <RotateCw className="w-3.5 h-3.5" />
               <span>+10s</span>
@@ -536,7 +524,7 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
                 {isMuted ? (
                   <VolumeX className="w-3.5 h-3.5 text-rose-400" />
                 ) : (
-                  <Volume2 className="w-3.5 h-3.5 text-[#34D399]" />
+                  <Volume2 className="w-3.5 h-3.5 text-brand-bright" />
                 )}
               </button>
               <input
@@ -547,7 +535,7 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
                 value={isMuted ? 0 : volume}
                 onChange={(e) => handleVolumeSlider(Number(e.target.value))}
                 aria-label="Âm lượng"
-                className="w-20 accent-[#10B981] cursor-pointer h-1"
+                className="w-20 accent-brand cursor-pointer h-1"
               />
             </div>
           </div>
@@ -559,10 +547,10 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
                 key={rate}
                 type="button"
                 onClick={() => handleSpeedChange(rate)}
-                className={`px-2 py-1 rounded text-[11px] font-mono cursor-pointer ${
+                className={`px-2 py-1 rounded text-[11px] cursor-pointer ${
                   playbackRate === rate
-                    ? 'bg-[#10B981] text-white font-bold'
-                    : 'bg-white/10 text-[#94A3B8] hover:text-white'
+                    ? 'bg-brand text-white font-bold'
+                    : 'bg-white/10 text-white/60 hover:text-white'
                 }`}
               >
                 {rate}x
@@ -573,7 +561,7 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
               type="button"
               onClick={() => void handleTogglePiP()}
               title="Thu nhỏ góc màn hình (PiP)"
-              className="px-2.5 py-1 rounded bg-white/10 hover:bg-white/15 text-[11px] font-mono text-white/90 cursor-pointer"
+              className="px-2.5 py-1 rounded bg-white/10 hover:bg-white/15 text-[11px] text-white/90 cursor-pointer"
             >
               PiP
             </button>
@@ -592,7 +580,7 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
         {/* Chapter Quick-Jump Pills */}
         {chapters.length > 0 && (
           <div className="pt-2 border-t border-white/10 flex items-center gap-2 overflow-x-auto pb-1">
-            <span className="text-[11px] font-mono text-[#94A3B8] shrink-0">Mốc bài giảng:</span>
+            <span className="text-[11px] text-white/45 shrink-0">Chương:</span>
             {chapters.map((chap) => {
               const isCurrentChap =
                 currentSec >= chap.startSec && currentSec <= chap.endSec;
@@ -601,13 +589,14 @@ export const SessionVideoPlayer: React.FC<SessionVideoPlayerProps> = ({
                   key={chap.id}
                   type="button"
                   onClick={() => handleSeekTo(chap.startSec, chap.label)}
-                  className={`px-2.5 py-1 rounded-lg font-mono text-[11px] shrink-0 transition-colors cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-lg text-[11px] shrink-0 transition-colors cursor-pointer ${
                     isCurrentChap
-                      ? 'bg-[#10B981] text-white font-bold'
-                      : 'bg-white/10 text-[#CBD5E1] hover:bg-white/15'
+                      ? 'bg-brand text-white font-semibold'
+                      : 'bg-white/10 text-white/70 hover:bg-white/15'
                   }`}
                 >
-                  [{formatTimestamp(chap.startSec)}] {chap.title}
+                  <span className="tabular-nums opacity-70 mr-1">{formatTimestamp(chap.startSec)}</span>
+                  {chap.title}
                 </button>
               );
             })}

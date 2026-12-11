@@ -11,6 +11,7 @@ import {
 import { useAcademy } from '../context/AcademyContext';
 import { assessmentApi, StudentSafePromptConfigItem } from '../services/assessment.api';
 import { useAsyncQuery } from '../hooks/useAsyncData';
+import { stripLeadingQuestionLabel } from '../utils/questionText';
 
 const FALLBACK_SINGLE_QUESTION: StudentSafePromptConfigItem = {
   number: 1,
@@ -65,7 +66,7 @@ export const AssessmentRoomView: React.FC<{ assessmentId: string }> = ({ assessm
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
 
   const [remainingSeconds, setRemainingSeconds] = useState<number>(15 * 60);
-  const [autoSaveText, setAutoSaveText] = useState<string>('Chưa chọn đáp án — Hệ thống tự động lưu khi bạn tích chọn');
+  const [autoSaveText, setAutoSaveText] = useState<string>('Tự động lưu khi bạn chọn đáp án');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -136,8 +137,8 @@ export const AssessmentRoomView: React.FC<{ assessmentId: string }> = ({ assessm
   if (isAssessmentLoading && questions.length === 0) {
     return (
       <div className="max-w-xl mx-auto px-6 py-20 text-center space-y-3">
-        <div className="w-8 h-8 rounded-full border-2 border-[#10B981] border-t-transparent animate-spin mx-auto" />
-        <p className="text-sm font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+        <div className="w-8 h-8 rounded-full border-2 border-brand border-t-transparent animate-spin mx-auto" />
+        <p className="text-sm font-semibold text-ink dark:text-ink-dark">
           Đang tải đề kiểm tra...
         </p>
       </div>
@@ -147,13 +148,13 @@ export const AssessmentRoomView: React.FC<{ assessmentId: string }> = ({ assessm
   if (assessmentError && questions.length === 0) {
     return (
       <div className="max-w-xl mx-auto px-6 py-16 text-center space-y-4">
-        <h1 className="text-lg font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+        <h1 className="text-lg font-bold text-ink dark:text-ink-dark">
           {assessmentError}
         </h1>
         <button
           type="button"
           onClick={() => navigate('/app')}
-          className="px-5 py-2.5 rounded-xl bg-[#10B981] text-white text-xs font-semibold cursor-pointer"
+          className="px-5 py-2.5 rounded-xl bg-brand text-white text-xs font-semibold cursor-pointer"
         >
           Quay lại Góc học tập
         </button>
@@ -166,9 +167,9 @@ export const AssessmentRoomView: React.FC<{ assessmentId: string }> = ({ assessm
   const isLockedFinalRetake = isFinalExam && assessmentPayload.isRetakeLocked;
 
   return (
-    <div className="min-h-screen bg-[#F7FBF9] dark:bg-[#090F0C] text-[#0F172A] dark:text-[#ECFDF5] pb-24">
+    <div className="min-h-screen bg-canvas dark:bg-canvas-dark text-ink dark:text-ink-dark pb-24">
       {/* Sticky Top Header Bar */}
-      <div className="bg-white dark:bg-[#111A15] border-b border-[#E2ECE7] dark:border-[#1E2D24] px-6 py-3.5 sticky top-0 z-30">
+      <div className="bg-white dark:bg-surface-dark border-b border-line dark:border-line-dark px-6 py-3.5 sticky top-0 z-30">
         <div className="max-w-[1280px] mx-auto flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -178,17 +179,17 @@ export const AssessmentRoomView: React.FC<{ assessmentId: string }> = ({ assessm
                   ? navigate(`/app/cohorts/${session.cohortId}/sessions/${session.id}`)
                   : navigate('/app')
               }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs font-semibold cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-brand text-xs font-semibold cursor-pointer shrink-0"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-[#10B981]" />
+              <ArrowLeft className="w-3.5 h-3.5 text-brand" />
               <span>Quay lại bài giảng</span>
             </button>
 
             <div className="min-w-0">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#10B981]">
+              <div className="text-[11px] font-bold text-brand">
                 {isFinalExam
-                  ? `BÀI THI TỐT NGHIỆP CUỐI KHÓA (${questions.length} CÂU TRẮC NGHIỆM)`
-                  : `BÀI KIỂM TRA MỞ KHÓA BUỔI ${session?.sessionOrder || ''} (${questions.length} CÂU TRẮC NGHIỆM)`}
+                  ? `Thi tốt nghiệp cuối khóa · ${questions.length} câu trắc nghiệm`
+                  : `Kiểm tra mở khóa buổi ${session?.sessionOrder || ''} · ${questions.length} câu trắc nghiệm`}
               </div>
               <h1 className="text-sm sm:text-base font-bold truncate">
                 {assessmentPayload.title ||
@@ -200,13 +201,13 @@ export const AssessmentRoomView: React.FC<{ assessmentId: string }> = ({ assessm
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <span className="inline-flex items-center gap-1.5 text-xs text-[#059669] dark:text-[#34D399] font-medium">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
+            <span className="inline-flex items-center gap-1.5 text-xs text-brand-hover dark:text-brand-bright font-medium">
+              <CheckCircle2 className="w-3.5 h-3.5 text-brand" />
               <span>{autoSaveText}</span>
             </span>
 
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] font-mono text-xs font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-              <Clock className="w-3.5 h-3.5 text-[#10B981]" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark tabular-nums text-xs font-bold text-ink dark:text-ink-dark">
+              <Clock className="w-3.5 h-3.5 text-brand" />
               <span>Thời gian còn lại: {formatTimer(remainingSeconds)}</span>
             </span>
 
@@ -214,7 +215,7 @@ export const AssessmentRoomView: React.FC<{ assessmentId: string }> = ({ assessm
               <button
                 type="button"
                 onClick={handleSubmitInstantMcq}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-bold shadow-card cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>{isSubmitting ? 'Đang chấm điểm...' : 'Nộp bài'}</span>
@@ -227,23 +228,23 @@ export const AssessmentRoomView: React.FC<{ assessmentId: string }> = ({ assessm
       {/* Main Content */}
       {isLockedFinalRetake ? (
         <div className="max-w-3xl mx-auto px-6 pt-12">
-          <div className="rounded-2xl bg-white dark:bg-[#111A15] border-2 border-[#10B981] p-8 text-center space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-[#D1FAE5] dark:bg-emerald-950 text-[#059669] dark:text-[#34D399] flex items-center justify-center mx-auto">
+          <div className="rounded-2xl bg-white dark:bg-surface-dark border-2 border-brand p-8 text-center space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-brand-soft dark:bg-brand-soft-dark text-brand-hover dark:text-brand-bright flex items-center justify-center mx-auto">
               <Lock className="w-6 h-6" />
             </div>
             <h2 className="text-xl font-bold">
               Bạn đã hoàn thành kỳ thi tốt nghiệp cuối khóa &amp; Nhận Chứng chỉ
             </h2>
-            <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] max-w-xl mx-auto leading-relaxed">
-              Để đảm bảo tính minh bạch của kết quả sát hạch và văn bằng tốt nghiệp, bài thi cuối khóa đã được khóa sau khi bạn vượt qua.
+            <p className="text-xs sm:text-sm text-muted dark:text-muted-dark max-w-xl mx-auto leading-relaxed">
+              Bài thi cuối khóa đã khóa sau khi bạn vượt qua.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => navigate(`/app/assessments/${assessmentId}/results`)}
-                className="px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-bold cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-bold cursor-pointer"
               >
-                Xem bảng điểm &amp; Chứng chỉ của bạn →
+                Xem bảng điểm &amp; Chứng chỉ của bạn
               </button>
             </div>
           </div>
@@ -251,12 +252,12 @@ export const AssessmentRoomView: React.FC<{ assessmentId: string }> = ({ assessm
       ) : (
         <div className="max-w-[1280px] mx-auto px-6 pt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Question Navigator */}
-          <aside className="lg:col-span-3 rounded-2xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-5 space-y-4 lg:sticky lg:top-20">
+          <aside className="lg:col-span-3 rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-5 space-y-4 lg:sticky lg:top-20">
             <div className="flex items-center justify-between">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
+              <h2 className="text-xs font-bold text-muted dark:text-muted-dark">
                 Danh sách {questions.length} câu hỏi
               </h2>
-              <span className="font-mono text-xs font-bold text-[#10B981]">
+              <span className="tabular-nums text-xs font-bold text-brand">
                 {answeredCount}/{questions.length} đã chọn
               </span>
             </div>
@@ -270,12 +271,12 @@ export const AssessmentRoomView: React.FC<{ assessmentId: string }> = ({ assessm
                     key={q.number}
                     type="button"
                     onClick={() => setCurrentIdx(idx)}
-                    className={`py-2.5 rounded-xl font-mono text-xs font-bold border transition-all cursor-pointer ${
+                    className={`py-2.5 rounded-xl tabular-nums text-xs font-bold border transition-all cursor-pointer ${
                       isCurrent
-                        ? 'bg-[#0F172A] dark:bg-white text-white dark:text-[#0F172A] border-[#10B981] ring-2 ring-[#10B981]/30'
+                        ? 'bg-ink dark:bg-white text-white dark:text-ink border-brand ring-2 ring-brand/30'
                         : hasChosen
-                        ? 'bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 border-[#10B981]'
-                        : 'bg-[#F7FBF9] dark:bg-[#090F0C] border-[#E2ECE7] dark:border-[#1E2D24]'
+                        ? 'bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright border-brand'
+                        : 'bg-canvas dark:bg-canvas-dark border-line dark:border-line-dark'
                     }`}
                   >
                     {q.number}
@@ -284,12 +285,12 @@ export const AssessmentRoomView: React.FC<{ assessmentId: string }> = ({ assessm
               })}
             </div>
 
-            <div className="pt-3 border-t border-[#E2ECE7] dark:border-[#1E2D24] space-y-2 text-[11px] text-[#475569] dark:text-[#94A3B8]">
-              <div className="font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+            <div className="pt-3 border-t border-line dark:border-line-dark space-y-2 text-[11px] text-muted dark:text-muted-dark">
+              <div className="font-semibold text-ink dark:text-ink-dark">
                 Hình thức làm bài thống nhất:
               </div>
               <p>
-                • 100% Trắc nghiệm chọn 1 đáp án đúng trong 4 lựa chọn (<strong>A, B, C, D</strong>).
+                • Chọn 1 đáp án đúng cho mỗi câu.
               </p>
               <p>
                 • Chấm điểm tự động ngay lập tức khi bạn bấm Nộp bài.
@@ -307,19 +308,19 @@ export const AssessmentRoomView: React.FC<{ assessmentId: string }> = ({ assessm
                 {submitError}
               </div>
             )}
-            <article className="rounded-2xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-6 sm:p-8 space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#E2ECE7] dark:border-[#1E2D24]">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 font-mono text-xs font-bold">
-                  <Award className="w-3.5 h-3.5 text-[#10B981]" />
+            <article className="rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-6 sm:p-8 space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-line dark:border-line-dark">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright tabular-nums text-xs font-bold">
+                  <Award className="w-3.5 h-3.5 text-brand" />
                   <span>{currentQuestion.scenarioTag}</span>
                 </span>
-                <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
+                <span className="text-xs font-semibold text-muted dark:text-muted-dark">
                   Kỹ năng đánh giá: {currentQuestion.skillName}
                 </span>
               </div>
 
-              <h2 className="text-base sm:text-xl font-bold text-[#0F172A] dark:text-[#ECFDF5] leading-snug">
-                Câu {currentQuestion.number}: {currentQuestion.prompt}
+              <h2 className="text-base sm:text-xl font-bold text-ink dark:text-ink-dark leading-snug">
+                Câu {currentQuestion.number}: {stripLeadingQuestionLabel(currentQuestion.prompt)}
               </h2>
 
               {/* 4 Radio Options A, B, C, D */}
@@ -334,15 +335,15 @@ export const AssessmentRoomView: React.FC<{ assessmentId: string }> = ({ assessm
                       onClick={() => handleSelectOption(currentQuestion.number, optIdx)}
                       className={`w-full text-left p-4 rounded-xl border transition-all flex items-start gap-3.5 cursor-pointer ${
                         chosen
-                          ? 'bg-[#D1FAE5]/60 dark:bg-emerald-950/70 border-2 border-[#10B981] text-[#0F172A] dark:text-white font-semibold'
-                          : 'bg-[#F7FBF9] dark:bg-[#090F0C] border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981]'
+                          ? 'bg-brand-soft/60 dark:bg-brand-soft-dark border-2 border-brand text-ink dark:text-white font-semibold'
+                          : 'bg-canvas dark:bg-canvas-dark border-line dark:border-line-dark hover:border-brand'
                       }`}
                     >
                       <span
-                        className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-mono font-bold shrink-0 mt-0.5 ${
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs tabular-nums font-bold shrink-0 mt-0.5 ${
                           chosen
-                            ? 'bg-[#10B981] text-white'
-                            : 'bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24]'
+                            ? 'bg-brand text-white'
+                            : 'bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card'
                         }`}
                       >
                         {letter}
@@ -354,12 +355,12 @@ export const AssessmentRoomView: React.FC<{ assessmentId: string }> = ({ assessm
               </div>
 
               {/* Bottom Navigation */}
-              <div className="pt-5 border-t border-[#E2ECE7] dark:border-[#1E2D24] flex flex-wrap items-center justify-between gap-3">
+              <div className="pt-5 border-t border-line dark:border-line-dark flex flex-wrap items-center justify-between gap-3">
                 <button
                   type="button"
                   disabled={currentIdx === 0}
                   onClick={() => setCurrentIdx((prev) => Math.max(0, prev - 1))}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#E2ECE7] dark:border-[#1E2D24] bg-[#F7FBF9] dark:bg-[#090F0C] text-xs font-semibold disabled:opacity-40 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-line dark:border-line-dark bg-canvas dark:bg-canvas-dark text-xs font-semibold disabled:opacity-40 cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Câu trước</span>
@@ -372,7 +373,7 @@ export const AssessmentRoomView: React.FC<{ assessmentId: string }> = ({ assessm
                       onClick={() =>
                         setCurrentIdx((prev) => Math.min(questions.length - 1, prev + 1))
                       }
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs font-bold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-brand text-xs font-bold cursor-pointer"
                     >
                       <span>Câu tiếp theo</span>
                       <ArrowRight className="w-4 h-4" />
@@ -382,7 +383,7 @@ export const AssessmentRoomView: React.FC<{ assessmentId: string }> = ({ assessm
                   <button
                     type="button"
                     onClick={handleSubmitInstantMcq}
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-bold shadow-sm cursor-pointer"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-bold shadow-card cursor-pointer"
                   >
                     <Send className="w-4 h-4" />
                     <span>Nộp bài &amp; Xem kết quả ngay</span>

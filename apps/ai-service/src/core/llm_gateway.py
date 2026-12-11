@@ -565,7 +565,7 @@ class LLMGateway:
                 f"{settings.VLLM_API_BASE.rstrip('/')}/chat/completions",
                 headers=headers,
                 json={
-                    "model": "Qwen/Qwen2.5-7B-Instruct",
+                    "model": settings.VLLM_MODEL,
                     "messages": [
                         {"role": "system", "content": system_instruction},
                         {"role": "user", "content": prompt},

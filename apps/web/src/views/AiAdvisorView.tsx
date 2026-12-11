@@ -31,7 +31,7 @@ export const AiAdvisorView: React.FC = () => {
     {
       id: 'welcome-ai',
       sender: 'AI',
-      text: 'Chào bạn! Mình là Trợ lý tư vấn lộ trình học của 3T Academy. Bạn đang làm việc ở vị trí nào và mong muốn làm chủ nhóm kỹ năng thực tế nào (Trí tuệ nhân tạo & AI, Lập trình Backend & Hệ thống, Kỹ thuật Dữ liệu hay Lập trình Nền tảng)?',
+      text: 'Chào bạn! Mình là trợ lý tư vấn lộ trình của 3T Academy. Bạn muốn học hướng nào, hoặc đang ở trình độ nào?',
       recommendedCohortCodes: [],
       timestamp: 'Vừa xong',
     },
@@ -105,15 +105,15 @@ export const AiAdvisorView: React.FC = () => {
   return (
     <div className="max-w-[1040px] mx-auto px-6 py-10 space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-5">
         <div className="flex items-center gap-3.5">
           <AiTutorCompanionSticker className="w-12 h-12 shrink-0" />
           <div>
-            <h1 className="text-xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-              Trợ Lý AI Tư Vấn Chọn Lớp &amp; Lộ Trình Học Phù Hợp
+            <h1 className="text-xl font-bold text-ink dark:text-ink-dark">
+              Trợ lý AI tư vấn lộ trình
             </h1>
-            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-              Mình giúp bạn chọn lớp có lịch học buổi tối vừa vặn, đúng trình độ hiện tại và mục tiêu công việc của bạn nhé.
+            <p className="text-sm text-muted dark:text-muted-dark">
+              Gợi ý lớp đúng trình độ, hợp lịch và mục tiêu của bạn.
             </p>
           </div>
         </div>
@@ -130,7 +130,7 @@ export const AiAdvisorView: React.FC = () => {
               },
             ])
           }
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-medium text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white cursor-pointer whitespace-nowrap self-start sm:self-auto"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-line dark:border-line-dark text-xs font-medium text-muted dark:text-muted-dark hover:text-ink dark:hover:text-white cursor-pointer whitespace-nowrap self-start sm:self-auto"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>Làm mới hội thoại</span>
@@ -139,8 +139,8 @@ export const AiAdvisorView: React.FC = () => {
 
       {/* Quick Prompt Chips */}
       <div className="space-y-2">
-        <div className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
-          Câu hỏi phổ biến từ học viên (Nhấn để hỏi nhanh):
+        <div className="text-xs font-semibold text-muted dark:text-muted-dark">
+          Câu hỏi phổ biến:
         </div>
         <div className="flex flex-wrap gap-2">
           {QUICK_PROMPTS.map((prompt) => (
@@ -148,7 +148,7 @@ export const AiAdvisorView: React.FC = () => {
               key={prompt}
               type="button"
               onClick={() => generateAdvisorReply(prompt)}
-              className="text-left px-3.5 py-2 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs font-medium text-[#0F172A] dark:text-[#ECFDF5] transition-colors cursor-pointer"
+              className="text-left px-3.5 py-2 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand text-xs font-medium text-ink dark:text-ink-dark transition-colors cursor-pointer"
             >
               “{prompt}”
             </button>
@@ -157,7 +157,7 @@ export const AiAdvisorView: React.FC = () => {
       </div>
 
       {/* Conversation Thread */}
-      <div className="rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-6">
+      <div className="rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-6 space-y-6">
         <div className="space-y-6 max-h-[540px] overflow-y-auto pr-1">
           {messages.map((msg) => {
             const isAi = msg.sender === 'AI';
@@ -175,15 +175,15 @@ export const AiAdvisorView: React.FC = () => {
                 <div
                   className={`max-w-2xl rounded-xl p-4 space-y-4 ${
                     isAi
-                      ? 'bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-[#0F172A] dark:text-[#ECFDF5]'
-                      : 'bg-[#10B981] text-white'
+                      ? 'bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-ink dark:text-ink-dark'
+                      : 'bg-brand text-white'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-4 text-[11px] opacity-80">
                     <span className="font-semibold">
-                      {isAi ? 'Trợ Lý AI Tuyển Sinh 3T Academy' : 'Bạn (Học viên tìm hiểu)'}
+                      {isAi ? 'Trợ lý AI' : 'Bạn'}
                     </span>
-                    <span className="font-mono">{msg.timestamp}</span>
+                    <span className="tabular-nums">{msg.timestamp}</span>
                   </div>
 
                   <FormattedChatMessage text={msg.text} isUser={!isAi} />
@@ -196,59 +196,56 @@ export const AiAdvisorView: React.FC = () => {
                         return (
                           <div
                             key={ch.id}
-                            className="rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-3.5 flex flex-col justify-between space-y-3"
+                            className="rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-3.5 flex flex-col justify-between space-y-3"
                           >
                             <div className="space-y-1.5">
                               <div className="flex items-center justify-between text-[11px]">
-                                <span className="font-mono font-bold text-[#059669] dark:text-[#34D399]">
+                                <span className="tabular-nums font-bold text-brand-hover dark:text-brand-bright">
                                   {ch.code}
                                 </span>
-                                <span className="text-[#475569] dark:text-[#94A3B8]">
-                                  Phiên bản {ch.curriculumVersion}
-                                </span>
                               </div>
-                              <div className="text-xs font-bold text-[#0F172A] dark:text-[#ECFDF5] line-clamp-2">
+                              <div className="text-xs font-bold text-ink dark:text-ink-dark line-clamp-2">
                                 {course?.title ?? ch.name}
                               </div>
-                              <div className="space-y-1 text-[11px] text-[#475569] dark:text-[#94A3B8] pt-1">
+                              <div className="space-y-1 text-[11px] text-muted dark:text-muted-dark pt-1">
                                 <div className="flex items-center gap-1.5">
-                                  <Calendar className="w-3 h-3 text-[#10B981]" />
+                                  <Calendar className="w-3 h-3 text-brand" />
                                   <span>Khai giảng: {ch.startDate}</span>
                                 </div>
                                 <div className="flex items-center gap-1.5">
-                                  <Clock className="w-3 h-3 text-[#10B981]" />
+                                  <Clock className="w-3 h-3 text-brand" />
                                   <span>{formatScheduleSlots(ch.scheduleSlots)}</span>
                                 </div>
                                 <div className="flex items-center gap-1.5">
-                                  <Users className="w-3 h-3 text-[#10B981]" />
+                                  <Users className="w-3 h-3 text-brand" />
                                   <span>Đã ghi danh: {ch.enrolledCount} học viên</span>
                                 </div>
                               </div>
 
                               {/* Instructor miniature */}
                               {ch.staff[0] && (
-                                <div className="flex items-center gap-2 pt-1.5 border-t border-[#E2ECE7] dark:border-[#1E2D24]">
+                                <div className="flex items-center gap-2 pt-1.5 border-t border-line dark:border-line-dark">
                                   <AvatarWithFallback
                                     src={ch.staff[0].avatarUrl}
                                     name={ch.staff[0].fullName}
                                     className="w-5 h-5 rounded-full"
                                   />
-                                  <span className="text-[11px] text-[#0F172A] dark:text-[#ECFDF5] truncate">
+                                  <span className="text-[11px] text-ink dark:text-ink-dark truncate">
                                     GV: {ch.staff[0].fullName}
                                   </span>
                                 </div>
                               )}
                             </div>
 
-                            <div className="pt-2.5 border-t border-[#E2ECE7] dark:border-[#1E2D24] flex items-center justify-between gap-2">
-                              <span className="font-mono text-xs font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                            <div className="pt-2.5 border-t border-line dark:border-line-dark flex items-center justify-between gap-2">
+                              <span className="tabular-nums text-xs font-bold text-ink dark:text-ink-dark">
                                 {ch.tuitionVnd == null ? 'Chưa có học phí' : ch.tuitionVnd === 0 ? 'Miễn phí' : formatVnd(ch.tuitionVnd)}
                               </span>
                               {role === 'GUEST' ? (
                                 <button
                                   type="button"
                                   onClick={() => navigate('/login')}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#10B981] hover:bg-[#059669] text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shadow-xs"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-brand hover:bg-brand-hover text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shadow-card"
                                 >
                                   <LogIn className="w-3.5 h-3.5" />
                                   <span>Đăng nhập để ghi danh</span>
@@ -258,7 +255,7 @@ export const AiAdvisorView: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => navigate(`/app/cohorts/${ch.id}`)}
-                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
                                   >
                                     <span>Vào lớp học</span>
                                     <ArrowRight className="w-3 h-3" />
@@ -267,7 +264,7 @@ export const AiAdvisorView: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => navigate(`/checkout/${ch.code}`)}
-                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-[#10B981] hover:bg-[#059669] text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shadow-xs"
+                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-brand hover:bg-brand-hover text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shadow-card"
                                   >
                                     <span>Ghi danh ngay</span>
                                     <ArrowRight className="w-3 h-3" />
@@ -282,7 +279,7 @@ export const AiAdvisorView: React.FC = () => {
                                       navigate(`/courses/${matchedCourse.slug}?cohort=${ch.code}`);
                                     }
                                   }}
-                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
                                 >
                                   <span>Xem chi tiết</span>
                                   <ArrowRight className="w-3 h-3" />
@@ -300,9 +297,9 @@ export const AiAdvisorView: React.FC = () => {
           })}
 
           {isStreaming && (
-            <div className="flex items-center gap-3 text-xs text-[#059669] dark:text-[#34D399] font-medium">
+            <div className="flex items-center gap-3 text-xs text-brand-hover dark:text-brand-bright font-medium">
               <AiTutorCompanionSticker className="w-7 h-7 animate-pulse" />
-              <span>AI Advisor đang đối chiếu lịch khai giảng và chương trình học...</span>
+              <span>Đang tìm lớp phù hợp...</span>
             </div>
           )}
         </div>
@@ -310,7 +307,7 @@ export const AiAdvisorView: React.FC = () => {
         {/* Input Form */}
         <form
           onSubmit={handleSubmit}
-          className="pt-4 border-t border-[#E2ECE7] dark:border-[#1E2D24] flex gap-2.5"
+          className="pt-4 border-t border-line dark:border-line-dark flex gap-2.5"
         >
           <input
             type="text"
@@ -318,11 +315,11 @@ export const AiAdvisorView: React.FC = () => {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Nhập mục tiêu của bạn (VD: Mình biết SQL và Python cơ bản, muốn học RAG thực chiến)..."
-            className="flex-1 px-4 py-2.5 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs sm:text-sm text-[#0F172A] dark:text-[#ECFDF5] focus:outline-2 focus:outline-emerald-500"
+            className="flex-1 px-4 py-2.5 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs sm:text-sm text-ink dark:text-ink-dark focus:outline-2 focus:outline-brand"
           />
           <button
             type="submit"
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
             <Send className="w-3.5 h-3.5" />
             <span>Gửi câu hỏi</span>

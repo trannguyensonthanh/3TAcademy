@@ -5,6 +5,7 @@ import {
   Calendar,
   Users,
   ArrowRight,
+  Star,
   Cpu,
   Cloud,
   Database,
@@ -12,7 +13,7 @@ import {
 import { useAcademy } from '../context/AcademyContext';
 import { CourseCategoryItem } from '../types/domain';
 import { formatVnd, formatScheduleSlots } from '../utils/academyLogic';
-import { EmptyStateBotanicalIllustration } from '../components/BotanicalStickers';
+import { Button, EmptyState, CoverArt } from '../components/ui';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { catalogApi } from '../services/catalog.api';
 import { learningApi } from '../services/learning.api';
@@ -38,11 +39,11 @@ const DIFFICULTY_LABELS: Record<
   number,
   { label: string; shortLabel: string; colorClass: string }
 > = {
-  1: { label: 'Nhập môn', shortLabel: 'Nhập môn', colorClass: 'text-[#059669] dark:text-[#34D399]' },
-  2: { label: 'Cơ bản', shortLabel: 'Cơ bản', colorClass: 'text-[#059669] dark:text-[#34D399]' },
-  3: { label: 'Trung cấp', shortLabel: 'Trung cấp', colorClass: 'text-[#D97706] dark:text-[#FBBF24]' },
-  4: { label: 'Nâng cao', shortLabel: 'Nâng cao', colorClass: 'text-[#D97706] dark:text-[#FBBF24]' },
-  5: { label: 'Chuyên sâu', shortLabel: 'Chuyên sâu', colorClass: 'text-[#DC2626] dark:text-[#F87171]' },
+  1: { label: 'Nhập môn', shortLabel: 'Nhập môn', colorClass: 'text-brand-hover dark:text-brand-bright' },
+  2: { label: 'Cơ bản', shortLabel: 'Cơ bản', colorClass: 'text-brand-hover dark:text-brand-bright' },
+  3: { label: 'Trung cấp', shortLabel: 'Trung cấp', colorClass: 'text-warning-deep dark:text-warning-bright' },
+  4: { label: 'Nâng cao', shortLabel: 'Nâng cao', colorClass: 'text-warning-deep dark:text-warning-bright' },
+  5: { label: 'Chuyên sâu', shortLabel: 'Chuyên sâu', colorClass: 'text-danger-hover dark:text-danger-bright' },
 };
 
 function isAllCategoryItem(cat: CourseCategoryItem): boolean {
@@ -266,27 +267,24 @@ export const CoursesCatalogView: React.FC = () => {
   return (
     <div className="max-w-[1320px] mx-auto px-6 py-10">
       <div className="mb-8 space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-[#ECFDF5]">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink dark:text-ink-dark">
           Khóa học &amp; Lịch khai giảng
         </h1>
-        <p className="text-sm text-[#475569] dark:text-[#94A3B8]">
-          Chọn lĩnh vực, trình độ và lịch học phù hợp với mục tiêu của bạn.
-        </p>
       </div>
 
       <PersonalizedCourseRecommendationsSection variant="CATALOG_HERO" maxItems={3} />
 
       <div className="flex flex-col lg:flex-row gap-6 items-start">
         {/* Left Sidebar Filter (280px on desktop) */}
-        <aside className="w-full lg:w-[280px] shrink-0 rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-5 space-y-6">
-          <div className="flex items-center justify-between pb-3 border-b border-[#E2ECE7] dark:border-[#1E2D24]">
-            <h2 className="text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+        <aside className="w-full lg:w-[280px] shrink-0 rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-5 space-y-6">
+          <div className="flex items-center justify-between pb-3 border-b border-line dark:border-line-dark">
+            <h2 className="text-sm font-bold text-ink dark:text-ink-dark">
               Bộ lọc
             </h2>
             <button
               type="button"
               onClick={handleResetFilters}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#059669] dark:text-[#34D399] hover:underline cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 text-xs font-medium text-brand-hover dark:text-brand-bright hover:underline cursor-pointer whitespace-nowrap shrink-0"
             >
               <RotateCcw className="w-3 h-3" />
               <span>Đặt lại</span>
@@ -294,23 +292,23 @@ export const CoursesCatalogView: React.FC = () => {
           </div>
 
           {/* Toggle: Chỉ hiện khóa đang tuyển sinh */}
-          <div className="pb-4 border-b border-[#E2ECE7] dark:border-[#1E2D24]">
+          <div className="pb-4 border-b border-line dark:border-line-dark">
             <label className="flex items-center justify-between gap-3 cursor-pointer">
-              <span className="text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+              <span className="text-xs font-semibold text-ink dark:text-ink-dark">
                 Chỉ hiện khóa đang mở đăng ký
               </span>
               <input
                 type="checkbox"
                 checked={onlyOpeningCohorts}
                 onChange={(e) => setOnlyOpeningCohorts(e.target.checked)}
-                className="w-4 h-4 accent-[#10B981] rounded cursor-pointer"
+                className="w-4 h-4 accent-brand rounded cursor-pointer"
               />
             </label>
           </div>
 
           {/* Category Filter */}
           <div className="space-y-2">
-            <div className="text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+            <div className="text-xs font-semibold text-ink dark:text-ink-dark">
               Lĩnh vực
             </div>
             <div className="space-y-1">
@@ -319,12 +317,12 @@ export const CoursesCatalogView: React.FC = () => {
                 onClick={() => setSelectedCategory('ALL')}
                 className={`w-full flex items-center justify-between gap-2 text-left px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                   selectedCategory === 'ALL'
-                    ? 'bg-[#D1FAE5] dark:bg-emerald-950/90 text-[#065F46] dark:text-emerald-300 font-semibold'
-                    : 'text-[#475569] dark:text-[#94A3B8] hover:bg-[#F7FBF9] dark:hover:bg-white/5'
+                    ? 'bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright font-semibold'
+                    : 'text-muted dark:text-muted-dark hover:bg-canvas dark:hover:bg-white/5'
                 }`}
               >
                 <span className="truncate">Tất cả khóa học</span>
-                <span className="font-mono text-[11px] opacity-80 tabular-nums">
+                <span className="tabular-nums text-[11px] opacity-80 ">
                   {totalCourseCount}
                 </span>
               </button>
@@ -340,15 +338,15 @@ export const CoursesCatalogView: React.FC = () => {
                     onClick={() => setSelectedCategory(cat.name)}
                     className={`w-full flex items-center justify-between gap-2 text-left px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-[#D1FAE5] dark:bg-emerald-950/90 text-[#065F46] dark:text-emerald-300 font-semibold'
-                        : 'text-[#475569] dark:text-[#94A3B8] hover:bg-[#F7FBF9] dark:hover:bg-white/5'
+                        ? 'bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright font-semibold'
+                        : 'text-muted dark:text-muted-dark hover:bg-canvas dark:hover:bg-white/5'
                     }`}
                   >
                     <span className="inline-flex items-center gap-2 min-w-0">
-                      <CatIcon className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
+                      <CatIcon className="w-3.5 h-3.5 text-brand shrink-0" />
                       <span className="truncate">{cat.name}</span>
                     </span>
-                    <span className="font-mono text-[11px] opacity-80 tabular-nums shrink-0">
+                    <span className="tabular-nums text-[11px] opacity-80  shrink-0">
                       {countVal}
                     </span>
                   </button>
@@ -358,8 +356,8 @@ export const CoursesCatalogView: React.FC = () => {
           </div>
 
           {/* Difficulty Filter */}
-          <div className="space-y-2 pt-3 border-t border-[#E2ECE7] dark:border-[#1E2D24]">
-            <div className="text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+          <div className="space-y-2 pt-3 border-t border-line dark:border-line-dark">
+            <div className="text-xs font-semibold text-ink dark:text-ink-dark">
               Trình độ
             </div>
             <div className="space-y-1">
@@ -373,12 +371,12 @@ export const CoursesCatalogView: React.FC = () => {
                     onClick={() => setSelectedDifficulty(active ? null : lvl)}
                     className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#D1FAE5] dark:bg-emerald-950/90 text-[#065F46] dark:text-emerald-300 font-semibold'
-                        : 'text-[#475569] dark:text-[#94A3B8] hover:bg-[#F7FBF9] dark:hover:bg-white/5'
+                        ? 'bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright font-semibold'
+                        : 'text-muted dark:text-muted-dark hover:bg-canvas dark:hover:bg-white/5'
                     }`}
                   >
                     <span>{info.label}</span>
-                    <span className={`font-mono text-[11px] font-semibold tabular-nums ${info.colorClass}`}>
+                    <span className={`tabular-nums text-[11px] font-semibold  ${info.colorClass}`}>
                       {lvl}/5
                     </span>
                   </button>
@@ -388,8 +386,8 @@ export const CoursesCatalogView: React.FC = () => {
           </div>
 
           {/* Target Skills */}
-          <div className="space-y-2.5 pt-3 border-t border-[#E2ECE7] dark:border-[#1E2D24]">
-            <div className="text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+          <div className="space-y-2.5 pt-3 border-t border-line dark:border-line-dark">
+            <div className="text-xs font-semibold text-ink dark:text-ink-dark">
               Kỹ năng
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -402,8 +400,8 @@ export const CoursesCatalogView: React.FC = () => {
                     onClick={() => setSelectedSkill(active ? null : skill)}
                     className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       active
-                        ? 'bg-[#10B981] text-white font-semibold'
-                        : 'bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-[#0F172A] dark:text-[#ECFDF5] hover:border-[#10B981]'
+                        ? 'bg-brand text-white font-semibold'
+                        : 'bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-ink dark:text-ink-dark hover:border-brand'
                     }`}
                   >
                     {skill}
@@ -417,28 +415,28 @@ export const CoursesCatalogView: React.FC = () => {
         {/* Right Area: Search & Sort Bar + 3-Column Grid */}
         <div className="flex-1 min-w-0 space-y-6">
           {/* Top Search & Sort Bar */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-3">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-3">
             <div className="flex items-center gap-2.5 flex-1 px-2">
-              <Search className="w-4 h-4 text-[#10B981] shrink-0" />
+              <Search className="w-4 h-4 text-brand shrink-0" />
               <input
                 type="text"
                 aria-label="Tìm kiếm trong danh mục khóa học"
                 value={searchQueryGlobal}
                 onChange={(e) => setSearchQueryGlobal(e.target.value)}
-                placeholder="Tìm tên khóa học, kỹ năng (Python, AI, SQL) hoặc mã lớp..."
-                className="w-full bg-transparent text-xs sm:text-sm text-[#0F172A] dark:text-[#ECFDF5] placeholder:text-[#475569] dark:placeholder:text-[#94A3B8] focus:outline-none"
+                placeholder="Tìm khóa học hoặc kỹ năng..."
+                className="w-full bg-transparent text-sm text-ink dark:text-ink-dark placeholder:text-faint focus:outline-none"
               />
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <label htmlFor="catalog-sort" className="text-xs text-[#475569] dark:text-[#94A3B8]">
+              <label htmlFor="catalog-sort" className="text-xs text-muted dark:text-muted-dark">
                 Sắp xếp:
               </label>
               <select
                 id="catalog-sort"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                className="px-3 py-1.5 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-medium text-[#0F172A] dark:text-[#ECFDF5]"
+                className="px-3 py-1.5 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs font-medium text-ink dark:text-ink-dark"
               >
                 <option value="POPULAR">Phổ biến nhất</option>
                 <option value="PRICE_ASC">Học phí thấp đến cao</option>
@@ -449,24 +447,16 @@ export const CoursesCatalogView: React.FC = () => {
 
           {/* 3-Column Course Grid */}
           {filteredCourses.length === 0 ? (
-            <div className="rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-12 text-center space-y-4">
-              <EmptyStateBotanicalIllustration className="w-16 h-16 mx-auto" />
-              <div className="space-y-1">
-                <h3 className="text-base font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                  Không tìm thấy khóa học phù hợp
-                </h3>
-                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                  Thử bỏ bớt điều kiện lọc hoặc nhấn Đặt lại để xem toàn bộ các khóa học đang mở.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="px-4 py-2 rounded-lg bg-[#10B981] text-white text-xs font-semibold hover:bg-[#059669] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                Xem tất cả khóa học
-              </button>
-            </div>
+            <EmptyState
+              icon={<Search className="w-6 h-6" />}
+              title="Không tìm thấy khóa học phù hợp"
+              description="Thử bỏ bớt bộ lọc."
+              action={
+                <Button size="sm" onClick={handleResetFilters}>
+                  Xem tất cả khóa học
+                </Button>
+              }
+            />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
               {filteredCourses.map((course) => {
@@ -483,82 +473,68 @@ export const CoursesCatalogView: React.FC = () => {
                 return (
                   <article
                     key={course.id}
-                    className="rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-5 flex flex-col justify-between space-y-4 hover:border-[#10B981] transition-colors"
+                    onClick={() => navigate(`/courses/${course.slug}`)}
+                    className="group rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:shadow-raised hover:border-brand overflow-hidden flex flex-col cursor-pointer transition-all"
                   >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2 text-xs text-[#475569] dark:text-[#94A3B8]">
-                        <span className="truncate">{course.category}</span>
-                        <span className={`font-semibold shrink-0 ${diffInfo?.colorClass ?? ''}`}>
-                          {diffInfo?.shortLabel ?? `Cấp ${course.difficultyLevel}`}
-                        </span>
-                      </div>
-
-                      <h3 className="text-base font-bold text-[#0F172A] dark:text-[#ECFDF5] leading-snug">
-                        <a
-                          href={`/courses/${course.slug}`}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            navigate(`/courses/${course.slug}`);
-                          }}
-                          className="hover:text-[#059669] dark:hover:text-[#34D399]"
-                        >
-                          {course.title}
-                        </a>
-                      </h3>
-
-                      <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed line-clamp-3">
-                        {course.shortDescription}
-                      </p>
-
-                      {/* Skills summary line */}
-                      <div className="text-xs text-[#065F46] dark:text-emerald-300 font-medium pt-1 line-clamp-2">
-                        {course.skills.map((s) => s.name).join(' · ')}
-                      </div>
-
-                      {primaryCohort && (
-                        <div className="pt-3 border-t border-[#E2ECE7] dark:border-[#1E2D24] space-y-1.5 text-xs text-[#475569] dark:text-[#94A3B8]">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono font-semibold text-[#059669] dark:text-[#34D399]">
-                              {primaryCohort.code}
-                            </span>
-                            <span className="inline-flex items-center gap-1 tabular-nums">
-                              <Users className="w-3.5 h-3.5 text-[#10B981]" />
-                              {primaryCohort.enrolledCount} học viên
-                              {openCohorts.length > 1 && (
-                                <span className="text-[#059669] dark:text-[#34D399] font-semibold">
-                                  · {openCohorts.length} đợt mở
-                                </span>
-                              )}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            <Calendar className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
-                            <span>
-                              Khai giảng {primaryCohort.startDate} · {formatScheduleSlots(primaryCohort.scheduleSlots)}
-                            </span>
-                          </div>
-                        </div>
-                      )}
+                    <div className="relative">
+                      <CoverArt
+                        seed={`${course.category} ${course.title}`}
+                        rounded="rounded-none"
+                        className="h-32 w-full"
+                        iconClassName="w-24 h-24"
+                      />
+                      <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-black/25 backdrop-blur text-[11px] font-semibold text-white">
+                        {course.category}
+                      </span>
+                      <span className="absolute top-3 right-3 px-2.5 py-1 rounded-md bg-white/90 dark:bg-surface-dark/90 text-[11px] font-bold text-ink dark:text-ink-dark">
+                        {diffInfo?.shortLabel ?? `Lv.${course.difficultyLevel}`}
+                      </span>
                     </div>
 
-                    <div className="pt-4 border-t border-[#E2ECE7] dark:border-[#1E2D24] flex items-center justify-between gap-2">
-                      <div>
-                        <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] tabular-nums">
-                          Đánh giá {course.ratingAvg}/5 ({course.reviewCount})
+                    <div className="p-5 flex flex-col flex-1">
+                    <h3 className="text-base font-bold text-ink dark:text-ink-dark leading-snug group-hover:text-brand-hover dark:group-hover:text-brand-bright transition-colors">
+                      {course.title}
+                    </h3>
+
+                    <p className="mt-2 text-sm text-muted dark:text-muted-dark leading-relaxed line-clamp-2">
+                      {course.shortDescription}
+                    </p>
+
+                    {primaryCohort && (
+                      <div className="mt-4 pt-4 border-t border-line dark:border-line-dark space-y-2 text-xs text-muted dark:text-muted-dark">
+                        <div className="flex items-center gap-2">
+                          <Calendar className="w-3.5 h-3.5 text-brand shrink-0" />
+                          <span className="truncate">
+                            Khai giảng <strong className="tabular-nums text-ink dark:text-ink-dark">{primaryCohort.startDate}</strong>
+                          </span>
                         </div>
-                        <div className="text-sm font-mono font-bold text-[#0F172A] dark:text-[#ECFDF5] tabular-nums">
+                        <div className="flex items-center gap-2">
+                          <Users className="w-3.5 h-3.5 text-brand shrink-0" />
+                          <span className="tabular-nums">
+                            {primaryCohort.enrolledCount} học viên
+                            {openCohorts.length > 1 && ` · ${openCohorts.length} đợt mở`}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="mt-4 pt-4 border-t border-line dark:border-line-dark flex items-end justify-between gap-2">
+                      <div>
+                        {course.ratingAvg > 0 && (
+                          <div className="flex items-center gap-1 text-[11px] text-muted dark:text-muted-dark tabular-nums">
+                            <Star className="w-3 h-3 fill-warning text-warning" />
+                            {course.ratingAvg}/5 · {course.reviewCount} đánh giá
+                          </div>
+                        )}
+                        <div className="text-base tabular-nums font-bold text-ink dark:text-ink-dark ">
                           {primaryCohort ? formatVnd(primaryCohort.tuitionVnd) : 'Liên hệ'}
                         </div>
                       </div>
-
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/courses/${course.slug}`)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        <span>Xem chi tiết</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
+                      <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand-hover dark:text-brand-bright shrink-0">
+                        Chi tiết
+                        <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                      </span>
+                    </div>
                     </div>
                   </article>
                 );

@@ -25,7 +25,7 @@ export const AvatarWithFallback: React.FC<{
   if (!src || imgError) {
     return (
       <div
-        className={`${className} inline-flex items-center justify-center bg-[#D1FAE5] dark:bg-emerald-950/80 text-[#065F46] dark:text-emerald-300 font-semibold text-xs border border-emerald-500/20 select-none shrink-0`}
+        className={`${className} inline-flex items-center justify-center bg-brand-soft dark:bg-emerald-950/80 text-brand-strong dark:text-emerald-300 font-semibold text-xs border border-emerald-500/20 select-none shrink-0`}
         title={name}
       >
         {initials || '3T'}
@@ -39,7 +39,7 @@ export const AvatarWithFallback: React.FC<{
       alt={name}
       referrerPolicy="no-referrer"
       onError={() => setImgError(true)}
-      className={`${className} object-cover border border-[#E2ECE7] dark:border-[#1E2D24] shrink-0`}
+      className={`${className} object-cover border border-line dark:border-line-dark shrink-0`}
     />
   );
 };
@@ -63,7 +63,7 @@ export const StreakLeafFlameSticker: React.FC<{ className?: string }> = ({
       width="56"
       height="56"
       rx="16"
-      className="fill-[#D1FAE5]/70 dark:fill-emerald-950/70 stroke-[#10B981]/30"
+      className="fill-brand-soft/70 dark:fill-emerald-950/70 stroke-brand/30"
       strokeWidth="1.5"
     />
     {/* Botanical Outer Leaf Flame */}
@@ -103,7 +103,7 @@ export const AiTutorCompanionSticker: React.FC<{ className?: string }> = ({
       cx="32"
       cy="32"
       r="28"
-      className="fill-[#D1FAE5] dark:fill-emerald-950 stroke-[#10B981]"
+      className="fill-brand-soft dark:fill-emerald-950 stroke-brand"
       strokeWidth="2"
     />
     {/* Botanical Sprout Antenna */}
@@ -160,7 +160,7 @@ export const CompetencyVerifiedShield: React.FC<{ className?: string }> = ({
   >
     <path
       d="M32 6L52 14V30C52 43.5 43.2 53.6 32 58C20.8 53.6 12 43.5 12 30V14L32 6Z"
-      className="fill-[#D1FAE5] dark:fill-emerald-950/90 stroke-[#10B981]"
+      className="fill-brand-soft dark:fill-emerald-950/90 stroke-brand"
       strokeWidth="2.5"
     />
     <path
@@ -194,7 +194,7 @@ export const CelebrationBotanicalSticker: React.FC<{ className?: string }> = ({
       cx="40"
       cy="40"
       r="36"
-      className="fill-[#D1FAE5] dark:fill-emerald-950/90 stroke-[#10B981]"
+      className="fill-brand-soft dark:fill-emerald-950/90 stroke-brand"
       strokeWidth="2"
     />
     {/* Left & Right Laurel Leaves */}
@@ -242,7 +242,7 @@ export const EmptyStateBotanicalIllustration: React.FC<{ className?: string }> =
       width="48"
       height="40"
       rx="10"
-      className="fill-[#F7FBF9] dark:fill-[#111A15] stroke-[#10B981]/50"
+      className="fill-canvas dark:fill-surface-dark stroke-brand/50"
       strokeWidth="2"
     />
     <path

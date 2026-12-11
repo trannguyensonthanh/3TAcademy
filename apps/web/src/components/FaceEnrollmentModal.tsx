@@ -180,20 +180,20 @@ export const FaceEnrollmentModal: React.FC<FaceEnrollmentModalProps> = ({
       aria-label="Đăng ký khuôn mặt mẫu dự thi"
       className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
     >
-      <div className="bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] rounded-2xl max-w-xl w-full p-6 space-y-5 shadow-2xl">
+      <div className="bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card rounded-2xl max-w-xl w-full p-6 space-y-5 shadow-overlay">
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[#E2ECE7] dark:border-[#1E2D24] pb-4">
+        <div className="flex items-start justify-between gap-4 border-b border-line dark:border-line-dark pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#D1FAE5] dark:bg-emerald-950 text-[#059669] dark:text-[#34D399] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-brand-soft dark:bg-brand-soft-dark text-brand-hover dark:text-brand-bright flex items-center justify-center shrink-0">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+              <h2 className="text-base sm:text-lg font-bold text-ink dark:text-ink-dark">
                 {hasReferenceFace
                   ? 'Cập nhật Khuôn mặt Mẫu Dự thi'
                   : 'Đăng ký Khuôn mặt Mẫu Dự thi'}
               </h2>
-              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+              <p className="text-xs text-muted dark:text-muted-dark">
                 Dùng để xác nhận danh tính chính chủ khi vào Kỳ thi tốt nghiệp cuối khóa
               </p>
             </div>
@@ -202,15 +202,15 @@ export const FaceEnrollmentModal: React.FC<FaceEnrollmentModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Đóng cửa sổ"
-            className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0F172A] dark:hover:text-[#ECFDF5] hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
+            className="p-1.5 rounded-lg text-faint hover:text-ink dark:hover:text-ink-dark hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Camera / Portrait Frame */}
-        <div className="rounded-2xl bg-[#090F0C] border border-slate-800 p-4 space-y-3.5 text-white">
-          <div className="relative rounded-xl overflow-hidden bg-slate-900 aspect-[4/3] flex items-center justify-center border border-emerald-500/30">
+        <div className="rounded-2xl bg-canvas-dark border border-slate-800 p-4 space-y-3.5 text-white">
+          <div className="relative rounded-xl overflow-hidden bg-slate-900 aspect-[4/3] flex items-center justify-center border border-brand/30">
             {cameraActive ? (
               <>
                 <video
@@ -222,10 +222,10 @@ export const FaceEnrollmentModal: React.FC<FaceEnrollmentModalProps> = ({
                 />
                 {/* Vòng hướng dẫn căn giữa khuôn mặt thanh lịch */}
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                  <div className="w-44 h-56 sm:w-48 sm:h-60 rounded-full border-2 border-dashed border-emerald-400/80 shadow-[0_0_0_9999px_rgba(9,15,12,0.38)]" />
+                  <div className="w-44 h-56 sm:w-48 sm:h-60 rounded-full border-2 border-dashed border-brand/80 shadow-[0_0_0_9999px_rgba(9,15,12,0.38)]" />
                 </div>
                 <div className="pointer-events-none absolute bottom-2.5 inset-x-0 text-center">
-                  <span className="inline-block px-3 py-1 rounded-full bg-slate-950/80 text-[11px] text-emerald-300 font-medium">
+                  <span className="inline-block px-3 py-1 rounded-full bg-slate-950/80 text-[11px] text-brand-bright font-medium">
                     Đặt khuôn mặt nằm gọn trong khung bầu dục &amp; nhìn thẳng
                   </span>
                 </div>
@@ -237,14 +237,14 @@ export const FaceEnrollmentModal: React.FC<FaceEnrollmentModalProps> = ({
                   alt="Ảnh khuôn mặt mẫu dự thi"
                   className="w-full h-full object-cover"
                 />
-                <span className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-500/50 text-[11px] font-semibold text-emerald-300">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
+                <span className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-soft-dark border border-brand/50 text-[11px] font-semibold text-brand-bright">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-brand" />
                   <span>Ảnh mẫu hiện tại</span>
                 </span>
               </div>
             ) : (
               <div className="p-6 text-center space-y-2.5 max-w-xs">
-                <div className="w-14 h-14 rounded-full bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center mx-auto text-emerald-400">
+                <div className="w-14 h-14 rounded-full bg-brand/15 border border-brand/40 flex items-center justify-center mx-auto text-brand-bright">
                   <Camera className="w-6 h-6" />
                 </div>
                 <div className="text-sm font-bold text-white">
@@ -264,7 +264,7 @@ export const FaceEnrollmentModal: React.FC<FaceEnrollmentModalProps> = ({
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => void handleStartCamera()}
-                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-50 text-white text-xs sm:text-sm font-bold cursor-pointer transition-colors"
+                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-50 text-white text-xs sm:text-sm font-bold cursor-pointer transition-colors"
               >
                 <Video className="w-4 h-4" />
                 <span>{activePhoto ? 'Mở Camera chụp lại' : 'Mở Camera chụp trực tiếp'}</span>
@@ -274,7 +274,7 @@ export const FaceEnrollmentModal: React.FC<FaceEnrollmentModalProps> = ({
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => void handleCaptureAndSave()}
-                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-50 text-white text-xs sm:text-sm font-bold cursor-pointer transition-colors"
+                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-50 text-white text-xs sm:text-sm font-bold cursor-pointer transition-colors"
               >
                 {isSubmitting ? (
                   <RefreshCw className="w-4 h-4 animate-spin" />
@@ -298,7 +298,7 @@ export const FaceEnrollmentModal: React.FC<FaceEnrollmentModalProps> = ({
               onClick={() => fileInputRef.current?.click()}
               className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 disabled:opacity-50 text-slate-200 text-xs font-semibold cursor-pointer transition-colors"
             >
-              <Upload className="w-3.5 h-3.5 text-emerald-400" />
+              <Upload className="w-3.5 h-3.5 text-brand-bright" />
               <span>Chọn ảnh rõ nét từ máy</span>
             </button>
           </div>
@@ -318,16 +318,16 @@ export const FaceEnrollmentModal: React.FC<FaceEnrollmentModalProps> = ({
         {successMsg && (
           <div
             role="status"
-            className="p-3.5 rounded-xl bg-[#D1FAE5]/80 dark:bg-emerald-950/80 border border-[#10B981] text-xs font-semibold text-[#065F46] dark:text-emerald-300 flex items-start justify-between gap-3"
+            className="p-3.5 rounded-xl bg-brand-soft/80 dark:bg-brand-soft-dark border border-brand text-xs font-semibold text-brand-strong dark:text-brand-bright flex items-start justify-between gap-3"
           >
             <div className="flex items-start gap-2">
-              <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-4 h-4 text-brand shrink-0 mt-0.5" />
               <span>{successMsg}</span>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold shrink-0 cursor-pointer"
+              className="px-3 py-1 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-bold shrink-0 cursor-pointer"
             >
               Hoàn tất
             </button>
@@ -335,7 +335,7 @@ export const FaceEnrollmentModal: React.FC<FaceEnrollmentModalProps> = ({
         )}
 
         {/* Concise Guidelines */}
-        <div className="rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] p-3.5 text-xs text-[#475569] dark:text-[#94A3B8] grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div className="rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark p-3.5 text-xs text-muted dark:text-muted-dark grid grid-cols-1 sm:grid-cols-3 gap-2">
           <div>• <strong>Ánh sáng rõ:</strong> Không ngược sáng mạnh phía sau lưng</div>
           <div>• <strong>Chính diện:</strong> Không đeo khẩu trang hoặc kính râm</div>
           <div>• <strong>Độc lập:</strong> Chỉ có 1 khuôn mặt duy nhất trong ảnh</div>

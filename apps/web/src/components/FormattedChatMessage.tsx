@@ -36,7 +36,7 @@ function renderInlineFormatting(line: string, isUser?: boolean): React.ReactNode
           className={
             isUser
               ? 'font-bold text-white'
-              : 'font-semibold text-[#0F172A] dark:text-[#ECFDF5]'
+              : 'font-semibold text-ink dark:text-ink-dark'
           }
         >
           {content}
@@ -55,7 +55,7 @@ function renderInlineFormatting(line: string, isUser?: boolean): React.ReactNode
           className={
             isUser
               ? 'px-1.5 py-0.5 rounded bg-white/20 font-mono text-[11px] font-semibold text-white'
-              : 'px-1.5 py-0.5 rounded-md bg-[#E6F7EF] dark:bg-[#0D281D] border border-[#10B981]/25 font-mono text-[11px] font-semibold text-[#059669] dark:text-[#34D399]'
+              : 'px-1.5 py-0.5 rounded-md bg-brand-wash dark:bg-brand-surface-dark border border-brand/25 font-mono text-[11px] font-semibold text-brand-hover dark:text-brand-bright'
           }
         >
           {content}
@@ -122,7 +122,7 @@ export const FormattedChatMessage: React.FC<FormattedChatMessageProps> = ({
             <div
               key={bIdx}
               className={`font-bold text-sm pt-1 ${
-                isUser ? 'text-white' : 'text-[#0F172A] dark:text-[#ECFDF5]'
+                isUser ? 'text-white' : 'text-ink dark:text-ink-dark'
               }`}
             >
               {renderInlineFormatting(block.content, isUser)}
@@ -137,7 +137,7 @@ export const FormattedChatMessage: React.FC<FormattedChatMessageProps> = ({
                 <li key={iIdx} className="flex items-start gap-2.5">
                   <span
                     className={`w-1.5 h-1.5 rounded-full mt-2 shrink-0 ${
-                      isUser ? 'bg-white' : 'bg-[#10B981]'
+                      isUser ? 'bg-white' : 'bg-brand'
                     }`}
                   />
                   <span className="flex-1">{renderInlineFormatting(item, isUser)}</span>

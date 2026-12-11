@@ -1810,6 +1810,21 @@ profileRouter.post('/interviews/:interviewId/start', requireAuth, async (req, re
       return;
     }
 
+    // Chặn trước khi trừ lượt: nếu CV chưa có dữ liệu Kỹ năng/Dự án thì không cho vào Vòng 2 và
+    // KHÔNG được trừ lượt (nếu đặt sau bước trừ lượt, học viên sẽ mất oan 1 lượt rồi mới nhận lỗi,
+    // mà phiên vẫn ở trạng thái CV_SCREENING nên `DELETE` cũng không hoàn lại).
+    const screeningObj = (interview.cvScreeningResult ?? {}) as Record<string, unknown>;
+    if (screeningObj.hasMinimumCvContent === false) {
+      res.status(400).json({
+        success: false,
+        status: 400,
+        code: 'CV_REQUIRED_BEFORE_INTERVIEW',
+        message:
+          'Hồ sơ CV chưa có thông tin Kỹ năng/Dự án. Vui lòng cập nhật CV trước khi bước vào Vòng 2.',
+      });
+      return;
+    }
+
     // Chỉ trừ lượt phỏng vấn khi đây là lần `/start` ĐẦU TIÊN của phiên này (status vẫn là
     // `CV_SCREENING`) — nếu học viên gọi lại `/start` để tiếp tục phiên đã `IN_PROGRESS`
     // (ví dụ reload trang) thì không trừ thêm lượt.
@@ -1851,18 +1866,6 @@ profileRouter.post('/interviews/:interviewId/start', requireAuth, async (req, re
         return;
       }
       effectiveRemainingCredits = deducted.interviewCredits;
-    }
-
-    const screeningObj = (interview.cvScreeningResult ?? {}) as Record<string, unknown>;
-    if (screeningObj.hasMinimumCvContent === false) {
-      res.status(400).json({
-        success: false,
-        status: 400,
-        code: 'CV_REQUIRED_BEFORE_INTERVIEW',
-        message:
-          'Hồ sơ CV chưa có thông tin Kỹ năng/Dự án. Vui lòng cập nhật CV trước khi bước vào Vòng 2.',
-      });
-      return;
     }
 
     const rawCv = (profile.cvParsedData ?? {}) as Record<string, unknown>;

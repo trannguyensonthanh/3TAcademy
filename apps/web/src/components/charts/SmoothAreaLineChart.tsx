@@ -138,7 +138,7 @@ export const SmoothAreaLineChart: React.FC<SmoothAreaLineChartProps> = ({
                 x2={svgWidth - padRight}
                 y2={y}
                 stroke="currentColor"
-                className="text-[#E2ECE7] dark:text-[#1E2D24]"
+                className="text-line dark:text-line-dark"
                 strokeWidth="1"
                 strokeDasharray={tick === minY ? undefined : '3 3'}
               />
@@ -146,7 +146,7 @@ export const SmoothAreaLineChart: React.FC<SmoothAreaLineChartProps> = ({
                 x={padLeft - 8}
                 y={y + 4}
                 textAnchor="end"
-                className="fill-[#64748B] dark:fill-[#94A3B8] font-mono text-[10px] tabular-nums"
+                className="fill-faint dark:fill-muted-dark tabular-nums text-[10px]"
               >
                 {tick}
                 {unit}
@@ -166,8 +166,8 @@ export const SmoothAreaLineChart: React.FC<SmoothAreaLineChartProps> = ({
             stroke="currentColor"
             className={
               hoveredIdx === idx
-                ? 'text-[#10B981]'
-                : 'text-[#E2ECE7]/50 dark:text-[#1E2D24]/60'
+                ? 'text-brand'
+                : 'text-line/50 dark:text-line-dark/60'
             }
             strokeWidth={hoveredIdx === idx ? '1.5' : '1'}
             strokeDasharray={hoveredIdx === idx ? '2 2' : undefined}
@@ -198,7 +198,7 @@ export const SmoothAreaLineChart: React.FC<SmoothAreaLineChartProps> = ({
               x={svgWidth - padRight - 59}
               y={thresholdY - 6}
               textAnchor="middle"
-              className="fill-[#D97706] dark:fill-amber-300 font-mono text-[9.5px] font-bold"
+              className="fill-warning-deep dark:fill-amber-300 tabular-nums text-[9.5px] font-bold"
             >
               {thresholdLabel}
             </text>
@@ -246,10 +246,10 @@ export const SmoothAreaLineChart: React.FC<SmoothAreaLineChartProps> = ({
                 x={pt.x}
                 y={pt.y - 11}
                 textAnchor="middle"
-                className={`font-mono text-[10px] font-bold tabular-nums transition-opacity ${
+                className={`tabular-nums text-[10px] font-bold  transition-opacity ${
                   isHovered
-                    ? 'fill-[#059669] dark:fill-[#34D399] opacity-100'
-                    : 'fill-[#475569] dark:fill-[#94A3B8] opacity-85'
+                    ? 'fill-brand-hover dark:fill-brand-bright opacity-100'
+                    : 'fill-muted dark:fill-muted-dark opacity-85'
                 }`}
               >
                 {pt.raw.value}
@@ -262,7 +262,7 @@ export const SmoothAreaLineChart: React.FC<SmoothAreaLineChartProps> = ({
                   cx={pt.x}
                   cy={pt.y}
                   r="9"
-                  className="fill-[#10B981]/20"
+                  className="fill-brand/20"
                 />
               )}
 
@@ -271,7 +271,7 @@ export const SmoothAreaLineChart: React.FC<SmoothAreaLineChartProps> = ({
                 cx={pt.x}
                 cy={pt.y}
                 r={isHovered ? 5.5 : 4}
-                className="fill-white dark:fill-[#111A15] transition-all"
+                className="fill-white dark:fill-surface-dark transition-all"
                 stroke={passed ? '#10B981' : '#F59E0B'}
                 strokeWidth={isHovered ? 3 : 2.5}
               />
@@ -282,7 +282,7 @@ export const SmoothAreaLineChart: React.FC<SmoothAreaLineChartProps> = ({
                   cx={secondaryPoints[idx].x}
                   cy={secondaryPoints[idx].y}
                   r={isHovered ? 4.5 : 3}
-                  className="fill-white dark:fill-[#111A15]"
+                  className="fill-white dark:fill-surface-dark"
                   stroke="#0EA5E9"
                   strokeWidth="2"
                 />
@@ -295,23 +295,14 @@ export const SmoothAreaLineChart: React.FC<SmoothAreaLineChartProps> = ({
                 textAnchor="middle"
                 className={`text-[11px] font-semibold ${
                   isHovered
-                    ? 'fill-[#059669] dark:fill-[#34D399] font-bold'
-                    : 'fill-[#475569] dark:fill-[#94A3B8]'
+                    ? 'fill-brand-hover dark:fill-brand-bright font-bold'
+                    : 'fill-muted dark:fill-muted-dark'
                 }`}
               >
                 {pt.raw.label}
               </text>
 
-              {pt.raw.subLabel && (
-                <text
-                  x={pt.x}
-                  y={padTop + plotH + 32}
-                  textAnchor="middle"
-                  className="fill-[#64748B] dark:fill-[#64748B] font-mono text-[9.5px]"
-                >
-                  {pt.raw.subLabel}
-                </text>
-              )}
+              {/* subLabel removed from axis to avoid overlap — shown in tooltip instead */}
 
               {/* Interactive Hit Column */}
               <rect
@@ -334,19 +325,19 @@ export const SmoothAreaLineChart: React.FC<SmoothAreaLineChartProps> = ({
       {/* Floating Tooltip */}
       {activePoint && hoveredIdx !== null && (
         <div
-          className="pointer-events-none absolute z-30 w-60 rounded-xl bg-[#0F172A] text-white p-3 shadow-lg border border-emerald-500/40 text-xs space-y-1 transition-all"
+          className="pointer-events-none absolute z-30 w-60 rounded-xl bg-ink text-white p-3 shadow-raised border border-emerald-500/40 text-xs space-y-1 transition-all"
           style={{
             left: `${Math.min(72, Math.max(6, (activePoint.x / svgWidth) * 100 - 14))}%`,
             top: `${Math.max(4, (activePoint.y / svgHeight) * 100 - 28)}%`,
           }}
         >
-          <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-emerald-300 font-bold">
+          <div className="flex items-center justify-between gap-2 tabular-nums text-[11px] text-emerald-300 font-bold">
             <span>{activePoint.raw.label}</span>
             {activePoint.raw.subLabel && <span>{activePoint.raw.subLabel}</span>}
           </div>
           <div className="flex items-center justify-between text-xs font-bold">
             <span className="text-slate-300">{primarySeriesLabel}:</span>
-            <span className="font-mono tabular-nums text-white">
+            <span className="tabular-nums text-white">
               {activePoint.raw.value}
               {unit}
             </span>
@@ -356,7 +347,7 @@ export const SmoothAreaLineChart: React.FC<SmoothAreaLineChartProps> = ({
               <span className="text-sky-300">
                 {secondarySeriesLabel || 'Chỉ số phụ'}:
               </span>
-              <span className="font-mono tabular-nums text-sky-200">
+              <span className="tabular-nums text-sky-200">
                 {activePoint.raw.secondaryValue} {secondaryUnit}
               </span>
             </div>

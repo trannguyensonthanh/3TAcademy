@@ -22,14 +22,14 @@ export const RadarSkillChart: React.FC<RadarSkillChartProps> = ({
 
   if (!skills || skills.length === 0) {
     return (
-      <div className="w-full py-10 px-4 rounded-xl bg-[#F8FAFC] dark:bg-[#090F0C] border border-dashed border-[#CBD5E1] dark:border-[#1E2D24] flex flex-col items-center justify-center text-center space-y-2.5">
-        <div className="w-11 h-11 rounded-full bg-[#E6F7EF] dark:bg-[#0D281D] flex items-center justify-center text-[#059669] dark:text-[#34D399]">
+      <div className="w-full py-10 px-4 rounded-xl bg-frost dark:bg-canvas-dark border border-dashed border-line-strong dark:border-line-dark flex flex-col items-center justify-center text-center space-y-2.5">
+        <div className="w-11 h-11 rounded-full bg-brand-wash dark:bg-brand-surface-dark flex items-center justify-center text-brand-hover dark:text-brand-bright">
           <Compass className="w-5 h-5" />
         </div>
-        <div className="text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+        <div className="text-sm font-bold text-ink dark:text-ink-dark">
           Chưa có dữ liệu điểm năng lực
         </div>
-        <p className="text-xs text-[#475569] dark:text-[#94A3B8] max-w-sm leading-relaxed">
+        <p className="text-xs text-muted dark:text-muted-dark max-w-sm leading-relaxed">
           Biểu đồ đa giác năng lực sẽ tự động hình thành ngay sau khi bạn đăng ký khóa học và hoàn thành bài kiểm tra đầu tiên.
         </p>
       </div>
@@ -117,14 +117,14 @@ export const RadarSkillChart: React.FC<RadarSkillChartProps> = ({
               points={points}
               fill="none"
               stroke="currentColor"
-              className="text-[#E2ECE7] dark:text-[#1E2D24]"
+              className="text-line dark:text-line-dark"
               strokeWidth={lvl === 100 ? 1.5 : 1}
               strokeDasharray={lvl === 75 ? '3 3' : undefined}
             />
             <text
               x={center + 4}
               y={center - (lvl / 100) * radius + 10}
-              className="fill-[#94A3B8] dark:fill-[#64748B] text-[9px] font-mono"
+              className="fill-muted-dark dark:fill-faint text-[9px] tabular-nums"
             >
               {lvl}
             </text>
@@ -142,7 +142,7 @@ export const RadarSkillChart: React.FC<RadarSkillChartProps> = ({
               x2={outer.x}
               y2={outer.y}
               stroke="currentColor"
-              className="text-[#E2ECE7] dark:text-[#1E2D24]"
+              className="text-line dark:text-line-dark"
               strokeWidth="1"
             />
           );
@@ -191,14 +191,14 @@ export const RadarSkillChart: React.FC<RadarSkillChartProps> = ({
                   cx={pt.x}
                   cy={pt.y}
                   r={10}
-                  className="fill-[#10B981]/20 animate-ping"
+                  className="fill-brand/20 animate-ping"
                 />
               )}
               <circle
                 cx={pt.x}
                 cy={pt.y}
                 r={isHovered ? 6 : 4.5}
-                className="fill-[#10B981] stroke-white dark:stroke-[#111A15] transition-all duration-200"
+                className="fill-brand stroke-white dark:stroke-surface-dark transition-all duration-200"
                 strokeWidth="2"
               />
 
@@ -209,8 +209,8 @@ export const RadarSkillChart: React.FC<RadarSkillChartProps> = ({
                 textAnchor={textAnchor}
                 className={`text-[10.5px] font-semibold transition-colors ${
                   isHovered
-                    ? 'fill-[#059669] dark:fill-[#34D399] font-bold'
-                    : 'fill-[#0F172A] dark:fill-[#ECFDF5]'
+                    ? 'fill-brand-hover dark:fill-brand-bright font-bold'
+                    : 'fill-ink dark:fill-ink-dark'
                 }`}
               >
                 {shortSkillLabel(skill.name)}
@@ -219,7 +219,7 @@ export const RadarSkillChart: React.FC<RadarSkillChartProps> = ({
                 x={labelPos.x}
                 y={labelPos.y + 10}
                 textAnchor={textAnchor}
-                className="fill-[#059669] dark:fill-[#34D399] text-[10px] font-mono font-bold"
+                className="fill-brand-hover dark:fill-brand-bright text-[10px] tabular-nums font-bold"
               >
                 {skill.masteryScore}/100
                 {skill.evidenceCount !== undefined && skill.evidenceCount > 0
@@ -232,13 +232,13 @@ export const RadarSkillChart: React.FC<RadarSkillChartProps> = ({
       </svg>
 
       {/* Legend */}
-      <div className="flex flex-wrap items-center justify-center gap-4 pt-2 text-[11px] text-[#475569] dark:text-[#94A3B8]">
+      <div className="flex flex-wrap items-center justify-center gap-4 pt-2 text-[11px] text-muted dark:text-muted-dark">
         <div className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-xs bg-[#10B981]/40 border-2 border-[#10B981]" />
+          <span className="w-3 h-3 rounded-xs bg-brand/40 border-2 border-brand" />
           <span className="font-medium">Điểm thành thạo hiện tại</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-3 h-0.5 border-b-2 border-dashed border-[#F59E0B]" />
+          <span className="w-3 h-0.5 border-b-2 border-dashed border-warning" />
           <span className="font-medium">Mốc chuẩn tốt nghiệp (80/100)</span>
         </div>
       </div>

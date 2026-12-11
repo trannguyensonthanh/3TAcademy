@@ -2190,9 +2190,9 @@ export const LivestreamClassView: React.FC<{
   if (guestMode) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex items-center justify-center p-6">
-        <div className="max-w-xl w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6 shadow-sm">
+        <div className="max-w-xl w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6 shadow-card">
           <div className="flex items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-2 text-emerald-600 dark:text-emerald-400 text-xs font-bold">
+            <span className="inline-flex items-center gap-2 text-brand dark:text-brand-bright text-xs font-bold">
               <UserPlus className="w-4 h-4" />
               <span>Tham gia với tư cách Diễn giả khách mời</span>
             </span>
@@ -2217,14 +2217,14 @@ export const LivestreamClassView: React.FC<{
           <div className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                Mã mời Khách mời (để trống nếu vào buổi học đang diễn ra)
+                Mã mời Khách mời
               </label>
               <input
                 type="text"
                 value={guestInviteToken}
                 onChange={(e) => setGuestInviteToken(e.target.value)}
                 placeholder="Dán mã mời từ giảng viên (tùy chọn)..."
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-emerald-500 text-xs text-slate-900 dark:text-white focus:outline-none"
+                className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-brand text-xs text-slate-900 dark:text-white focus:outline-none"
               />
             </div>
 
@@ -2237,7 +2237,7 @@ export const LivestreamClassView: React.FC<{
                 value={guestDisplayName}
                 onChange={(e) => setGuestDisplayName(e.target.value)}
                 placeholder="Nhập họ tên của bạn..."
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-emerald-500 text-sm text-slate-900 dark:text-white focus:outline-none"
+                className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-brand text-sm text-slate-900 dark:text-white focus:outline-none"
               />
             </div>
 
@@ -2250,7 +2250,7 @@ export const LivestreamClassView: React.FC<{
                 value={guestRoleHeadline}
                 onChange={(e) => setGuestRoleHeadline(e.target.value)}
                 placeholder="VD: Chuyên gia AI / Kỹ sư Dữ liệu"
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-emerald-500 text-sm text-slate-900 dark:text-white focus:outline-none"
+                className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-brand text-sm text-slate-900 dark:text-white focus:outline-none"
               />
             </div>
 
@@ -2261,7 +2261,7 @@ export const LivestreamClassView: React.FC<{
                   autoPlay
                   playsInline
                   muted
-                  className="w-full h-44 rounded-lg object-cover border border-emerald-500 bg-slate-900"
+                  className="w-full h-44 rounded-lg object-cover border border-brand bg-slate-900"
                 />
               )}
 
@@ -2269,13 +2269,13 @@ export const LivestreamClassView: React.FC<{
                 <div className="flex items-center gap-3">
                   <AvatarWithFallback
                     name={guestDisplayName || 'Khách mời'}
-                    className="w-10 h-10 rounded-full ring-2 ring-emerald-500"
+                    className="w-10 h-10 rounded-full ring-2 ring-brand"
                   />
                   <div className="text-xs">
                     <div className="font-bold text-slate-900 dark:text-white">
                       {guestDisplayName || 'Diễn giả Khách mời'}
                     </div>
-                    <div className="text-emerald-600 dark:text-emerald-400">
+                    <div className="text-brand dark:text-brand-bright">
                       {guestRoleHeadline || 'Khách mời danh dự'}
                     </div>
                   </div>
@@ -2287,8 +2287,8 @@ export const LivestreamClassView: React.FC<{
                     onClick={() => void handleToggleCamera()}
                     className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
                       camOn
-                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        : 'bg-emerald-600 text-white hover:bg-emerald-700'
+                        ? 'bg-brand-soft text-brand-strong border border-brand/40'
+                        : 'bg-brand text-white hover:bg-brand-hover'
                     }`}
                   >
                     {camOn ? <Video className="w-3.5 h-3.5" /> : <VideoOff className="w-3.5 h-3.5" />}
@@ -2299,7 +2299,7 @@ export const LivestreamClassView: React.FC<{
                     onClick={() => void handleToggleMic()}
                     className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
                       micOn
-                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        ? 'bg-brand-soft text-brand-strong border border-brand/40'
                         : 'bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600'
                     }`}
                   >
@@ -2310,7 +2310,7 @@ export const LivestreamClassView: React.FC<{
               </div>
 
               {mediaNotice && (
-                <p className="text-xs text-emerald-600 dark:text-emerald-400">{mediaNotice}</p>
+                <p className="text-xs text-brand dark:text-brand-bright">{mediaNotice}</p>
               )}
             </div>
           </div>
@@ -2319,9 +2319,9 @@ export const LivestreamClassView: React.FC<{
             type="button"
             onClick={() => void handleVerifyAndJoinGuestStage()}
             disabled={isVerifyingGuest}
-            className="w-full py-3.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-60"
+            className="w-full py-3.5 px-5 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-bold shadow-card transition-colors cursor-pointer disabled:opacity-60"
           >
-            {isVerifyingGuest ? 'Đang kiểm tra thông tin...' : 'Tham gia phòng học ngay →'}
+            {isVerifyingGuest ? 'Đang kiểm tra thông tin...' : 'Tham gia phòng học ngay'}
           </button>
           {guestVerifyError && (
             <p className="text-xs text-rose-600 text-center">{guestVerifyError}</p>
@@ -2338,7 +2338,7 @@ export const LivestreamClassView: React.FC<{
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex items-center justify-center p-6">
         <div className="text-center space-y-3">
-          <div className="w-8 h-8 rounded-full border-2 border-emerald-600 border-t-transparent animate-spin mx-auto" />
+          <div className="w-8 h-8 rounded-full border-2 border-brand border-t-transparent animate-spin mx-auto" />
           <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
             Đang vào phòng học trực tuyến...
           </p>
@@ -2356,7 +2356,7 @@ export const LivestreamClassView: React.FC<{
       roomError.status === 403 || roomError.code === 'NOT_ENROLLED_IN_COHORT';
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex items-center justify-center p-6">
-        <div className="max-w-lg w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 text-center space-y-4 shadow-sm">
+        <div className="max-w-lg w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 text-center space-y-4 shadow-card">
           <div className="text-xs font-bold text-amber-600 dark:text-amber-400">
             {isKicked
               ? 'ĐÃ RỜI KHỎI PHÒNG HỌC'
@@ -2385,7 +2385,7 @@ export const LivestreamClassView: React.FC<{
               <button
                 type="button"
                 onClick={() => void loadRoom()}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Thử kết nối lại</span>
@@ -2394,9 +2394,9 @@ export const LivestreamClassView: React.FC<{
               <button
                 type="button"
                 onClick={() => navigate('/courses')}
-                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer"
               >
-                Xem Khóa học &amp; Đăng ký →
+                Xem Khóa học &amp; Đăng ký
               </button>
             ) : null}
             {!isKicked && (
@@ -2437,7 +2437,7 @@ export const LivestreamClassView: React.FC<{
     const isEnded = sessionStatus === 'REPLAY_READY';
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex items-center justify-center p-6">
-        <div className="max-w-2xl w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6 shadow-xs">
+        <div className="max-w-2xl w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6 shadow-card">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span
               className={`inline-flex items-center gap-2 px-3 py-1 rounded-md text-xs font-bold ${
@@ -2492,7 +2492,7 @@ export const LivestreamClassView: React.FC<{
                 <div className="py-6 rounded-xl bg-slate-900 text-white flex flex-col items-center justify-center gap-2">
                   <AvatarWithFallback name={selfName} className="w-14 h-14 rounded-full" />
                   <span className="text-xs text-slate-300">
-                    Camera đang tắt · Bạn có thể bật thử trước khi vào phòng
+                    Camera đang tắt
                   </span>
                 </div>
               )}
@@ -2503,7 +2503,7 @@ export const LivestreamClassView: React.FC<{
                   onClick={() => void handleToggleMic()}
                   className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer ${
                     micOn
-                      ? 'bg-emerald-600 text-white'
+                      ? 'bg-brand text-white'
                       : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
                   }`}
                 >
@@ -2516,7 +2516,7 @@ export const LivestreamClassView: React.FC<{
                   onClick={() => void handleToggleCamera()}
                   className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer ${
                     camOn
-                      ? 'bg-emerald-600 text-white'
+                      ? 'bg-brand text-white'
                       : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
                   }`}
                 >
@@ -2560,10 +2560,10 @@ export const LivestreamClassView: React.FC<{
                   onClick={() =>
                     navigate(`/app/cohorts/${activeSession.cohortId}/sessions/${activeSession.id}`)
                   }
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold shadow-card cursor-pointer"
                 >
                   <PlayCircle className="w-4 h-4" />
-                  <span>Xem Video bài giảng &amp; Tài liệu →</span>
+                  <span>Xem Video bài giảng &amp; Tài liệu</span>
                 </button>
               )}
             </div>
@@ -2619,7 +2619,7 @@ export const LivestreamClassView: React.FC<{
               }
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
             >
-              <PlayCircle className="w-3.5 h-3.5 text-emerald-600" />
+              <PlayCircle className="w-3.5 h-3.5 text-brand" />
               <span>Xem video bài giảng</span>
             </button>
           )}
@@ -2629,7 +2629,7 @@ export const LivestreamClassView: React.FC<{
             onClick={() => setRightTab('PARTICIPANTS')}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer tabular-nums"
           >
-            <Users className="w-3.5 h-3.5 text-emerald-600" />
+            <Users className="w-3.5 h-3.5 text-brand" />
             <span>{uniqueParticipants.length} đang trong phòng</span>
           </button>
         </div>
@@ -2650,7 +2650,7 @@ export const LivestreamClassView: React.FC<{
               type="button"
               disabled={isUpdatingHostState}
               onClick={() => void handleUpdateHostBroadcast({ status: 'LIVE' })}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white font-bold shadow-card cursor-pointer disabled:opacity-60"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>Mở phòng &amp; Bắt đầu Live</span>
@@ -2722,12 +2722,12 @@ export const LivestreamClassView: React.FC<{
               xem thử bản ghi và quyết định Lưu (MP4) hay Hủy bỏ!
           ================================================================= */}
           {isHost && pendingRecording && (
-            <div className="rounded-2xl bg-white dark:bg-slate-900 border-2 border-emerald-500 p-4 sm:p-5 shadow-sm space-y-4">
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border-2 border-brand p-4 sm:p-5 shadow-card space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-0.5">
-                  <div className="inline-flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-400">
-                    <Video className="w-4 h-4 text-emerald-600" />
-                    <span>XÁC NHẬN BẢN GHI VỪA QUAY · CHỌN LƯU HOẶC HỦY BỎ</span>
+                  <div className="inline-flex items-center gap-2 text-xs font-bold text-brand-strong dark:text-brand-bright">
+                    <Video className="w-4 h-4 text-brand" />
+                    <span>Xác nhận bản ghi vừa quay</span>
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300">
                     Thời lượng: <strong>{formatDurationClock(pendingRecording.durationSec)}</strong> · Dung lượng:{' '}
@@ -2740,7 +2740,7 @@ export const LivestreamClassView: React.FC<{
                     type="button"
                     disabled={isUploadingRecording}
                     onClick={() => void handleSavePendingRecording()}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold shadow-card transition-colors cursor-pointer disabled:opacity-60"
                   >
                     <Save className="w-4 h-4" />
                     <span>
@@ -2774,12 +2774,12 @@ export const LivestreamClassView: React.FC<{
           )}
 
           {mediaNotice && (
-            <div className="px-4 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-200 flex items-center justify-between gap-2">
+            <div className="px-4 py-2.5 rounded-xl bg-brand-soft dark:bg-brand-soft-dark border border-brand/40 dark:border-brand/40 text-xs text-brand-strong dark:text-brand-bright flex items-center justify-between gap-2">
               <span>{mediaNotice}</span>
               <button
                 type="button"
                 onClick={() => setMediaNotice(null)}
-                className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:underline cursor-pointer"
+                className="text-xs font-semibold text-brand-strong dark:text-brand-bright hover:underline cursor-pointer"
               >
                 Đóng
               </button>
@@ -2789,13 +2789,13 @@ export const LivestreamClassView: React.FC<{
           {/* =================================================================
               BALANCED 3-ZONE GOOGLE MEET / ZOOM BOTTOM CONTROL BAR
           ================================================================= */}
-          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-4 py-3 shadow-xs grid grid-cols-1 xl:grid-cols-12 items-center gap-3">
+          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-4 py-3 shadow-card grid grid-cols-1 xl:grid-cols-12 items-center gap-3">
             {/* LEFT ZONE: Session & Role Info */}
             <div className="xl:col-span-3 flex items-center justify-between xl:justify-start gap-2.5 min-w-0">
               <div className="flex items-center gap-2 min-w-0">
                 <span
                   className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                    sessionStatus === 'LIVE' ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
+                    sessionStatus === 'LIVE' ? 'bg-brand animate-pulse' : 'bg-amber-500'
                   }`}
                 />
                 <div className="truncate">
@@ -2823,7 +2823,7 @@ export const LivestreamClassView: React.FC<{
                 }`}
               >
                 {micOn ? (
-                  <Mic className="w-4 h-4 text-emerald-600" />
+                  <Mic className="w-4 h-4 text-brand" />
                 ) : (
                   <MicOff className="w-4 h-4 text-rose-600" />
                 )}
@@ -2842,7 +2842,7 @@ export const LivestreamClassView: React.FC<{
                 }`}
               >
                 {camOn ? (
-                  <Video className="w-4 h-4 text-emerald-600" />
+                  <Video className="w-4 h-4 text-brand" />
                 ) : (
                   <VideoOff className="w-4 h-4 text-rose-600" />
                 )}
@@ -2856,7 +2856,7 @@ export const LivestreamClassView: React.FC<{
                 title={screenSharing ? 'Dừng chia sẻ màn hình' : 'Chia sẻ màn hình'}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   screenSharing
-                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
+                    ? 'bg-brand hover:bg-brand-hover text-white shadow-card'
                     : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700'
                 }`}
               >
@@ -2872,7 +2872,7 @@ export const LivestreamClassView: React.FC<{
                   title={handRaised ? 'Hạ tay xuống' : 'Giơ tay phát biểu'}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     handRaised
-                      ? 'bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-xs'
+                      ? 'bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-card'
                       : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700'
                   }`}
                 >
@@ -2940,12 +2940,12 @@ export const LivestreamClassView: React.FC<{
               >
                 {stageViewMode === 'STAGE' ? (
                   <>
-                    <Grid className="w-4 h-4 text-emerald-600" />
+                    <Grid className="w-4 h-4 text-brand" />
                     <span className="hidden sm:inline">Lưới</span>
                   </>
                 ) : (
                   <>
-                    <Maximize2 className="w-4 h-4 text-emerald-600" />
+                    <Maximize2 className="w-4 h-4 text-brand" />
                     <span className="hidden sm:inline">Màn hình chính</span>
                   </>
                 )}
@@ -2973,7 +2973,7 @@ export const LivestreamClassView: React.FC<{
                         ? 'Kết thúc buổi học trực tuyến và xuất bản bản ghi video cho học viên'
                         : 'Đóng phòng học trực tuyến (chưa lưu video nên buổi học sẽ quay về trạng thái chưa diễn ra)'
                     }
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-card transition-colors cursor-pointer disabled:opacity-60"
                   >
                     <PhoneOff className="w-4 h-4" />
                     <span>{hasSavedRecording ? 'Kết thúc Live' : 'Đóng phòng Live'}</span>
@@ -2986,7 +2986,7 @@ export const LivestreamClassView: React.FC<{
                   type="button"
                   disabled={isUpdatingHostState}
                   onClick={() => void handleUpdateHostBroadcast({ status: 'LIVE' })}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold shadow-card transition-colors cursor-pointer disabled:opacity-60"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" />
                   <span>Mở phòng Live</span>
@@ -3009,7 +3009,7 @@ export const LivestreamClassView: React.FC<{
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                   isHost
                     ? 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700'
-                    : 'bg-rose-600 hover:bg-rose-700 text-white shadow-xs'
+                    : 'bg-rose-600 hover:bg-rose-700 text-white shadow-card'
                 }`}
               >
                 <LogOut className="w-4 h-4" />
@@ -3020,14 +3020,14 @@ export const LivestreamClassView: React.FC<{
         </div>
 
         {/* RIGHT INTERACTIVE PANEL (4 COLS) */}
-        <aside className="lg:col-span-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col overflow-hidden">
+        <aside className="lg:col-span-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-card flex flex-col overflow-hidden">
           <div className="grid grid-cols-4 gap-1 p-1.5 bg-slate-100 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800">
             <button
               type="button"
               onClick={() => setRightTab('CHAT')}
               className={`py-2 px-1 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer ${
                 rightTab === 'CHAT'
-                  ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs'
+                  ? 'bg-white dark:bg-slate-900 text-brand dark:text-brand-bright shadow-card'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -3040,7 +3040,7 @@ export const LivestreamClassView: React.FC<{
               onClick={() => setRightTab('QA')}
               className={`py-2 px-1 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer ${
                 rightTab === 'QA'
-                  ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs'
+                  ? 'bg-white dark:bg-slate-900 text-brand dark:text-brand-bright shadow-card'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -3053,12 +3053,12 @@ export const LivestreamClassView: React.FC<{
               onClick={() => setRightTab('LIVE_SUMMARY')}
               className={`py-2 px-1 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer ${
                 rightTab === 'LIVE_SUMMARY'
-                  ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs'
+                  ? 'bg-white dark:bg-slate-900 text-brand dark:text-brand-bright shadow-card'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <FileText className="w-3.5 h-3.5 shrink-0" />
-              <span>Tài liệu</span>
+              <span>Tóm tắt</span>
             </button>
 
             <button
@@ -3066,7 +3066,7 @@ export const LivestreamClassView: React.FC<{
               onClick={() => setRightTab('PARTICIPANTS')}
               className={`py-2 px-1 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer ${
                 rightTab === 'PARTICIPANTS'
-                  ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs'
+                  ? 'bg-white dark:bg-slate-900 text-brand dark:text-brand-bright shadow-card'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -3093,7 +3093,7 @@ export const LivestreamClassView: React.FC<{
                         <span className="font-bold text-slate-900 dark:text-white truncate">
                           {msg.senderName || msg.sender}{' '}
                           {(msg.isStaff || msg.roleLabel) && (
-                            <span className="ml-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                            <span className="ml-1 text-[11px] font-semibold text-brand dark:text-brand-bright">
                               · {msg.roleLabel || msg.senderRole}
                             </span>
                           )}
@@ -3119,12 +3119,12 @@ export const LivestreamClassView: React.FC<{
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
                   placeholder="Nhắn tin trao đổi cùng lớp học..."
-                  className="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-brand"
                 />
                 <button
                   type="submit"
                   aria-label="Gửi tin nhắn"
-                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
                 </button>
@@ -3153,7 +3153,7 @@ export const LivestreamClassView: React.FC<{
                         <button
                           type="button"
                           onClick={() => void handleUpvoteQa(item.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 font-bold cursor-pointer shrink-0 tabular-nums"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-soft dark:bg-brand-soft-dark hover:bg-brand-soft text-brand-strong dark:text-brand-bright font-bold cursor-pointer shrink-0 tabular-nums"
                         >
                           <Heart className="w-3 h-3 fill-current" />
                           <span>{item.votes}</span>
@@ -3163,7 +3163,7 @@ export const LivestreamClassView: React.FC<{
                         {item.question}
                       </p>
                       {item.answeredByInstructor && (
-                        <div className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                        <div className="inline-flex items-center gap-1 text-[11px] text-brand dark:text-brand-bright font-semibold">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>Giảng viên đã giải đáp</span>
                         </div>
@@ -3182,11 +3182,11 @@ export const LivestreamClassView: React.FC<{
                   value={newQaText}
                   onChange={(e) => setNewQaText(e.target.value)}
                   placeholder="Đặt câu hỏi cho Giảng viên..."
-                  className="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-brand"
                 />
                 <button
                   type="submit"
-                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+                  className="px-3.5 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer whitespace-nowrap"
                 >
                   Gửi câu hỏi
                 </button>
@@ -3207,7 +3207,7 @@ export const LivestreamClassView: React.FC<{
                   type="button"
                   onClick={() => void handleRequestLateJoinSummary()}
                   disabled={isGeneratingSummary}
-                  className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
+                  className="w-full py-3 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold shadow-card flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
                 >
                   <Sparkles className="w-4 h-4 shrink-0" />
                   <span>
@@ -3218,7 +3218,7 @@ export const LivestreamClassView: React.FC<{
                 </button>
 
                 {lateJoinAiSummaryText && (
-                  <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs text-slate-800 dark:text-emerald-100 leading-relaxed whitespace-pre-line">
+                  <div className="p-3.5 rounded-xl bg-brand-soft dark:bg-brand-soft-dark border border-brand/40 dark:border-brand/40 text-xs text-slate-800 dark:text-brand-bright leading-relaxed whitespace-pre-line">
                     {lateJoinAiSummaryText}
                   </div>
                 )}
@@ -3245,12 +3245,12 @@ export const LivestreamClassView: React.FC<{
                         href={att.downloadUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 flex items-center justify-between gap-2 text-xs transition-colors"
+                        className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 hover:border-brand flex items-center justify-between gap-2 text-xs transition-colors"
                       >
                         <span className="truncate font-semibold text-slate-800 dark:text-slate-200">
                           {att.title}
                         </span>
-                        <Download className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <Download className="w-3.5 h-3.5 text-brand shrink-0" />
                       </a>
                     ))}
                   </div>
@@ -3270,7 +3270,7 @@ export const LivestreamClassView: React.FC<{
                         key={line.id || idx}
                         className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1 text-xs"
                       >
-                        <div className="flex items-center justify-between text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                        <div className="flex items-center justify-between text-[11px] font-semibold text-brand dark:text-brand-bright">
                           <span>Mốc {line.timeLabel}</span>
                           {line.slidePage != null && line.slidePage > 0 && (
                             <span>Trang {line.slidePage}</span>
@@ -3315,7 +3315,7 @@ export const LivestreamClassView: React.FC<{
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                    <span className="w-2 h-2 rounded-full bg-brand" />
                     <span>Đang có mặt trực tuyến ({uniqueParticipants.length})</span>
                   </div>
                 </div>
@@ -3352,7 +3352,7 @@ export const LivestreamClassView: React.FC<{
                       </div>
 
                       {p.isHost ? (
-                        <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">
+                        <span className="text-[11px] font-semibold text-brand dark:text-brand-bright shrink-0">
                           Giảng viên
                         </span>
                       ) : isHost ? (

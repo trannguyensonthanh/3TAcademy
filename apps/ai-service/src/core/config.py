@@ -23,7 +23,8 @@ from typing import Any
 
 # Xác định đường dẫn gốc của ai-service và gốc toàn bộ monorepo để dò tìm file `.env` đa cấp.
 SERVICE_ROOT = Path(__file__).resolve().parents[2]
-MONOREPO_ROOT = Path(__file__).resolve().parents[4]
+_PARENTS = Path(__file__).resolve().parents
+MONOREPO_ROOT = _PARENTS[4] if len(_PARENTS) > 4 else SERVICE_ROOT
 ENV_FILE_CANDIDATES = (
     str(MONOREPO_ROOT / ".env"),
     str(MONOREPO_ROOT / "apps" / "api" / ".env"),
@@ -150,6 +151,7 @@ try:
         LLM_CACHE_MAX_ENTRIES: int = Field(default=256, ge=16, le=4096)
         VLLM_API_BASE: str = Field(default="http://localhost:8001/v1")
         VLLM_API_KEY: str = Field(default="")
+        VLLM_MODEL: str = Field(default="Qwen/Qwen2.5-7B-Instruct")
         LANGFUSE_PUBLIC_KEY: str = Field(default="")
         LANGFUSE_SECRET_KEY: str = Field(default="")
         LANGFUSE_HOST: str = Field(default="https://cloud.langfuse.com")
@@ -207,6 +209,7 @@ except ImportError:
         LLM_CACHE_MAX_ENTRIES: int = int(os.environ.get("LLM_CACHE_MAX_ENTRIES", "256"))
         VLLM_API_BASE: str = os.environ.get("VLLM_API_BASE", "http://localhost:8001/v1")
         VLLM_API_KEY: str = os.environ.get("VLLM_API_KEY", "")
+        VLLM_MODEL: str = os.environ.get("VLLM_MODEL", "Qwen/Qwen2.5-7B-Instruct")
         LANGFUSE_PUBLIC_KEY: str = os.environ.get("LANGFUSE_PUBLIC_KEY", "")
         LANGFUSE_SECRET_KEY: str = os.environ.get("LANGFUSE_SECRET_KEY", "")
         LANGFUSE_HOST: str = os.environ.get("LANGFUSE_HOST", "https://cloud.langfuse.com")

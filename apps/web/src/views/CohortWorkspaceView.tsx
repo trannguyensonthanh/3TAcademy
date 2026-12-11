@@ -25,6 +25,7 @@ import {
   AvatarWithFallback,
 } from '../components/BotanicalStickers';
 import { GraduationCertificateDiploma } from '../components/GraduationCertificateDiploma';
+import { CoverArt } from '../components/ui';
 import { getAcademicClassification } from '../utils/certificatePdfExport';
 import { studentLearningApi } from '../services/learning.api';
 import { assessmentApi } from '../services/assessment.api';
@@ -177,8 +178,8 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
   if (isPendingInitialLoad) {
     return (
       <div className="max-w-2xl mx-auto px-6 py-20 text-center space-y-3">
-        <div className="w-8 h-8 rounded-full border-2 border-[#10B981] border-t-transparent animate-spin mx-auto" />
-        <p className="text-sm font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
+        <div className="w-8 h-8 rounded-full border-2 border-brand border-t-transparent animate-spin mx-auto" />
+        <p className="text-sm font-semibold text-ink dark:text-ink-dark">
           Đang tải không gian lớp học {cohort.code || ''}...
         </p>
       </div>
@@ -189,13 +190,13 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
     return (
       <div className="max-w-2xl mx-auto px-6 py-16 text-center space-y-5">
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 font-mono text-xs font-bold">
-            KHÔNG THỂ TẢI DỮ LIỆU LỚP HỌC
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-warning/10 text-warning-strong dark:text-warning-bright text-xs font-semibold">
+            Không tải được lớp học
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-            Kết nối tới Không gian Lớp học {cohort.code || cohortId} tạm thời gián đoạn
+          <h1 className="text-xl sm:text-2xl font-bold text-ink dark:text-ink-dark">
+            Lớp {cohort.code || cohortId} tạm thời gián đoạn
           </h1>
-          <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+          <p className="text-sm text-muted dark:text-muted-dark leading-relaxed">
             {workspaceError}
           </p>
         </div>
@@ -203,14 +204,14 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
           <button
             type="button"
             onClick={() => void refetchWorkspace()}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer shadow-card"
           >
             <span>Thử tải lại lớp học</span>
           </button>
           <button
             type="button"
             onClick={() => navigate('/app')}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#ECFDF5] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs sm:text-sm font-semibold text-ink dark:text-ink-dark cursor-pointer"
           >
             <span>Quay lại Góc học tập</span>
           </button>
@@ -232,36 +233,36 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
   if (!isEnrolledInCohort) {
     return (
       <div className="max-w-2xl mx-auto px-6 py-16 text-center space-y-5">
-        <div className="w-14 h-14 rounded-2xl bg-amber-500/10 text-[#F59E0B] flex items-center justify-center mx-auto">
+        <div className="w-14 h-14 rounded-2xl bg-amber-500/10 text-warning flex items-center justify-center mx-auto">
           <Lock className="w-7 h-7" />
         </div>
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 font-mono text-xs font-bold">
-            YÊU CẦU GHI DANH LỚP HỌC
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-warning/10 text-warning-strong dark:text-warning-bright text-xs font-semibold">
+            Cần ghi danh
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-            Bạn chưa ghi danh vào Không gian Lớp học đợt {cohort.code}
+          <h1 className="text-xl sm:text-2xl font-bold text-ink dark:text-ink-dark">
+            Bạn chưa ghi danh đợt {cohort.code}
           </h1>
-          <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-            Không gian lớp học, video bài giảng, tài liệu nội bộ và phòng thi cuối khóa của đợt{' '}
-            <strong className="font-mono text-[#059669] dark:text-[#34D399]">{cohort.code}</strong>{' '}
-            ({course.title}) chỉ dành cho học viên đã hoàn tất đăng ký và thanh toán học phí.
+          <p className="text-sm text-muted dark:text-muted-dark leading-relaxed">
+            Lớp học, video và phòng thi của đợt{' '}
+            <strong className="font-mono text-brand-hover dark:text-brand-bright">{cohort.code}</strong>{' '}
+            chỉ dành cho học viên đã ghi danh.
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <button
             type="button"
             onClick={() => navigate(`/checkout/${cohort.code}`)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer shadow-card"
           >
-            <span>Đăng ký &amp; Thanh toán đợt {cohort.code}</span>
+            <span>Ghi danh đợt {cohort.code}</span>
           </button>
           <button
             type="button"
             onClick={() =>
               navigate(course.slug ? `/courses/${course.slug}` : '/courses')
             }
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#ECFDF5] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs sm:text-sm font-semibold text-ink dark:text-ink-dark cursor-pointer"
           >
             <span>Xem chi tiết khóa học</span>
           </button>
@@ -277,65 +278,58 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
         <button
           type="button"
           onClick={() => navigate('/app')}
-          className="inline-flex items-center gap-2 text-xs font-semibold text-[#475569] dark:text-[#94A3B8] hover:text-[#10B981] cursor-pointer"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-muted dark:text-muted-dark hover:text-brand cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Quay lại Góc Học Tập Của Tôi</span>
         </button>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-          <span className="px-2.5 py-1 rounded bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 font-bold">
-            LỚP HỌC ĐỢT {cohort.code}
+        <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+          <span className="px-2.5 py-1 rounded bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright font-bold">
+Lớp {cohort.code}
           </span>
-          <span className="px-2.5 py-1 rounded bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24]">
+          <span className="px-2.5 py-1 rounded bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card">
             Lịch học cố định: {formatScheduleSlots(cohort.scheduleSlots)}
           </span>
         </div>
       </div>
 
       {/* Cohort Header Banner */}
-      <section className="rounded-2xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-6 sm:p-8 space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2.5 max-w-3xl">
-            <div className="text-xs font-semibold text-[#059669] dark:text-[#34D399]">
-              KHÔNG GIAN LỚP HỌC ĐỒNG HÀNH · LỘ TRÌNH {course.syllabusTemplate.length} BUỔI HỌC
+      <section className="rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card overflow-hidden">
+        {/* Ảnh bìa hero + tiêu đề lớp */}
+        <div className="relative">
+          <CoverArt
+            seed={`${course.category} ${course.title}`}
+            rounded="rounded-none"
+            className="min-h-[190px] w-full"
+            iconClassName="w-40 h-40"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/25 to-transparent" />
+          <div className="absolute inset-0 p-6 sm:p-8 flex flex-col justify-end gap-1.5">
+            <div className="text-xs font-semibold text-white/80">
+              Lộ trình {course.syllabusTemplate.length} buổi
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-              {course.title} — {cohort.name}
+            <h1 className="text-2xl sm:text-3xl font-bold text-white leading-snug max-w-3xl">
+              {course.title}
             </h1>
-            <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8]">
-              Khai giảng: {cohort.startDate} — Kết thúc dự kiến: {cohort.endDate} · Đã hoàn thành{' '}
-              <strong className="font-mono text-[#10B981]">
+            <p className="text-sm text-white/85">
+              Đã hoàn thành{' '}
+              <strong className="font-semibold text-white">
                 {completedCount}/{workspaceSessions.length}
               </strong>{' '}
-              buổi học (yêu cầu vượt qua bài kiểm tra năng lực &ge; {quizPassPct}% cuối mỗi buổi).
+              buổi · Khai giảng {cohort.startDate}
             </p>
-            {cohort.scheduleSlots && cohort.scheduleSlots.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
-                  Các ca học trong tuần:
-                </span>
-                {cohort.scheduleSlots.map((slot, idx) => (
-                  <span
-                    key={`${cohort.id}-ws-slot-${idx}`}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#10B981]/40 text-xs font-mono font-bold text-[#065F46] dark:text-[#34D399]"
-                  >
-                    <Clock className="w-3.5 h-3.5 text-[#10B981]" />
-                    <span>
-                      {getDayOfWeekLabel(slot.dayOfWeek)} ({slot.startTime} - {slot.endTime})
-                    </span>
-                  </span>
-                ))}
-              </div>
-            )}
           </div>
+        </div>
 
+        <div className="p-6 sm:p-8 space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           {/* Teaching Staff Badges */}
           <div className="flex flex-wrap items-center gap-4 shrink-0">
             {cohort.staff.map((st) => (
               <div
                 key={st.id}
-                className="flex items-center gap-3 p-3 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]"
+                className="flex items-center gap-3 p-3 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark"
               >
                 <AvatarWithFallback
                   src={st.avatarUrl}
@@ -343,11 +337,11 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
                   className="w-10 h-10 rounded-full"
                 />
                 <div className="text-xs">
-                  <div className="font-semibold text-[#059669] dark:text-[#34D399]">
-                    Giảng viên phụ trách chính
+                  <div className="font-semibold text-brand-hover dark:text-brand-bright">
+                    Giảng viên phụ trách
                   </div>
-                  <div className="font-bold text-[#0F172A] dark:text-[#ECFDF5]">{st.fullName}</div>
-                  <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                  <div className="font-bold text-ink dark:text-ink-dark">{st.fullName}</div>
+                  <div className="text-[11px] text-muted dark:text-muted-dark">
                     {st.organization}
                   </div>
                 </div>
@@ -360,12 +354,12 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
         <div
           role="tablist"
           aria-label="Chuyển đổi phân khu trong lớp học"
-          className="flex flex-wrap items-center gap-2 pt-4 border-t border-[#E2ECE7] dark:border-[#1E2D24]"
+          className="flex flex-wrap items-center gap-2 pt-4 border-t border-line dark:border-line-dark"
         >
           {[
-            { id: 'SYLLABUS', label: '1. Lộ trình từng buổi học & Phòng học Video' },
-            { id: 'MATERIALS', label: '2. Tài liệu & Học liệu của lớp' },
-            { id: 'CERTIFICATE', label: '3. Thi cuối khóa, Đánh giá & Chứng chỉ tốt nghiệp' },
+            { id: 'SYLLABUS', label: 'Buổi học' },
+            { id: 'MATERIALS', label: 'Tài liệu lớp' },
+            { id: 'CERTIFICATE', label: 'Thi & Chứng chỉ' },
           ].map((t) => {
             const active = activeTab === t.id;
             return (
@@ -377,8 +371,8 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
                 onClick={() => setActiveTab(t.id as typeof activeTab)}
                 className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#10B981] text-white'
-                    : 'bg-[#F7FBF9] dark:bg-[#090F0C] text-[#475569] dark:text-[#94A3B8] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981]'
+                    ? 'bg-brand text-white'
+                    : 'bg-canvas dark:bg-canvas-dark text-muted dark:text-muted-dark border border-line dark:border-line-dark hover:border-brand'
                 }`}
               >
                 {t.label}
@@ -386,26 +380,30 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
             );
           })}
         </div>
+        </div>
       </section>
 
       {/* TAB 1: SYLLABUS & VIDEO SESSIONS */}
       {activeTab === 'SYLLABUS' && (
         <div className="space-y-4">
-          <div className="rounded-xl bg-[#D1FAE5]/70 dark:bg-emerald-950/70 border border-[#10B981] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2.5 text-[#065F46] dark:text-emerald-200 font-medium">
-              <ShieldCheck className="w-5 h-5 text-[#10B981] shrink-0" />
+          <div className="rounded-xl bg-brand-soft/70 dark:bg-brand-soft-dark border border-brand p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2.5 text-brand-strong dark:text-brand-bright font-medium">
+              <ShieldCheck className="w-5 h-5 text-brand shrink-0" />
               <span>
-                <strong>Quy tắc hoàn thành buổi học:</strong> Để được tính hoàn thành một buổi học, bạn cần đạt tối thiểu{' '}
-                <strong className="font-mono">{quizPassPct}% ({quizPassOutOf10}/10)</strong> bài kiểm tra trắc nghiệm cuối buổi. Hoàn thành trọn vẹn{' '}
-                <strong className="font-mono">{requiredSessionsCount}/{workspaceSessions.length}</strong> buổi sẽ mở khóa Kỳ thi Tốt nghiệp cuối khóa!
+                Đạt <strong className="font-semibold">≥ {quizPassPct}%</strong> mỗi buổi và hoàn thành{' '}
+                <strong className="font-semibold">{requiredSessionsCount}/{workspaceSessions.length}</strong> buổi để mở thi tốt nghiệp.
               </span>
             </div>
-            <span className="font-mono font-bold text-[#065F46] dark:text-emerald-300 shrink-0">
-              Tiến độ: {completedCount}/{workspaceSessions.length} buổi đã hoàn thành
+          </div>
+
+          <div className="flex items-baseline justify-between gap-3 pt-2">
+            <h2 className="text-lg font-bold text-ink dark:text-ink-dark">Lộ trình buổi học</h2>
+            <span className="text-xs text-muted dark:text-muted-dark">
+              {workspaceSessions.length} buổi
             </span>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {workspaceSessions.map((sess) => {
               const hasSavedVideo = Boolean((sess.videoR2Key || '').trim());
               const effectiveStatus =
@@ -480,130 +478,116 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
               return (
                 <article
                   key={sess.id}
-                  className={`rounded-xl bg-white dark:bg-[#111A15] border p-5 transition-all ${
+                  className={`rounded-xl bg-white dark:bg-surface-dark border p-4 transition-all flex items-center gap-4 ${
                     effectiveStatus === 'LIVE'
-                      ? 'border-2 border-[#EF4444]'
+                      ? 'border-2 border-danger'
                       : sess.isCompleted
-                      ? 'border-[#10B981]/60'
-                      : 'border-[#E2ECE7] dark:border-[#1E2D24]'
+                      ? 'border-brand/50'
+                      : 'border-line dark:border-line-dark'
                   }`}
                 >
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div className="space-y-2 max-w-3xl">
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <span className="font-mono font-bold px-2.5 py-0.5 rounded bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24]">
-                          Buổi {sess.sessionOrder.toString().padStart(2, '0')}
+                  {/* Ô số buổi + trạng thái */}
+                  <div
+                    className={`w-12 h-12 rounded-xl flex flex-col items-center justify-center shrink-0 ${
+                      effectiveStatus === 'LIVE'
+                        ? 'bg-danger text-white'
+                        : sess.isCompleted
+                        ? 'bg-brand-soft dark:bg-brand-soft-dark text-brand'
+                        : effectiveStatus === 'REPLAY_READY'
+                        ? 'bg-canvas dark:bg-canvas-dark text-brand border border-line dark:border-line-dark'
+                        : 'bg-canvas dark:bg-canvas-dark text-muted dark:text-muted-dark border border-line dark:border-line-dark'
+                    }`}
+                  >
+                    {effectiveStatus === 'LIVE' ? (
+                      <Play className="w-5 h-5 fill-current" />
+                    ) : sess.isCompleted ? (
+                      <CheckCircle2 className="w-5 h-5" />
+                    ) : effectiveStatus === 'SCHEDULED' ? (
+                      <Lock className="w-4 h-4" />
+                    ) : (
+                      <Play className="w-5 h-5 fill-current" />
+                    )}
+                    <span className="text-[10px] font-bold leading-none mt-0.5">
+                      B{sess.sessionOrder.toString().padStart(2, '0')}
+                    </span>
+                  </div>
+
+                  {/* Nội dung */}
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-sm sm:text-base font-bold text-ink dark:text-ink-dark leading-snug truncate">
+                      {cleanSessTitle}
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted dark:text-muted-dark mt-1">
+                      {effectiveStatus === 'LIVE' ? (
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-danger">
+                          <span className="w-2 h-2 rounded-full bg-danger animate-pulse" />
+                          Đang học trực tuyến
                         </span>
-
-                        {effectiveStatus === 'REPLAY_READY' && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 font-semibold">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
-                            <span>Đã có video bài giảng · Đã xem {watchPct}%</span>
-                          </span>
-                        )}
-
-                        {effectiveStatus === 'LIVE' && (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-red-500/15 text-[#EF4444] font-mono font-bold">
-                            <span className="w-2 h-2 rounded-full bg-[#EF4444] animate-pulse" />
-                            <span>ĐANG HỌC TRỰC TUYẾN NGAY LÚC NÀY</span>
-                          </span>
-                        )}
-
-                        {effectiveStatus === 'SCHEDULED' && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-[#475569] dark:text-[#94A3B8] font-medium">
-                            <Lock className="w-3.5 h-3.5" />
-                            <span>Chưa tới giờ mở lớp ({startLabel})</span>
-                          </span>
-                        )}
-
-                        {sess.isCompleted ? (
-                          <span className="font-mono font-bold text-[#10B981]">
-                            ✓ Đã hoàn thành · Bài kiểm tra: {sess.quizScore}/100
-                          </span>
-                        ) : (
-                          effectiveStatus === 'REPLAY_READY' && (
-                            <span className="font-mono font-semibold text-[#F59E0B]">
-                              • Đang mở bài kiểm tra cuối buổi (Cần đạt &ge; {quizPassPct}% để hoàn thành)
-                            </span>
-                          )
-                        )}
-                      </div>
-
-                      <h2 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                        {cleanSessTitle}
-                      </h2>
-
-                      <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-                        {formatCleanSummaryText(sess.aiSummaryMd)}
-                      </p>
-
-                      <div className="flex flex-wrap items-center gap-4 text-[11px] text-[#475569] dark:text-[#94A3B8] pt-1">
-                        <span className="inline-flex items-center gap-1">
-                          <Calendar className="w-3.5 h-3.5 text-[#10B981]" />
-                          <span>{rangeLabel}</span>
+                      ) : sess.isCompleted ? (
+                        <span className="font-semibold text-brand">
+                          ✓ Hoàn thành · Kiểm tra {sess.quizScore}/100
                         </span>
-                        <span>·</span>
-                        <span>Giảng viên: {sess.hostInstructorName}</span>
-                        <span>·</span>
-                        <span>{sess.attachmentsCount} tài liệu đính kèm</span>
-                      </div>
+                      ) : effectiveStatus === 'REPLAY_READY' ? (
+                        <span className="font-semibold text-warning-strong">
+                          Cần đạt ≥ {quizPassPct}% bài kiểm tra
+                        </span>
+                      ) : (
+                        <span className="font-medium">Mở lúc {startLabel}</span>
+                      )}
+                      <span className="text-line dark:text-line-dark">·</span>
+                      <span>{rangeLabel}</span>
                     </div>
+                  </div>
 
-                    {/* Action Buttons */}
-                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                      {effectiveStatus === 'LIVE' && (
+                  {/* Hành động */}
+                  <div className="flex items-center gap-2 shrink-0">
+                    {effectiveStatus === 'LIVE' && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/live/${sess.id}`)}
+                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-danger hover:bg-red-600 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+                      >
+                        <Play className="w-3.5 h-3.5 fill-current" />
+                        <span>Vào phòng</span>
+                      </button>
+                    )}
+
+                    {effectiveStatus === 'REPLAY_READY' && (
+                      <>
                         <button
                           type="button"
-                          onClick={() => navigate(`/live/${sess.id}`)}
-                          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#EF4444] hover:bg-red-600 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+                          onClick={() =>
+                            navigate(`/app/cohorts/${cohort.id}/sessions/${sess.id}`)
+                          }
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
                         >
                           <Play className="w-3.5 h-3.5 fill-current" />
-                          <span>Vào Phòng Học Trực Tuyến Ngay</span>
+                          <span>Xem lại</span>
                         </button>
-                      )}
 
-                      {effectiveStatus === 'REPLAY_READY' && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              navigate(`/app/cohorts/${cohort.id}/sessions/${sess.id}`)
-                            }
-                            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
-                          >
-                            <Play className="w-3.5 h-3.5 fill-current" />
-                            <span>
-                              Xem Video &amp; Hỏi Trợ Giảng AI (Phút {formatTimestamp(sess.lastPositionSec)})
-                            </span>
-                          </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigate(
+                              `/app/assessments/${sess.assessmentId || `quiz-${sess.id}`}`
+                            )
+                          }
+                          title={sess.isCompleted ? 'Làm lại bài kiểm tra' : 'Làm bài kiểm tra cuối buổi'}
+                          className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-brand text-xs font-semibold text-ink dark:text-ink-dark cursor-pointer whitespace-nowrap"
+                        >
+                          <Award className="w-3.5 h-3.5 text-brand" />
+                          <span className="hidden sm:inline">
+                            {sess.isCompleted ? `${sess.quizScore}/100` : 'Kiểm tra'}
+                          </span>
+                        </button>
+                      </>
+                    )}
 
-                          <button
-                            type="button"
-                            onClick={() =>
-                              navigate(
-                                `/app/assessments/${
-                                  sess.assessmentId || `quiz-${sess.id}`
-                                }`
-                              )
-                            }
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5] cursor-pointer whitespace-nowrap"
-                          >
-                            <Award className="w-3.5 h-3.5 text-[#10B981]" />
-                            <span>
-                              {sess.isCompleted
-                                ? `Làm lại bài kiểm tra (${sess.quizScore}/100)`
-                                : 'Làm bài kiểm tra cuối buổi'}
-                            </span>
-                          </button>
-                        </>
-                      )}
-
-                      {effectiveStatus === 'SCHEDULED' && (
-                        <span className="px-4 py-2.5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
-                          Mở phòng lúc {startLabel}
-                        </span>
-                      )}
-                    </div>
+                    {effectiveStatus === 'SCHEDULED' && (
+                      <span className="px-3 py-2 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs font-semibold text-muted dark:text-muted-dark whitespace-nowrap">
+                        Chưa mở
+                      </span>
+                    )}
                   </div>
                 </article>
               );
@@ -615,13 +599,12 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
       {/* TAB 2: TÀI LIỆU & HỌC LIỆU CỦA LỚP */}
       {activeTab === 'MATERIALS' && (
         <div className="space-y-5">
-          <div className="rounded-xl bg-[#D1FAE5]/60 dark:bg-emerald-950/60 border border-[#10B981] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
-            <div className="flex items-center gap-2.5 text-[#065F46] dark:text-emerald-200">
-              <Sparkles className="w-5 h-5 text-[#10B981] shrink-0" />
+          <div className="rounded-xl bg-brand-soft/60 dark:bg-brand-soft-dark border border-brand p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+            <div className="flex items-center gap-2.5 text-brand-strong dark:text-brand-bright">
+              <Sparkles className="w-5 h-5 text-brand shrink-0" />
               <span>
-                <strong>Mẹo học tập:</strong> Toàn bộ phần <strong>Hỏi Trợ giảng AI</strong> và{' '}
-                <strong>Thảo luận lớp gắn theo mốc giây video</strong> đã được tích hợp trực tiếp ở cột bên phải trong{' '}
-                <strong>Phòng Học Video</strong> của từng buổi học để bạn vừa xem vừa hỏi bài tiện lợi nhất!
+                <strong>Hỏi Trợ giảng AI</strong> và thảo luận lớp nằm ngay trong{' '}
+                <strong>Phòng Học Video</strong> của mỗi buổi.
               </span>
             </div>
             {workspaceSessions.some(
@@ -640,26 +623,23 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
                     );
                   }
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white font-bold shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white font-bold shrink-0 cursor-pointer"
               >
                 <Video className="w-3.5 h-3.5" />
-                <span>Mở Phòng Học Video Đã Có Bản Ghi →</span>
+                <span>Mở Phòng Học Video Đã Có Bản Ghi</span>
               </button>
             )}
           </div>
 
-          <div className="rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-4">
+          <div className="rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                <h2 className="text-lg font-bold text-ink dark:text-ink-dark">
                   Kho Tài Liệu, Slide Bài Giảng &amp; Mã Nguồn Thực Hành ({workspaceMaterials.length} học liệu)
                 </h2>
-                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                  Tài liệu chuẩn do Học viện và Giảng viên biên soạn riêng cho từng buổi học của lớp {cohort.code}.
-                </p>
               </div>
               {downloadToast && (
-                <span className="px-3 py-1.5 rounded-lg bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 text-xs font-bold">
+                <span className="px-3 py-1.5 rounded-lg bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright text-xs font-bold">
                   ✓ {downloadToast}
                 </span>
               )}
@@ -673,34 +653,34 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
                 return (
                   <div
                     key={mat.id}
-                    className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] flex flex-col justify-between gap-3"
+                    className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex flex-col justify-between gap-3"
                   >
                     <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-[#D1FAE5] dark:bg-emerald-950 text-[#059669] dark:text-[#34D399] flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-lg bg-brand-soft dark:bg-brand-soft-dark text-brand-hover dark:text-brand-bright flex items-center justify-center shrink-0">
                         <FileText className="w-5 h-5" />
                       </div>
                       <div className="min-w-0 space-y-1">
-                        <div className="text-xs font-mono font-bold text-[#059669] dark:text-[#34D399]">
+                        <div className="text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">
                           Buổi {mat.sessionOrder} · {mat.fileType} ({mat.fileSize})
                         </div>
-                        <div className="text-sm font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                        <div className="text-sm font-bold text-ink dark:text-ink-dark">
                           {mat.title}
                         </div>
-                        <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                        <div className="text-[11px] text-muted dark:text-muted-dark">
                           Cập nhật: {mat.updatedAt}
                         </div>
                       </div>
                     </div>
 
-                    <div className="pt-2 border-t border-[#E2ECE7] dark:border-[#1E2D24] flex items-center justify-between gap-2">
+                    <div className="pt-2 border-t border-line dark:border-line-dark flex items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() =>
                           navigate(`/app/cohorts/${cohort.id}/sessions/${matchedSession.id}`)
                         }
-                        className="text-xs font-semibold text-[#059669] dark:text-[#34D399] hover:underline cursor-pointer"
+                        className="text-xs font-semibold text-brand-hover dark:text-brand-bright hover:underline cursor-pointer"
                       >
-                        Xem video &amp; hỏi đáp buổi này →
+                        Xem video &amp; hỏi đáp buổi này
                       </button>
 
                       <a
@@ -713,9 +693,9 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
                           setDownloadToast(`Đã tải xuống "${mat.title}"`);
                           setTimeout(() => setDownloadToast(null), 3000);
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] hover:border-[#10B981] text-xs font-semibold text-[#0F172A] dark:text-[#ECFDF5] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand text-xs font-semibold text-ink dark:text-ink-dark cursor-pointer"
                       >
-                        <Download className="w-3.5 h-3.5 text-[#10B981]" />
+                        <Download className="w-3.5 h-3.5 text-brand" />
                         <span>Tải tài liệu</span>
                       </a>
                     </div>
@@ -731,52 +711,75 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
       {activeTab === 'CERTIFICATE' && (
         <div className="space-y-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-6 rounded-xl bg-white dark:bg-[#111A15] border border-[#E2ECE7] dark:border-[#1E2D24] p-6 space-y-5">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#D1FAE5] dark:bg-emerald-950 text-[#065F46] dark:text-emerald-300 font-mono text-xs font-bold">
-                PHÒNG THI CUỐI KHÓA · KIỂM ĐỊNH NĂNG LỰC CÓ GIÁM SÁT AI
+            <div className="lg:col-span-6 rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-6 space-y-5">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright text-xs font-semibold">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Phòng thi cuối khóa
               </div>
-              <h2 className="text-xl font-bold text-[#0F172A] dark:text-[#ECFDF5]">
-                Kỳ Thi Tốt Nghiệp Cuối Khóa &amp; Cấp Bằng Điện Tử Chữ Ký Số
+              <h2 className="text-xl font-bold text-ink dark:text-ink-dark">
+                Thi tốt nghiệp &amp; cấp bằng điện tử
               </h2>
-              <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-                Để đảm bảo giá trị thực chất và sự công bằng cho tấm bằng tốt nghiệp của bạn, bài thi cuối khóa được thực hiện trong chế độ toàn màn hình có Camera đồng hành giám sát.
+              <p className="text-sm text-muted dark:text-muted-dark leading-relaxed">
+                Thi toàn màn hình, có camera giám sát.
               </p>
 
-              <div className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-2 text-xs">
-                <div className="font-semibold text-[#0F172A] dark:text-[#ECFDF5]">
-                  Trạng thái điều kiện dự thi của bạn:
+              <div className="grid grid-cols-3 gap-3">
+                <div className="p-3.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark">
+                  <CheckCircle2 className="w-5 h-5 text-brand mb-2" />
+                  <div className="text-lg font-bold text-ink dark:text-ink-dark tabular-nums leading-none">
+                    {completedCount}/{workspaceSessions.length}
+                  </div>
+                  <div className="text-[11px] text-muted dark:text-muted-dark mt-1">
+                    Buổi hoàn thành
+                  </div>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span>• Số buổi học đã hoàn thành (vượt Quiz &ge; {quizPassPct}%):</span>
-                  <span className="font-mono font-bold text-[#10B981]">
-                    {completedCount}/{workspaceSessions.length} buổi
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>• Trạng thái mở khóa phòng thi tốt nghiệp:</span>
-                  <span
-                    className={`font-mono font-bold ${
-                      canTakeFinalExam || isFinalExamLocked ? 'text-[#10B981]' : 'text-[#F59E0B]'
+
+                <div
+                  className={`p-3.5 rounded-xl border ${
+                    canTakeFinalExam || isFinalExamLocked
+                      ? 'bg-brand-soft dark:bg-brand-soft-dark border-brand/40'
+                      : 'bg-canvas dark:bg-canvas-dark border-line dark:border-line-dark'
+                  }`}
+                >
+                  {canTakeFinalExam || isFinalExamLocked ? (
+                    <ShieldCheck className="w-5 h-5 text-brand mb-2" />
+                  ) : (
+                    <Lock className="w-5 h-5 text-warning-strong mb-2" />
+                  )}
+                  <div
+                    className={`text-sm font-bold leading-tight ${
+                      canTakeFinalExam || isFinalExamLocked
+                        ? 'text-brand-strong dark:text-brand-bright'
+                        : 'text-warning-strong'
                     }`}
                   >
-                    {canTakeFinalExam || isFinalExamLocked
-                      ? 'Đủ điều kiện dự thi'
-                      : `Cần hoàn thành tối thiểu ${requiredSessionsCount}/${workspaceSessions.length} buổi`}
-                  </span>
+                    {isFinalExamLocked
+                      ? 'Đã tốt nghiệp'
+                      : canTakeFinalExam
+                      ? 'Đủ điều kiện'
+                      : 'Chưa đủ'}
+                  </div>
+                  <div className="text-[11px] text-muted dark:text-muted-dark mt-1">
+                    Điều kiện dự thi
+                  </div>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span>• Quyền lợi khi vượt qua kỳ thi tốt nghiệp:</span>
-                  <span className="font-mono font-bold text-[#059669] dark:text-[#34D399]">
-                    Bằng Tốt Nghiệp PDF (HMAC-SHA256)
-                  </span>
+
+                <div className="p-3.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark">
+                  <Award className="w-5 h-5 text-brand-hover dark:text-brand-bright mb-2" />
+                  <div className="text-sm font-bold text-ink dark:text-ink-dark leading-tight">
+                    Bằng PDF
+                  </div>
+                  <div className="text-[11px] text-muted dark:text-muted-dark mt-1">
+                    Có chữ ký số
+                  </div>
                 </div>
               </div>
 
               {isFinalExamLocked ? (
                 <div className="space-y-3">
-                  <div className="p-3.5 rounded-xl bg-[#D1FAE5] dark:bg-emerald-950/90 border border-[#10B981] text-xs text-[#065F46] dark:text-emerald-300 font-semibold flex items-center justify-between gap-2">
+                  <div className="p-3.5 rounded-xl bg-brand-soft dark:bg-brand-soft-dark border border-brand text-xs text-brand-strong dark:text-brand-bright font-semibold flex items-center justify-between gap-2">
                     <span>
-                      ✓ Bạn đã vượt qua kỳ thi tốt nghiệp cuối khóa và được cấp Bằng Chứng Nhận Tốt Nghiệp chính thức.
+                      ✓ Bạn đã tốt nghiệp và được cấp bằng.
                     </span>
                   </div>
                   <button
@@ -784,9 +787,9 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
                     onClick={() =>
                       navigate(`/app/assessments/${resolvedFinalExamId}/results`)
                     }
-                    className="w-full py-3 px-5 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#10B981] text-xs sm:text-sm font-bold text-[#059669] dark:text-[#34D399] cursor-pointer"
+                    className="w-full py-3 px-5 rounded-xl bg-canvas dark:bg-canvas-dark border border-brand text-xs sm:text-sm font-bold text-brand-hover dark:text-brand-bright cursor-pointer"
                   >
-                    Xem lại Bảng điểm Kỳ thi Tốt nghiệp →
+                    Xem lại Bảng điểm Kỳ thi Tốt nghiệp
                   </button>
                 </div>
               ) : !canTakeFinalExam && role === 'STUDENT' ? (
@@ -799,9 +802,9 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
                   onClick={() =>
                     navigate(`/app/exams/${resolvedFinalExamId}/proctored`)
                   }
-                  className="w-full py-3 px-5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-bold cursor-pointer"
+                  className="w-full py-3 px-5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-bold cursor-pointer"
                 >
-                  Vào Phòng Thi Cuối Khóa (Có Camera Giám Sát) →
+                  Vào Phòng Thi Cuối Khóa (Có Camera Giám Sát)
                 </button>
               )}
 
@@ -829,10 +832,10 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
                       setIsSubmittingReview(false);
                     }
                   }}
-                  className="pt-5 border-t border-[#E2ECE7] dark:border-[#1E2D24] space-y-3"
+                  className="pt-5 border-t border-line dark:border-line-dark space-y-3"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                    <span className="text-xs font-bold text-ink dark:text-ink-dark">
                       Gửi đánh giá chất lượng khóa học ({cohort.code})
                     </span>
                     <div className="flex items-center gap-1">
@@ -841,7 +844,7 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
                           key={star}
                           type="button"
                           onClick={() => setReviewRating(star)}
-                          className={`px-2 py-0.5 rounded text-xs font-mono font-bold cursor-pointer ${
+                          className={`px-2 py-0.5 rounded text-xs tabular-nums font-bold cursor-pointer ${
                             star <= reviewRating
                               ? 'bg-amber-400 text-slate-950'
                               : 'bg-slate-200 dark:bg-slate-800 text-slate-500'
@@ -857,17 +860,17 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
                     value={reviewComment}
                     onChange={(e) => setReviewComment(e.target.value)}
                     placeholder="Chia sẻ trải nghiệm học tập thực tế của bạn cùng giảng viên & trợ giảng AI..."
-                    className="w-full px-3 py-2 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] text-xs"
+                    className="w-full px-3 py-2 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs"
                   />
                   {reviewFeedbackMsg && (
-                    <p className="text-xs font-semibold text-[#059669] dark:text-[#34D399]">
+                    <p className="text-xs font-semibold text-brand-hover dark:text-brand-bright">
                       {reviewFeedbackMsg}
                     </p>
                   )}
                   <button
                     type="submit"
                     disabled={isSubmittingReview || reviewComment.trim().length < 5}
-                    className="px-4 py-2 rounded-lg bg-[#0F172A] dark:bg-white/10 text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
+                    className="px-4 py-2 rounded-lg bg-ink dark:bg-white/10 text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
                   >
                     {isSubmittingReview ? 'Đang gửi...' : 'Gửi đánh giá khóa học'}
                   </button>
@@ -876,28 +879,37 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
             </div>
 
             {primaryCert && (
-              <div className="lg:col-span-6 rounded-xl bg-white dark:bg-[#111A15] border-2 border-[#10B981] p-6 space-y-5">
+              <div className="lg:col-span-6 rounded-xl bg-white dark:bg-surface-dark border-2 border-brand p-6 space-y-5">
                 <div className="flex items-center gap-3.5">
                   <CompetencyVerifiedShield className="w-14 h-14 shrink-0" />
                   <div>
-                    <div className="text-xs font-mono font-bold text-[#059669] dark:text-[#34D399]">
-                      CHỨNG CHỈ TỐT NGHIỆP CÁ NHÂN · ĐÃ CẤP CHÍNH CHỦ
+                    <div className="text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">
+                      CHỨNG CHỈ TỐT NGHIỆP ĐÃ CẤP
                     </div>
-                    <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#ECFDF5]">
+                    <h2 className="text-lg font-bold text-ink dark:text-ink-dark">
                       {primaryCert.courseTitle}
                     </h2>
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-[#F7FBF9] dark:bg-[#090F0C] border border-[#E2ECE7] dark:border-[#1E2D24] space-y-2 text-xs font-mono">
-                  <div>Học viên sở hữu: {primaryCert.studentName}</div>
-                  <div>Mã chứng chỉ: {primaryCert.certificateCode}</div>
-                  <div>
-                    Điểm tổng kết: {primaryCert.finalScore}/100 (
-                    {getAcademicClassification(primaryCert.finalScore).vi})
+                <div className="flex items-stretch gap-3">
+                  <div className="flex-1 p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark">
+                    <div className="text-2xl font-bold text-brand tabular-nums leading-none">
+                      {primaryCert.finalScore}
+                      <span className="text-sm text-muted dark:text-muted-dark font-semibold">/100</span>
+                    </div>
+                    <div className="text-xs font-semibold text-ink dark:text-ink-dark mt-1.5">
+                      Xếp loại {getAcademicClassification(primaryCert.finalScore).vi}
+                    </div>
                   </div>
-                  <div className="text-[#059669] dark:text-[#34D399] truncate">
-                    Mã xác thực: {primaryCert.verificationSignature}
+                  <div className="flex-1 p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex flex-col justify-center">
+                    <div className="text-xs text-muted dark:text-muted-dark">Mã chứng chỉ</div>
+                    <div className="text-sm font-bold text-ink dark:text-ink-dark mt-0.5 break-all">
+                      {primaryCert.certificateCode}
+                    </div>
+                    <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand mt-1.5">
+                      <ShieldCheck className="w-3 h-3" /> Đã xác thực chữ ký số
+                    </div>
                   </div>
                 </div>
 
@@ -907,9 +919,9 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
                     setStudentSidebarTab('CERTIFICATES_ORDERS');
                     navigate('/app/certificates');
                   }}
-                  className="w-full py-3 px-5 rounded-xl bg-[#0F172A] dark:bg-white text-white dark:text-[#0F172A] text-xs sm:text-sm font-bold cursor-pointer"
+                  className="w-full py-3 px-5 rounded-xl bg-ink dark:bg-white text-white dark:text-ink text-xs sm:text-sm font-bold cursor-pointer"
                 >
-                  Mở Bằng Tốt Nghiệp Trong Góc Học Tập →
+                  Mở Bằng Tốt Nghiệp Trong Góc Học Tập
                 </button>
               </div>
             )}
