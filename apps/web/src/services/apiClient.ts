@@ -40,9 +40,9 @@ export const API_CONFIG = {
 
 // Khóa lưu trữ token trên trình duyệt và biến cache trên RAM (fallback khi chạy trong môi trường SSR/Node test hoặc iframe bị khóa storage)
 const ACCESS_TOKEN_STORAGE_KEY = '3t_academy_access_token';
-const REFRESH_TOKEN_STORAGE_KEY = '3t_academy_refresh_token';
+// Khóa cũ: trước đây Refresh Token bị lưu ở Storage (JS đọc được -> rủi ro XSS). Nay chỉ còn dùng để dọn dẹp.
+const LEGACY_REFRESH_TOKEN_STORAGE_KEY = '3t_academy_refresh_token';
 let memoryAccessToken: string | null = null;
-let memoryRefreshToken: string | null = null;
 // Biến khóa chống gọi trùng (Single-flight Promise): giữ Promise refresh đang chạy để các request 401 đồng thời chờ chung 1 kết quả
 let inflightRefreshPromise: Promise<string | null> | null = null;
 
@@ -115,23 +115,15 @@ export function getAuthAccessToken(): string | null {
 }
 
 /**
- * **Mục tiêu:** Lưu JWT Refresh Token mới vào RAM và Storage trình duyệt để phục vụ tự động gia hạn phiên.
- * **Liên kết luồng (Cross-layer):** Được gọi sau khi `authApi.login` / `register` / `googleLogin` trả về hoặc khi `refreshAccessTokenOnce` xoay vòng token (token rotation).
- * **Đầu vào / Đầu ra (Input / Output):** Input: `token: string | null`; Output: `void`.
+ * **Mục tiêu:** Dọn Refresh Token cũ còn sót trong Storage từ phiên bản trước.
+ * Refresh Token giờ CHỈ nằm trong HttpOnly Cookie `refresh_token` do Backend đặt (JavaScript không đọc được),
+ * nên trình duyệt tự đính kèm nhờ `credentials: 'include'`.
  */
-export function setAuthRefreshToken(token: string | null): void {
-  memoryRefreshToken = token;
-  writeStorageItem(REFRESH_TOKEN_STORAGE_KEY, token);
+export function purgeLegacyRefreshToken(): void {
+  writeStorageItem(LEGACY_REFRESH_TOKEN_STORAGE_KEY, null);
 }
 
-/**
- * **Mục tiêu:** Lấy JWT Refresh Token hiện đang lưu để gửi lên `POST /api/v1/auth/refresh`.
- * **Liên kết luồng (Cross-layer):** Được gọi bởi `refreshAccessTokenOnce` và `hasStoredAuthSession`.
- * **Đầu vào / Đầu ra (Input / Output):** Output: Chuỗi Refresh Token hoặc `null`.
- */
-export function getAuthRefreshToken(): string | null {
-  return readStorageItem(REFRESH_TOKEN_STORAGE_KEY) || memoryRefreshToken;
-}
+purgeLegacyRefreshToken();
 
 /**
  * **Mục tiêu:** Xóa sạch toàn bộ Access Token và Refresh Token khỏi RAM và Storage khi đăng xuất hoặc phiên hết hạn hoàn toàn.
@@ -140,7 +132,7 @@ export function getAuthRefreshToken(): string | null {
  */
 export function clearAuthTokens(): void {
   setAuthAccessToken(null);
-  setAuthRefreshToken(null);
+  purgeLegacyRefreshToken();
 }
 
 /**
@@ -149,7 +141,7 @@ export function clearAuthTokens(): void {
  * **Đầu vào / Đầu ra (Input / Output):** Output: `boolean` (`true` nếu còn ít nhất Access Token hoặc Refresh Token).
  */
 export function hasStoredAuthSession(): boolean {
-  return Boolean(getAuthAccessToken() || getAuthRefreshToken());
+  return Boolean(getAuthAccessToken());
 }
 
 /**
@@ -189,8 +181,7 @@ async function refreshAccessTokenOnce(): Promise<string | null> {
   // Bước 2: Khởi tạo 1 IIFE async và gán vào `inflightRefreshPromise` để khóa các luồng gọi đồng thời
   inflightRefreshPromise = (async () => {
     try {
-      // Bước 2.1: Đọc Refresh Token từ Storage/RAM (nếu null vẫn gửi body `{}` để Backend thử đọc từ HttpOnly Cookie)
-      const refreshToken = getAuthRefreshToken();
+      // Bước 2.1: Refresh Token nằm trong HttpOnly Cookie -> trình duyệt tự gửi kèm nhờ `credentials: 'include'`
       const response = await fetch(`${API_CONFIG.BASE_URL}/auth/refresh`, {
         method: 'POST',
         headers: {
@@ -198,7 +189,7 @@ async function refreshAccessTokenOnce(): Promise<string | null> {
           'X-Request-ID': generateRequestId(),
         },
         credentials: 'include',
-        body: JSON.stringify(refreshToken ? { refreshToken } : {}),
+        body: JSON.stringify({}),
       });
 
       // Bước 2.2: Nếu refresh thất bại với 401/403 (token giả mạo, hết hạn hoặc tài khoản bị khóa) -> dọn sạch token local để buộc đăng nhập lại
@@ -219,9 +210,6 @@ async function refreshAccessTokenOnce(): Promise<string | null> {
       // Bước 2.4: Lưu cặp token vừa được xoay vòng (Token Rotation) vào RAM + Storage và trả về cho các request đang xếp hàng chờ retry
       if (payload && typeof payload.accessToken === 'string' && payload.accessToken) {
         setAuthAccessToken(payload.accessToken);
-        if (typeof payload.refreshToken === 'string' && payload.refreshToken) {
-          setAuthRefreshToken(payload.refreshToken);
-        }
         return payload.accessToken as string;
       }
 

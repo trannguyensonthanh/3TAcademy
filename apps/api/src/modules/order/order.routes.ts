@@ -40,7 +40,7 @@ import {
   notifications,
   userProfiles,
 } from '../../db/schema/index.js';
-import { requireAuth } from '../../middlewares/auth.js';
+import { requireAuth, requireRole } from '../../middlewares/auth.js';
 import { validate } from '../../middlewares/validate.js';
 import { resolveCohort } from '../../db/helpers.js';
 import { env } from '../../config/env.js';
@@ -453,7 +453,7 @@ async function expireOverduePendingOrdersForUser(accountId: number): Promise<voi
  * - **Đầu ra:** Payload VietQR từ `buildOrderQrResponse()` (HTTP 200 nếu tái sử dụng/đã trả, HTTP 201 nếu tạo mới).
  */
 // 6.1 POST /orders
-orderRouter.post('/orders', requireAuth, validate(createOrderSchema), async (req, res, next) => {
+orderRouter.post('/orders', requireAuth, requireRole(['STUDENT']), validate(createOrderSchema), async (req, res, next) => {
   try {
     const accountId = req.user!.id;
     const { cohortId: rawCohortId, idempotencyKey, forceNew } = req.body;

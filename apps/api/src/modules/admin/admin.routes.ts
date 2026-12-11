@@ -672,7 +672,7 @@ const createOrUpdateCourseSchema = z.object({
       })
     )
     .optional(),
-  syllabusTemplate: z.array(z.record(z.unknown())).default([]),
+  syllabusTemplate: z.array(z.record(z.string(), z.unknown())).default([]),
 });
 
 adminRouter.post(
@@ -1287,7 +1287,7 @@ const createAccountSchema = z.object({
   yearsOfExperience: z.number().int().min(0).optional(),
   instructorExpertiseSummaryMd: z.string().optional(),
   expertiseSummaryMd: z.string().optional(),
-  instructorSocialLinks: z.record(z.string()).optional(),
+  instructorSocialLinks: z.record(z.string(), z.string()).optional(),
 });
 
 adminRouter.post('/admin/accounts', validate(createAccountSchema), async (req, res, next) => {

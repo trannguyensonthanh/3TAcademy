@@ -8,7 +8,7 @@ export function validate(schema: ZodTypeAny) {
       next();
     } catch (error) {
       if (error instanceof ZodError) {
-        const firstError = error.errors[0];
+        const firstError = error.issues[0];
         const message = firstError
           ? `Dữ liệu yêu cầu không hợp lệ (${firstError.path.join('.')}: ${firstError.message})`
           : 'Dữ liệu yêu cầu không hợp lệ';
@@ -22,7 +22,7 @@ export function validate(schema: ZodTypeAny) {
             message,
           },
           requestId: req.correlationId,
-          errors: error.errors.map((e) => ({
+          errors: error.issues.map((e) => ({
             field: e.path.join('.'),
             message: e.message,
           })),

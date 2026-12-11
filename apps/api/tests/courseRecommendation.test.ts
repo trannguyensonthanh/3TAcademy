@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { aiServiceClient } from '../src/integrations/aiService.client.js';
+import { isAiServiceUp } from './helpers/aiService.js';
+
+const aiUp = await isAiServiceUp();
 
 describe('Personalized Course Recommendation AI Contract (V2 Hybrid)', () => {
   const sampleCatalog = [
@@ -55,7 +58,7 @@ describe('Personalized Course Recommendation AI Contract (V2 Hybrid)', () => {
     },
   ];
 
-  it('routes non-IT beginner aiming for AI RAG to foundational Python & SQL first and advances Python-proficient learner to AI RAG via live AI Service', async () => {
+  it.skipIf(!aiUp)('routes non-IT beginner aiming for AI RAG to foundational Python & SQL first and advances Python-proficient learner to AI RAG via live AI Service', async () => {
     const beginnerRes = await aiServiceClient.recommendCourses({
       learner: {
         fullName: 'Sinh viên Kinh tế',

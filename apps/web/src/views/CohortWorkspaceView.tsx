@@ -115,10 +115,13 @@ export const CohortWorkspaceView: React.FC<{ cohortId: string }> = ({ cohortId }
 
   const { data: finalExamResult } = useAsyncData(
     () =>
-      !workspaceData.isPlaceholder && workspaceData.finalExamId
+      !workspaceData.isPlaceholder &&
+      workspaceData.finalExamId &&
+      // Backend cũ không có cờ này (undefined) -> vẫn gọi như trước; chỉ bỏ qua khi chắc chắn chưa nộp bài
+      workspaceData.finalExamAttempted !== false
         ? assessmentApi.getAssessmentResult(workspaceData.finalExamId)
         : Promise.resolve(null),
-    [workspaceData.isPlaceholder, workspaceData.finalExamId]
+    [workspaceData.isPlaceholder, workspaceData.finalExamId, workspaceData.finalExamAttempted]
   );
 
   const workspaceSessions =
