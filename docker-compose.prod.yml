@@ -66,9 +66,12 @@ services:
       AI_DEVICE: cuda
       VLLM_API_BASE: http://wizardly_germain:8000/v1
       VLLM_MODEL: cyankiwi/Qwen3.6-35B-A3B-AWQ-4bit
+      WHISPER_VI_MODEL: qbsmlabs/PhoWhisper-large
       INTERNAL_API_KEY: internal_shared_secret_2026
       DATABASE_URL: postgresql://edutech_user:edutech_secret_2026@postgres:5432/edutech_db
       REDIS_URL: redis://:redis_secret_2026@redis:6379
+    volumes:
+      - ai_whisper_models:/app/models
     command: ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000"]
     deploy:
       resources:
@@ -98,5 +101,6 @@ services:
       - ./infra/nginx/conf.d:/etc/nginx/conf.d:ro
 
 volumes:
+  ai_whisper_models:
   pgdata:
   redisdata:

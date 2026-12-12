@@ -13,6 +13,7 @@ Liên kết chéo (Cross-layer):
 - Điều phối xuống 5 router trong `src/api/routes/*`, tầng lõi `src/core/*` (`db`, `llm_gateway`, `model_registry`, `security`).
 """
 
+import asyncio
 from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -28,7 +29,11 @@ from .core.config import get_gemini_domain_key_status, has_any_valid_gemini_key,
 from .core.db import close_db_pool, get_db_pool
 from .core.llm_gateway import LLMGateway, close_http_client
 from .core.logging import logger, setup_logging
-from .core.model_registry import ensure_model_directories, get_models_registry_status
+from .core.model_registry import (
+    ensure_model_directories,
+    get_models_registry_status,
+    warmup_core_ai_models,
+)
 from .core.security import verify_internal_api_key
 
 
@@ -50,6 +55,10 @@ async def lifespan(app: FastAPI):
     setup_logging()
     ensure_model_directories()
     logger.info("AI Service v2.0 starting up", env=settings.ENV, model=settings.GEMINI_MODEL)
+    # Bước 1B: Nạp SẴN (eager, không lazy-load) Embedding/Reranker/Whisper ngay lúc khởi động — tránh
+    # treo cả event loop 1-2 phút giữa buổi demo/thi khi request đầu tiên mới kích hoạt tải trọng số.
+    # Chạy trong thread executor để không chặn vòng lặp sự kiện chính khi tải model trên CPU.
+    await asyncio.get_running_loop().run_in_executor(None, warmup_core_ai_models)
     # Bước 2: Nhường quyền điều khiển cho FastAPI phục vụ các HTTP request trong suốt thời gian chạy.
     yield
     # Bước 3: Khi server nhận tín hiệu dừng (SIGTERM/SIGINT), đóng an toàn HTTP client và DB connection pool.
