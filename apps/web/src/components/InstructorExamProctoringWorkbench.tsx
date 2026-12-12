@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   Eye,
+  FileText,
   Filter,
   Maximize2,
   Mic,
@@ -110,6 +111,8 @@ interface Props {
     decision: 'APPROVED' | 'RETAKE_REQUIRED',
     note?: string
   ) => Promise<void> | void;
+  onViewAnswers?: (reviewId: string, studentName: string) => Promise<void> | void;
+  viewAnswersLoadingId?: string | null;
 }
 
 const QUICK_VERDICT_PRESETS = [
@@ -121,6 +124,8 @@ const QUICK_VERDICT_PRESETS = [
 export const InstructorExamProctoringWorkbench: React.FC<Props> = ({
   examReviews,
   onDecision,
+  onViewAnswers,
+  viewAnswersLoadingId,
 }) => {
   const [brokenUrls, setBrokenUrls] = useState<Record<string, boolean>>({});
   const [queueTab, setQueueTab] = useState<QueueTab>('NEEDS_REVIEW');
@@ -571,13 +576,26 @@ export const InstructorExamProctoringWorkbench: React.FC<Props> = ({
                   </div>
                 </div>
 
-                <div className="text-right">
+                <div className="text-right space-y-1">
                   <div className="text-[11px] uppercase font-bold text-[#64748B]">
                     Điểm trắc nghiệm
                   </div>
                   <div className="text-base font-mono font-bold text-brand">
                     {activeReview.mcqScore}
                   </div>
+                  {onViewAnswers && (
+                    <button
+                      type="button"
+                      disabled={viewAnswersLoadingId === activeReview.id}
+                      onClick={() => onViewAnswers(activeReview.id, activeReview.studentName)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-line dark:border-line-dark hover:border-brand text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      <FileText className="w-3 h-3" />
+                      <span>
+                        {viewAnswersLoadingId === activeReview.id ? 'Đang tải...' : 'Xem bài làm'}
+                      </span>
+                    </button>
+                  )}
                 </div>
               </div>
 

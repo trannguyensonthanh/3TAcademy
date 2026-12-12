@@ -23,6 +23,7 @@ SERVICE_ROOT = SCRIPT_DIR.parent
 if str(SERVICE_ROOT) not in sys.path:
     sys.path.insert(0, str(SERVICE_ROOT))
 
+from src.core.config import settings  # noqa: E402
 from src.core.model_registry import (  # noqa: E402
     ARCFACE_MBF_ONNX_PATH,
     EMBEDDING_MODELS_DIR,
@@ -208,6 +209,9 @@ def main() -> None:
 
     if not args.cv_only:
         download_whisper_weights(model_size=args.whisper_size)
+        vi_repo = (getattr(settings, "WHISPER_VI_MODEL", "") or "").strip()
+        if vi_repo:
+            download_whisper_weights(model_size=vi_repo)
         download_fastembed_weights()
 
     status = get_models_registry_status()

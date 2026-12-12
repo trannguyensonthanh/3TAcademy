@@ -53,9 +53,9 @@ export const DonutGaugeChart: React.FC<DonutGaugeChartProps> = ({
   const activeSeg = hoveredIdx !== null ? computedSegments[hoveredIdx] : null;
 
   return (
-    <div className="relative flex flex-col sm:flex-row items-center gap-6 select-none">
+    <div className="relative flex flex-col xl:flex-row items-center gap-6 select-none min-w-0 w-full">
       {/* SVG Donut Ring */}
-      <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <div className="relative shrink-0 mx-auto xl:mx-0" style={{ width: size, height: size }}>
         <svg
           width={size}
           height={size}
@@ -115,7 +115,7 @@ export const DonutGaugeChart: React.FC<DonutGaugeChartProps> = ({
       </div>
 
       {/* Interactive Legend & Breakdown */}
-      <div className="flex-1 w-full space-y-2.5">
+      <div className="flex-1 min-w-0 w-full space-y-2.5">
         {computedSegments.map((seg, idx) => {
           const isHovered = hoveredIdx === idx;
           return (
@@ -162,7 +162,7 @@ export const DonutGaugeChart: React.FC<DonutGaugeChartProps> = ({
 
       {/* Floating Tooltip */}
       {activeSeg && (
-        <div className="pointer-events-none absolute -top-2 left-4 z-30 rounded-xl bg-ink text-white px-3.5 py-2.5 shadow-raised border border-emerald-500/40 text-xs space-y-0.5 max-w-xs">
+        <div className="pointer-events-none absolute -top-2 left-4 right-4 z-30 rounded-xl bg-ink text-white px-3.5 py-2.5 shadow-raised border border-emerald-500/40 text-xs space-y-0.5 max-w-xs sm:w-auto">
           <div className="font-bold text-emerald-300">{activeSeg.label}</div>
           <div className="tabular-nums text-white font-bold ">
             Tỷ lệ: {activeSeg.pct}%{' '}

@@ -139,7 +139,7 @@ export const AdminCourseAndAiAnalyticsPanel: React.FC<AdminCourseAndAiAnalyticsP
               </span>
             </div>
             <p className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold">
-              Cảnh báo sớm AI V1 cần hỗ trợ: {report.summary.overallAtRiskRatePct}%
+              Cảnh báo sớm cần hỗ trợ: {report.summary.overallAtRiskRatePct}%
             </p>
           </div>
 
@@ -162,15 +162,9 @@ export const AdminCourseAndAiAnalyticsPanel: React.FC<AdminCourseAndAiAnalyticsP
           {/* Biểu đồ A: Số lượng học viên, Hoàn thành & Nguy cơ bỏ học theo Khóa học (#2, #3, #4) */}
           <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 flex flex-col justify-between space-y-4">
             <div className="space-y-1">
-              <span className="text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">
-                1. SỐ LƯỢNG HỌC VIÊN, HOÀN THÀNH &amp; BỎ HỌC THEO KHÓA HỌC
-              </span>
               <h2 className="text-base sm:text-lg font-bold">
-                Phân bổ quy mô học viên &amp; chất lượng giữ chân theo từng khóa học gốc
+                Học viên theo khóa học &amp; nguy cơ bỏ học
               </h2>
-              <p className="text-xs text-muted dark:text-muted-dark">
-                Gộp toàn bộ các đợt khai giảng của từng khóa học, tách bạch học viên đã tốt nghiệp, đang bám tiến độ, nguy cơ bỏ học (AI Early-Warning V1) và đã rút hồ sơ.
-              </p>
             </div>
 
             <StackedBarChart
@@ -190,9 +184,7 @@ export const AdminCourseAndAiAnalyticsPanel: React.FC<AdminCourseAndAiAnalyticsP
             <div className="space-y-3">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">
-                    2. PHỔ ĐIỂM SỐ THEO KHÓA HỌC
-                  </span>
+                  <h2 className="text-base sm:text-lg font-bold">Phổ điểm số</h2>
                   <span className="text-xs tabular-nums font-bold text-brand">
                     Điểm TB:{' '}
                     {selectedCourseForHist
@@ -200,9 +192,6 @@ export const AdminCourseAndAiAnalyticsPanel: React.FC<AdminCourseAndAiAnalyticsP
                       : `${report.summary.overallAvgScorePct}%`}
                   </span>
                 </div>
-                <h2 className="text-base sm:text-lg font-bold">
-                  Phân phối kết quả học tập theo khóa học được chọn
-                </h2>
               </div>
 
               {/* Bộ lọc chọn Khóa học */}
@@ -248,15 +237,9 @@ export const AdminCourseAndAiAnalyticsPanel: React.FC<AdminCourseAndAiAnalyticsP
         <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
-              <span className="text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">
-                3. TIẾN ĐỘ HỌC TẬP THEO THỜI GIAN (8 TUẦN GẦN NHẤT)
-              </span>
               <h2 className="text-base sm:text-lg font-bold">
-                Nhịp độ hoàn thành buổi học &amp; lượt nộp bài kiểm tra qua từng tuần
+                Tiến độ học tập theo tuần (8 tuần gần nhất)
               </h2>
-              <p className="text-xs text-muted dark:text-muted-dark">
-                Theo dõi xu hướng hoàn thành bài giảng và tần suất làm bài đánh giá năng lực trên toàn hệ thống theo chu kỳ tuần.
-              </p>
             </div>
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark text-xs tabular-nums font-semibold text-brand-hover dark:text-brand-bright">
               <span>
@@ -282,11 +265,8 @@ export const AdminCourseAndAiAnalyticsPanel: React.FC<AdminCourseAndAiAnalyticsP
         <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">
-                4. BẢNG ĐỐI SÁNH CHẤT LƯỢNG &amp; HIỆU QUẢ ĐÀO TẠO THEO KHÓA HỌC
-              </span>
-              <h2 className="text-base sm:text-lg font-bold mt-0.5">
-                Tổng hợp Học viên, Điểm số, Tỷ lệ hoàn thành, Tỷ lệ bỏ học &amp; Chỉ số Hiệu quả
+              <h2 className="text-base sm:text-lg font-bold">
+                So sánh hiệu quả đào tạo theo khóa học
               </h2>
             </div>
             <span className="text-xs text-muted dark:text-muted-dark">
@@ -353,7 +333,7 @@ export const AdminCourseAndAiAnalyticsPanel: React.FC<AdminCourseAndAiAnalyticsP
                         {cr.dropoutRevokedRatePct}% rút ({cr.revokedCount})
                       </div>
                       <div className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold">
-                        Nguy cơ V1: {cr.atRiskRatePct}% ({cr.highRiskCount} cao)
+                        Nguy cơ: {cr.atRiskRatePct}% ({cr.highRiskCount} cao)
                       </div>
                     </td>
 
@@ -437,25 +417,22 @@ export const AdminCourseAndAiAnalyticsPanel: React.FC<AdminCourseAndAiAnalyticsP
 
   const reminderSegments = [
     {
-      label: 'Đã quay lại học (actedAt)',
+      label: 'Đã quay lại học',
       value: funnel.totalActed,
       countText: `${funnel.totalActed}/${funnel.totalSent} lượt (${funnel.actedRatePct}%)`,
       color: '#10B981',
-      description: 'Học viên mở lời nhắc hoặc tự quay lại xem video / nộp Quiz trong cửa sổ 48h.',
     },
     {
       label: 'Đã đọc thông báo',
       value: funnel.readOnlyNotActed,
       countText: `${funnel.readOnlyNotActed}/${funnel.totalSent} lượt`,
       color: '#0EA5E9',
-      description: 'Đã mở xem lời nhắc trên web nhưng chưa hoàn tất hoạt động ôn tập.',
     },
     {
       label: 'Chưa mở thông báo',
       value: funnel.unreadCount,
       countText: `${funnel.unreadCount}/${funnel.totalSent} lượt`,
       color: '#F59E0B',
-      description: 'Lời nhắc mới gửi hoặc học viên chưa đăng nhập lại.',
     },
   ];
 
@@ -466,7 +443,7 @@ export const AdminCourseAndAiAnalyticsPanel: React.FC<AdminCourseAndAiAnalyticsP
         <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-5 space-y-1">
           <div className="flex items-center justify-between text-xs text-muted dark:text-muted-dark">
             <span className="tabular-nums font-bold text-brand-hover dark:text-brand-bright">
-              TỔNG CÂU HỎI GỬI TỚI AI
+              Tổng câu hỏi gửi tới AI
             </span>
             <MessageSquare className="w-4 h-4 text-brand" />
           </div>
@@ -483,7 +460,7 @@ export const AdminCourseAndAiAnalyticsPanel: React.FC<AdminCourseAndAiAnalyticsP
         <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-5 space-y-1">
           <div className="flex items-center justify-between text-xs text-muted dark:text-muted-dark">
             <span className="tabular-nums font-bold text-brand-hover dark:text-brand-bright">
-              TỐC ĐỘ PHẢN HỒI &amp; HIỆU NĂNG RAG
+              Tốc độ phản hồi AI
             </span>
             <Sparkles className="w-4 h-4 text-brand" />
           </div>
@@ -499,7 +476,7 @@ export const AdminCourseAndAiAnalyticsPanel: React.FC<AdminCourseAndAiAnalyticsP
         <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-5 space-y-1">
           <div className="flex items-center justify-between text-xs text-muted dark:text-muted-dark">
             <span className="tabular-nums font-bold text-brand-hover dark:text-brand-bright">
-              HIỆU QUẢ CẢNH BÁO / NHẮC NHỞ AI
+              Hiệu quả nhắc nhở AI
             </span>
             <Bell className="w-4 h-4 text-brand" />
           </div>
@@ -517,15 +494,9 @@ export const AdminCourseAndAiAnalyticsPanel: React.FC<AdminCourseAndAiAnalyticsP
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
         <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 flex flex-col justify-between space-y-4">
           <div className="space-y-1">
-            <span className="text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">
-              1. SỐ LƯỢNG CÂU HỎI GỬI TỚI AI THEO TUẦN (8 TUẦN)
-            </span>
             <h2 className="text-base sm:text-lg font-bold">
-              Phân tách lưu lượng Trợ giảng Bài học (Session Tutor) &amp; Cố vấn Khóa học (Advisor)
+              Câu hỏi gửi tới AI theo tuần
             </h2>
-            <p className="text-xs text-muted dark:text-muted-dark">
-              Đo lường nhu cầu hỏi đáp học thuật trong phòng video so với nhu cầu tư vấn chọn lộ trình khóa học công khai.
-            </p>
           </div>
 
           <StackedBarChart
@@ -540,15 +511,9 @@ export const AdminCourseAndAiAnalyticsPanel: React.FC<AdminCourseAndAiAnalyticsP
 
         <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 flex flex-col justify-between space-y-5">
           <div className="space-y-1">
-            <span className="text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">
-              2. HIỆU QUẢ CÁC CẢNH BÁO &amp; NHẮC NHỞ HỌC TẬP AI
-            </span>
             <h2 className="text-base sm:text-lg font-bold">
-              Phễu chuyển đổi 3 bước từ gửi cảnh báo đến hành động quay lại học tập
+              Hiệu quả nhắc nhở học tập AI
             </h2>
-            <p className="text-xs text-muted dark:text-muted-dark">
-              Ghi nhận tự động qua sự kiện nhấp chuông thông báo và cửa sổ quy đổi hành vi học tập 48 giờ (`notifications.acted_at`).
-            </p>
           </div>
 
           <DonutGaugeChart
@@ -557,25 +522,6 @@ export const AdminCourseAndAiAnalyticsPanel: React.FC<AdminCourseAndAiAnalyticsP
             centerValue={`${funnel.actedRatePct}%`}
             centerSubtext={`${funnel.totalActed}/${funnel.totalSent} lời nhắc`}
           />
-
-          <div className="grid grid-cols-3 gap-2.5 pt-3 border-t border-line dark:border-line-dark text-center text-xs">
-            <div className="p-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark">
-              <div className="text-[11px] text-muted dark:text-muted-dark">1. Đã gửi nhắc</div>
-              <div className="tabular-nums font-bold text-sm mt-0.5">{funnel.totalSent} lượt</div>
-            </div>
-            <div className="p-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark">
-              <div className="text-[11px] text-muted dark:text-muted-dark">2. Đã mở đọc</div>
-              <div className="tabular-nums font-bold text-sm text-sky-600 dark:text-sky-400 mt-0.5">
-                {funnel.totalRead} ({funnel.readRatePct}%)
-              </div>
-            </div>
-            <div className="p-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark">
-              <div className="text-[11px] text-muted dark:text-muted-dark">3. Vào học lại</div>
-              <div className="tabular-nums font-bold text-sm text-brand mt-0.5">
-                {funnel.totalActed} ({funnel.actedRatePct}%)
-              </div>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -584,11 +530,8 @@ export const AdminCourseAndAiAnalyticsPanel: React.FC<AdminCourseAndAiAnalyticsP
         <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">
-                3. BẢNG XẾP HẠNG CÁC CHỦ ĐỀ ĐƯỢC HỎI NHIỀU NHẤT
-              </span>
-              <h2 className="text-base sm:text-lg font-bold mt-0.5">
-                Phân tích chủ đề kỹ thuật từ lịch sử hội thoại AI &amp; Thảo luận lớp học
+              <h2 className="text-base sm:text-lg font-bold">
+                Chủ đề được hỏi nhiều nhất
               </h2>
             </div>
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright text-[11px] tabular-nums font-bold">
@@ -603,11 +546,8 @@ export const AdminCourseAndAiAnalyticsPanel: React.FC<AdminCourseAndAiAnalyticsP
         <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">
-                4. PHÂN BỔ ĐÁNH GIÁ HÀI LÒNG KHÓA HỌC (1 – 5 SAO)
-              </div>
-              <h2 className="text-base sm:text-lg font-bold mt-0.5">
-                Phản hồi chất lượng giảng dạy &amp; trợ lý AI từ học viên thực tế
+              <h2 className="text-base sm:text-lg font-bold">
+                Đánh giá hài lòng khóa học
               </h2>
             </div>
             <span className="inline-flex items-center gap-1 text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">

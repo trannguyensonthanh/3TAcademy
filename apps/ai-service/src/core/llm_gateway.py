@@ -1,9 +1,15 @@
 """Cổng gọi Mô hình Ngôn ngữ Lớn (LLM Gateway) có cơ chế Fallback đa tầng và Circuit Breaker.
 
 Vai trò trong kiến trúc 3 tầng (Frontend `apps/web` <-> Backend `apps/api` <-> AI Service `apps/ai-service`):
-- Là điểm truy cập duy nhất từ toàn bộ AI Service tới các mô hình LLM (Cloud Gemini REST API và Self-hosted vLLM).
-- Hiện thực chiến lược chịu lỗi (High Availability) theo chuỗi fallback tuần tự:
-  `GEMINI_MODEL (cấu hình người dùng) -> gemini-3.5-flash-lite -> gemini-3.1-flash-lite -> gemini-3.8-flash -> Groq (qwen/gpt-oss)`.
+- Là điểm truy cập duy nhất từ toàn bộ AI Service tới các mô hình LLM (Self-hosted vLLM, Cloud Gemini REST API và Groq LPU).
+- Hạ tầng prod (`docker-compose.prod.yml`): vLLM chạy trên GPU0 một máy chủ riêng (model `Qwen3.6-35B-A3B-AWQ-4bit`),
+  tách biệt hoàn toàn với GPU1 của `ai-service` (Whisper/YOLO) -> không tranh VRAM, đủ mạnh và ổn định để làm tầng CHÍNH.
+- Hiện thực chiến lược chịu lỗi (High Availability) theo chuỗi fallback tuần tự 3 tầng, áp dụng cho CẢ văn bản tự do
+  (`generate_text`) VÀ JSON có cấu trúc (`generate_structured_json`):
+  `vLLM self-hosted (VLLM_API_BASE/VLLM_MODEL, tầng chính) -> GEMINI_MODEL (cấu hình người dùng) -> gemini-3.5-flash-lite`
+  `-> gemini-3.1-flash-lite -> gemini-3.8-flash -> Groq (qwen/gpt-oss, tầng dự phòng cuối)`.
+  `generate_multimodal_json` (PDF/ảnh scan) KHÔNG có tầng dự phòng vLLM: `VLLM_MODEL` hiện tại không phải model đa
+  phương thức (vision), nên chỉ dùng Gemini Multimodal; lỗi được bắt ở tầng gọi (`career_ai.py`) và rơi về trích xuất văn bản thuần.
 - Tích hợp cơ chế Circuit Breaker (cooldown 60 giây cho vLLM khi bị lỗi) và dùng chung `httpx.AsyncClient`
   (HTTP keep-alive pool) để gọi bất đồng bộ không chặn event loop của FastAPI.
 
@@ -334,6 +340,9 @@ class LLMGateway:
             "groqFallbackHits": groq_hits,
             "groqReady": is_valid_groq_key(getattr(settings, "GROQ_API_KEY", "")),
             "groqModels": _resolve_groq_models(),
+            "vllmReady": _is_usable_vllm_base(settings.VLLM_API_BASE) and time.time() >= vllm_cooldown_until,
+            "vllmBase": settings.VLLM_API_BASE,
+            "vllmModel": settings.VLLM_MODEL,
         }
 
     @staticmethod
@@ -468,6 +477,95 @@ class LLMGateway:
         return None
 
     @staticmethod
+    async def _call_vllm_text(
+        prompt: str,
+        system_instruction: str,
+        temperature: float,
+    ) -> Optional[str]:
+        """Tầng chính tự lưu trữ (self-hosted vLLM, GPU0 máy chủ riêng), không phụ thuộc Internet/hạn mức nhà cung cấp ngoài."""
+        global vllm_cooldown_until
+        if time.time() < vllm_cooldown_until or not _is_usable_vllm_base(settings.VLLM_API_BASE):
+            return None
+        client = get_http_client()
+        try:
+            headers = {}
+            if settings.VLLM_API_KEY:
+                headers["Authorization"] = f"Bearer {settings.VLLM_API_KEY}"
+            res = await client.post(
+                f"{settings.VLLM_API_BASE.rstrip('/')}/chat/completions",
+                headers=headers,
+                json={
+                    "model": settings.VLLM_MODEL,
+                    "messages": [
+                        {"role": "system", "content": system_instruction},
+                        {"role": "user", "content": prompt},
+                    ],
+                    "temperature": temperature,
+                    # Tắt chế độ "thinking" của Qwen3: nếu không, model xả nguyên chuỗi suy luận tiếng Anh
+                    # ("Here's a thinking process: 1. Analyze...") thẳng vào `content`, lộ ra cho người dùng cuối.
+                    "chat_template_kwargs": {"enable_thinking": False},
+                },
+                timeout=25.0,
+            )
+            res.raise_for_status()
+            data = res.json()
+            raw_text = str(data["choices"][0]["message"]["content"])
+            text_out = _strip_reasoning_tags(raw_text) or raw_text.strip()
+            return text_out or None
+        except Exception as e:
+            vllm_cooldown_until = time.time() + 60.0
+            logger.error("vLLM fallback call failed", error=str(e))
+            return None
+
+    @staticmethod
+    async def _call_vllm_structured_json(
+        prompt: str,
+        system_instruction: str,
+        temperature: float,
+        max_tokens: int = 2800,
+    ) -> Optional[Dict[str, Any]]:
+        """Tầng chính JSON qua vLLM self-hosted (`response_format=json_object` khi server hỗ trợ Guided Decoding)."""
+        global vllm_cooldown_until
+        if time.time() < vllm_cooldown_until or not _is_usable_vllm_base(settings.VLLM_API_BASE):
+            return None
+        client = get_http_client()
+        sys_msg = (system_instruction or "Respond strictly with a valid JSON object.").strip()
+        if "json" not in sys_msg.lower() and "json" not in prompt.lower():
+            sys_msg = f"{sys_msg}\nChỉ trả về đúng một đối tượng JSON hợp lệ (valid JSON object)."
+        try:
+            headers = {}
+            if settings.VLLM_API_KEY:
+                headers["Authorization"] = f"Bearer {settings.VLLM_API_KEY}"
+            res = await client.post(
+                f"{settings.VLLM_API_BASE.rstrip('/')}/chat/completions",
+                headers=headers,
+                json={
+                    "model": settings.VLLM_MODEL,
+                    "messages": [
+                        {"role": "system", "content": sys_msg},
+                        {"role": "user", "content": prompt},
+                    ],
+                    "temperature": temperature,
+                    "max_tokens": min(max_tokens, 4096),
+                    "response_format": {"type": "json_object"},
+                    "chat_template_kwargs": {"enable_thinking": False},
+                },
+                timeout=30.0,
+            )
+            res.raise_for_status()
+            data = res.json()
+            raw_content = _strip_reasoning_tags(str(data["choices"][0]["message"]["content"])).strip()
+            if not raw_content:
+                return None
+            cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_content, flags=re.IGNORECASE).strip()
+            parsed = json.loads(cleaned)
+            return parsed if isinstance(parsed, dict) else None
+        except Exception as e:
+            vllm_cooldown_until = time.time() + 60.0
+            logger.error("vLLM structured JSON fallback call failed", error=str(e))
+            return None
+
+    @staticmethod
     async def generate_text(
         prompt: str,
         system_instruction: str = "",
@@ -475,7 +573,7 @@ class LLMGateway:
         domain: str = "default",
         use_cache: bool = True,
     ) -> str:
-        """Sinh văn bản qua bể khóa Gemini đa dự án (Round-Robin + Cooldown) -> Groq LPU -> vLLM."""
+        """Sinh văn bản qua vLLM self-hosted (GPU0 riêng, model chính) -> Gemini đa dự án -> Groq LPU."""
         global vllm_cooldown_until
         user_model = resolve_gemini_model_name(settings.GEMINI_MODEL)
         cache_key = _build_llm_cache_key(
@@ -487,6 +585,16 @@ class LLMGateway:
                 return cached
 
         client = get_http_client()
+
+        # Tầng chính: vLLM self-hosted (máy chủ riêng, không chia sẻ VRAM với Whisper/YOLO, không phụ thuộc hạn mức cloud)
+        vllm_text = await LLMGateway._call_vllm_text(
+            prompt=prompt, system_instruction=system_instruction, temperature=temperature
+        )
+        if vllm_text:
+            if use_cache:
+                _cache_set(cache_key, vllm_text)
+            return vllm_text
+
         attempt_plan = build_gemini_attempt_plan(domain=domain, max_attempts=4)
 
         for idx, (api_key, model_name) in enumerate(attempt_plan):
@@ -542,7 +650,7 @@ class LLMGateway:
                     error=str(e),
                 )
 
-        # Tầng dự phòng 2 (Cross-Vendor Ultra-Fast LPU): Groq Cloud (`qwen/qwen3.8-27b` -> `openai/gpt-oss-120b`)
+        # Tầng dự phòng cuối (Cross-Vendor Ultra-Fast LPU): Groq Cloud (`qwen/qwen3.8-27b` -> `openai/gpt-oss-120b`)
         groq_text = await LLMGateway._call_groq_text(
             prompt=prompt,
             system_instruction=system_instruction,
@@ -553,37 +661,7 @@ class LLMGateway:
                 _cache_set(cache_key, groq_text)
             return groq_text
 
-        # Tầng dự phòng 3: Kiểm tra Circuit Breaker của máy chủ vLLM self-hosted
-        if time.time() < vllm_cooldown_until or not _is_usable_vllm_base(settings.VLLM_API_BASE):
-            raise RuntimeError("All LLM providers are currently in cooldown or unavailable")
-
-        try:
-            headers = {}
-            if settings.VLLM_API_KEY:
-                headers["Authorization"] = f"Bearer {settings.VLLM_API_KEY}"
-            res = await client.post(
-                f"{settings.VLLM_API_BASE.rstrip('/')}/chat/completions",
-                headers=headers,
-                json={
-                    "model": settings.VLLM_MODEL,
-                    "messages": [
-                        {"role": "system", "content": system_instruction},
-                        {"role": "user", "content": prompt},
-                    ],
-                    "temperature": temperature,
-                },
-                timeout=4.0,
-            )
-            res.raise_for_status()
-            data = res.json()
-            text_out = str(data["choices"][0]["message"]["content"]).strip()
-            if text_out and use_cache:
-                _cache_set(cache_key, text_out)
-            return text_out
-        except Exception as e:
-            vllm_cooldown_until = time.time() + 60.0
-            logger.error("vLLM fallback call failed", error=str(e))
-            raise RuntimeError("Failed to generate response from all available LLM backends")
+        raise RuntimeError("Failed to generate response from all available LLM backends")
 
     @staticmethod
     async def generate_structured_json(
@@ -594,7 +672,8 @@ class LLMGateway:
         domain: str = "default",
         use_cache: bool = True,
     ) -> Dict[str, Any]:
-        """Sinh JSON cấu trúc qua bể khóa Gemini đa dự án (`responseMimeType='application/json'`) -> dự phòng Groq `json_object`."""
+        """Sinh JSON cấu trúc qua vLLM self-hosted (`response_format=json_object`, tầng chính) -> bể khóa Gemini
+        (`responseMimeType='application/json'`) -> dự phòng Groq `json_object`."""
         user_model = resolve_gemini_model_name(settings.GEMINI_MODEL)
         cache_key = _build_llm_cache_key(
             "json", domain, user_model, temperature, system_instruction, prompt
@@ -603,6 +682,18 @@ class LLMGateway:
             cached = _cache_get(cache_key)
             if isinstance(cached, dict) and cached:
                 return cached
+
+        # Tầng chính: vLLM self-hosted (máy chủ riêng, không chia sẻ VRAM với Whisper/YOLO, không phụ thuộc hạn mức cloud)
+        vllm_parsed_primary = await LLMGateway._call_vllm_structured_json(
+            prompt=prompt,
+            system_instruction=system_instruction,
+            temperature=temperature,
+            max_tokens=max_output_tokens,
+        )
+        if isinstance(vllm_parsed_primary, dict) and vllm_parsed_primary:
+            if use_cache:
+                _cache_set(cache_key, vllm_parsed_primary)
+            return copy.deepcopy(vllm_parsed_primary)
 
         client = get_http_client()
         attempt_plan = build_gemini_attempt_plan(domain=domain, max_attempts=4)

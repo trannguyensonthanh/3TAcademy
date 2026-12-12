@@ -1,4 +1,4 @@
-"""Paired generation evaluation with frozen synthetic evidence and a pinned Groq or Gemini model."""
+"""Paired generation evaluation with frozen synthetic evidence and a pinned Groq, Gemini or self-hosted vLLM model."""
 import argparse
 import asyncio
 import hashlib
@@ -79,12 +79,19 @@ async def run(args):
     if args.limit:
         cases = cases[:args.limit]
     env = dotenv_values(Path(__file__).resolve().parents[4] / ".env")
-    is_gemini = args.model.startswith("gemini-")
-    provider = "Gemini" if is_gemini else "Groq"
-    names = ("GEMINI_API_KEY_RAG", "GEMINI_API_KEY") if is_gemini else ("GROQ_API_KEY",)
-    key = next((os.getenv(n) or env.get(n) for n in names if os.getenv(n) or env.get(n)), None)
-    if not key:
-        raise SystemExit(f"A configured {provider} key is required for live generation.")
+    is_vllm = args.provider == "vllm"
+    if args.model is None:
+        args.model = (os.getenv("VLLM_MODEL") or env.get("VLLM_MODEL") or "Qwen/Qwen2.5-7B-Instruct") if is_vllm else "qwen/qwen3.8-27b"
+    is_gemini = args.provider == "gemini" or (args.provider == "auto" and args.model.startswith("gemini-"))
+    provider = "Gemini" if is_gemini else ("vLLM" if is_vllm else "Groq")
+    vllm_base = (os.getenv("VLLM_API_BASE") or env.get("VLLM_API_BASE") or "http://localhost:8001/v1").rstrip("/")
+    if is_vllm:
+        key = os.getenv("VLLM_API_KEY") or env.get("VLLM_API_KEY") or ""
+    else:
+        names = ("GEMINI_API_KEY_RAG", "GEMINI_API_KEY") if is_gemini else ("GROQ_API_KEY",)
+        key = next((os.getenv(n) or env.get(n) for n in names if os.getenv(n) or env.get(n)), None)
+        if not key:
+            raise SystemExit(f"A configured {provider} key is required for live generation.")
     variants = {"A": (args.temperature_a, args.instruction_a), "B": (args.temperature_b, args.instruction_b)}
     records = []
     fixture_hash = hashlib.sha256(DATA.read_bytes()).hexdigest()
@@ -115,6 +122,13 @@ async def run(args):
                                 json={"systemInstruction": {"parts": [{"text": instruction}]},
                                       "contents": [{"role": "user", "parts": [{"text": prompt}]}],
                                       "generationConfig": {"temperature": temp, "maxOutputTokens": 650}})
+                        elif is_vllm:
+                            headers = {"Authorization": "Bearer " + key} if key else {}
+                            response = await client.post(f"{vllm_base}/chat/completions",
+                                headers=headers,
+                                json={"model": args.model, "temperature": temp, "max_tokens": 650,
+                                      "messages": [{"role": "system", "content": instruction}, {"role": "user", "content": prompt}],
+                                      "chat_template_kwargs": {"enable_thinking": False}})
                         else:
                             response = await client.post("https://api.groq.com/openai/v1/chat/completions",
                                 headers={"Authorization": "Bearer " + key},
@@ -137,9 +151,9 @@ async def run(args):
                             parts = body["candidates"][0]["content"]["parts"]
                             answer = "".join(part.get("text", "") for part in parts if not part.get("thought"))
                         else:
-                            if body["model"] != args.model:
+                            if not is_vllm and body["model"] != args.model:
                                 raise ValueError("Provider returned a different model")
-                            result["actualModel"] = body["model"]
+                            result["actualModel"] = body.get("model", args.model)
                             answer = body["choices"][0]["message"]["content"]
                         if not answer or not answer.strip():
                             raise ValueError("Empty generation")
@@ -189,7 +203,9 @@ async def run(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", default="qwen/qwen3.8-27b")
+    parser.add_argument("--provider", choices=["auto", "gemini", "groq", "vllm"], default="auto",
+                         help="Chọn tường minh provider; 'vllm' gọi thẳng VLLM_API_BASE tự host (model mặc định đọc từ VLLM_MODEL nếu --model không set khác).")
+    parser.add_argument("--model", default=None, help="Mặc định: qwen/qwen3.8-27b (Groq) hoặc VLLM_MODEL từ .env khi --provider vllm.")
     parser.add_argument("--temperature-a", type=float, default=0.2)
     parser.add_argument("--temperature-b", type=float, default=0.5)
     parser.add_argument("--instruction-a", default="")

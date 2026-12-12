@@ -268,3 +268,4 @@ lcov.info
 
 # Workspace installs must use the root package-lock.json (npm workspaces)
 apps/*/package-lock.json
+scripts/.run/

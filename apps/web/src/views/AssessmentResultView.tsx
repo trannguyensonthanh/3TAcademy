@@ -40,7 +40,6 @@ export const AssessmentResultView: React.FC<{ assessmentId: string }> = ({ asses
     enrolledCohortIds,
     submitSessionQuiz,
     setStudentSidebarTab,
-    interviewCredits,
     navigate,
   } = useAcademy();
 
@@ -218,7 +217,7 @@ export const AssessmentResultView: React.FC<{ assessmentId: string }> = ({ asses
             </div>
 
             <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0">
-              {isFinalExam ? (
+              {isFinalExam && submission.passed ? (
                 <>
                   <button
                     type="button"
@@ -240,7 +239,7 @@ export const AssessmentResultView: React.FC<{ assessmentId: string }> = ({ asses
                     className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright text-xs font-bold cursor-pointer whitespace-nowrap"
                   >
                     <Mic className="w-3.5 h-3.5 text-brand" />
-                    <span>Luyện Phỏng Vấn AI ({interviewCredits} lượt còn lại)</span>
+                    <span>Luyện Phỏng Vấn AI</span>
                   </button>
                   <button
                     type="button"
@@ -252,6 +251,26 @@ export const AssessmentResultView: React.FC<{ assessmentId: string }> = ({ asses
                   >
                     <FileText className="w-3.5 h-3.5 text-brand" />
                     <span>Mở Hồ Sơ Của Tôi Để Cập Nhật CV</span>
+                  </button>
+                </>
+              ) : isFinalExam ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate(`/app/exams/${resolvedFinalExamId}/proctored`)
+                    }
+                    className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-bold shadow-card cursor-pointer whitespace-nowrap"
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>Thi Lại Kỳ Thi Cuối Khóa</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/app/cohorts/${targetSession.cohortId}`)}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-brand text-xs font-semibold cursor-pointer whitespace-nowrap"
+                  >
+                    <span>Quay Lại Lộ Trình Lớp Học</span>
                   </button>
                 </>
               ) : (

@@ -52,7 +52,9 @@ export const FloatingAdvisorChatWidget: React.FC = () => {
     }
   }, [messages, isOpen, isSending]);
 
-  // Hide widget on full-screen advisor view, live video room, mock interview, or exam room to avoid overlapping controls
+  // Hide widget on full-screen advisor view, live video room, mock interview, exam room,
+  // and the Instructor/Admin back-office portals (course-advisor chat is student-facing
+  // and otherwise overlaps action buttons on those dense screens)
   if (
     currentPath === '/advisor' ||
     currentPath.startsWith('/live/') ||
@@ -60,7 +62,9 @@ export const FloatingAdvisorChatWidget: React.FC = () => {
     currentPath.startsWith('/app/mock-interview') ||
     currentPath.startsWith('/app/assessments/') ||
     currentPath.startsWith('/app/exams/') ||
-    currentPath.startsWith('/app/quizzes/')
+    currentPath.startsWith('/app/quizzes/') ||
+    currentPath.startsWith('/teach') ||
+    currentPath.startsWith('/admin')
   ) {
     return null;
   }

@@ -497,7 +497,7 @@ export async function buildFormattedEnrollments(cohortFilterIds?: number[]) {
       lastActivityAtIso: (riskSnap?.lastActivityAt ?? latestActivityDate).toISOString(),
       lastRemindedAt: enr.lastRemindedAt ? enr.lastRemindedAt.toLocaleString('vi-VN') : undefined,
       enrolledAt: enrolledDate.toISOString(),
-      enrolledAtFormatted: enrolledDate.toLocaleString('vi-VN'),
+      enrolledAtFormatted: enrolledDate.toLocaleDateString('vi-VN'),
       questionsCount: studentQuestions.length,
       sessionProgressList,
       studentQuestions,
@@ -3109,6 +3109,79 @@ teachRouter.patch('/teach/discussions/:threadId/verify', async (req, res, next) 
       isInstructorVerified: true,
       isResolved: true,
       verifiedAt: now.toISOString(),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * Route `GET /api/v1/teach/exam-reviews/:attemptId/answers` — Xem chi tiết bài làm (từng câu hỏi,
+ * đáp án học viên chọn, đáp án đúng) của một ca thi cuối khóa, để Giảng viên đối chiếu trước khi công nhận kết quả.
+ * - **Liên kết luồng:** Frontend gọi từ `teachApi.getExamAttemptAnswers(attemptId)`. Đọc `assessment_attempts`,
+ *   `submission_answers`, `assessment_items`, `skills`.
+ */
+teachRouter.get('/teach/exam-reviews/:attemptId/answers', async (req, res, next) => {
+  try {
+    const attemptId = Number(req.params.attemptId);
+    const [attempt] = await db
+      .select()
+      .from(assessmentAttempts)
+      .where(eq(assessmentAttempts.id, attemptId))
+      .limit(1);
+    if (!attempt) {
+      res.status(404).json({ message: 'Không tìm thấy ca thi' });
+      return;
+    }
+    const [assessment] = await db
+      .select()
+      .from(assessments)
+      .where(eq(assessments.id, attempt.assessmentId))
+      .limit(1);
+    if (assessment) {
+      const owns = await assertInstructorOwnsCohort(assessment.cohortId, req.user!);
+      if (!owns) {
+        res.status(403).json({ message: 'Bạn không phụ trách lớp học của ca thi này' });
+        return;
+      }
+    }
+
+    const [items, answers, skillRows] = await Promise.all([
+      db
+        .select()
+        .from(assessmentItems)
+        .where(eq(assessmentItems.assessmentId, attempt.assessmentId))
+        .orderBy(asc(assessmentItems.itemOrder)),
+      db.select().from(submissionAnswers).where(eq(submissionAnswers.attemptId, attemptId)),
+      db.select().from(skills),
+    ]);
+    const skillMap = new Map(skillRows.map((s) => [s.id, s]));
+    const answerByItemId = new Map(answers.map((a) => [a.itemId, a]));
+
+    const questions = items.map((item, idx) => {
+      const pCfg = (item.promptConfig || {}) as { prompt?: string; question?: string; options?: string[] };
+      const gCfg = (item.gradingConfig || {}) as { correctIndex?: number };
+      const ans = answerByItemId.get(item.id);
+      const selectedIndex = (ans?.responseData as { selectedIndex?: number })?.selectedIndex;
+      const sk = skillMap.get(item.skillId);
+      return {
+        id: String(item.id),
+        number: item.itemOrder ?? idx + 1,
+        skillName: sk?.name || '',
+        prompt: pCfg.prompt || pCfg.question || '',
+        options: Array.isArray(pCfg.options) ? pCfg.options : [],
+        correctIndex: gCfg.correctIndex ?? 0,
+        selectedIndex: selectedIndex ?? null,
+        isCorrect: ans?.isCorrect ?? (selectedIndex === (gCfg.correctIndex ?? 0)),
+        explanation: item.explanationMd || '',
+      };
+    });
+
+    res.json({
+      attemptId: String(attempt.id),
+      examTitle: assessment?.title || '',
+      scorePct: Math.round(Number(attempt.scorePct ?? 0)),
+      questions,
     });
   } catch (err) {
     next(err);

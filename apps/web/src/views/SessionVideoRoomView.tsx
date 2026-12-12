@@ -871,7 +871,7 @@ export const SessionVideoRoomView: React.FC<{
                     className="w-full bg-transparent text-xs focus:outline-none"
                   />
                 </div>
-                <div className="space-y-2 max-h-[460px] overflow-y-auto pr-1">
+                <div className="space-y-2">
                   {filteredTranscript.map((line, idx) => {
                     const cueEnd = line.endSec ?? line.sec + 6;
                     const isActive = currentSec >= line.sec && currentSec < cueEnd;
@@ -979,7 +979,7 @@ export const SessionVideoRoomView: React.FC<{
                   </button>
                 </form>
                 {effectiveDiscussions.length > 0 ? (
-                  <div className="space-y-3 max-h-[440px] overflow-y-auto pr-1">
+                  <div className="space-y-3">
                     {effectiveDiscussions.slice(0, 8).map((th) => (
                       <div
                         key={th.id}

@@ -42,7 +42,7 @@
  */
 import { createHash } from 'node:crypto';
 import { Router, type Request } from 'express';
-import { eq, desc, sql, and } from 'drizzle-orm';
+import { eq, desc } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/index.js';
 import {
@@ -58,7 +58,6 @@ import {
 } from '../../db/schema/index.js';
 import { requireAuth } from '../../middlewares/auth.js';
 import { validate } from '../../middlewares/validate.js';
-import { getAcademicCompletionPolicy } from '../../config/academicPolicy.js';
 import {
   recordLearnerInteraction,
   syncUserProfileGoalEmbedding,
@@ -1793,27 +1792,21 @@ profileRouter.post('/interviews/:interviewId/start', requireAuth, async (req, re
       return;
     }
 
-    const policy = await getAcademicCompletionPolicy();
-    const requiredCreditCost = policy.interviewSessionCreditCost;
-
     if (!profile) {
-      const message = `Bạn hiện có 0 lượt phỏng vấn AI (cần tối thiểu ${requiredCreditCost} lượt). Hãy đăng ký một đợt học chính thức tại ${policy.branding.academyName} để nhận ngay +${policy.enrollmentBonusInterviewCredits} lượt Luyện phỏng vấn 1-1!`;
-      res.status(402).json({
+      res.status(404).json({
         success: false,
-        status: 402,
-        code: 'NO_INTERVIEW_CREDITS',
-        message,
-        error: {
-          code: 'NO_INTERVIEW_CREDITS',
-          message,
-        },
+        status: 404,
+        code: 'PROFILE_NOT_FOUND',
+        message: 'Không tìm thấy hồ sơ học viên',
       });
       return;
     }
 
-    // Chặn trước khi trừ lượt: nếu CV chưa có dữ liệu Kỹ năng/Dự án thì không cho vào Vòng 2 và
-    // KHÔNG được trừ lượt (nếu đặt sau bước trừ lượt, học viên sẽ mất oan 1 lượt rồi mới nhận lỗi,
-    // mà phiên vẫn ở trạng thái CV_SCREENING nên `DELETE` cũng không hoàn lại).
+    // Giới hạn số lượt phỏng vấn (interview_credits) đã được bỏ: học viên luyện phỏng vấn AI
+    // không giới hạn số lần, không trừ/khóa lượt ở bước `/start` nữa.
+    const effectiveRemainingCredits = profile.interviewCredits ?? 0;
+
+    // Chặn nếu CV chưa có dữ liệu Kỹ năng/Dự án thì không cho vào Vòng 2.
     const screeningObj = (interview.cvScreeningResult ?? {}) as Record<string, unknown>;
     if (screeningObj.hasMinimumCvContent === false) {
       res.status(400).json({
@@ -1824,49 +1817,6 @@ profileRouter.post('/interviews/:interviewId/start', requireAuth, async (req, re
           'Hồ sơ CV chưa có thông tin Kỹ năng/Dự án. Vui lòng cập nhật CV trước khi bước vào Vòng 2.',
       });
       return;
-    }
-
-    // Chỉ trừ lượt phỏng vấn khi đây là lần `/start` ĐẦU TIÊN của phiên này (status vẫn là
-    // `CV_SCREENING`) — nếu học viên gọi lại `/start` để tiếp tục phiên đã `IN_PROGRESS`
-    // (ví dụ reload trang) thì không trừ thêm lượt.
-    // Dùng 1 câu UPDATE nguyên tử `WHERE interview_credits >= requiredCreditCost` để kiểm tra &
-    // trừ lượt cùng lúc, tránh Race Condition khi nhiều request `/start` chạy đồng thời đọc
-    // cùng một giá trị cũ.
-    let effectiveRemainingCredits = profile.interviewCredits;
-    if (interview.status === 'CV_SCREENING' && requiredCreditCost > 0) {
-      const [deducted] = await db
-        .update(userProfiles)
-        .set({
-          interviewCredits: sql`${userProfiles.interviewCredits} - ${requiredCreditCost}`,
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(userProfiles.accountId, accountId),
-            sql`${userProfiles.interviewCredits} >= ${requiredCreditCost}`
-          )
-        )
-        .returning();
-
-      if (!deducted) {
-        const bonusHint =
-          policy.enrollmentBonusInterviewCredits > 0
-            ? ` Hãy đăng ký một đợt học chính thức tại ${policy.branding.academyName} để nhận ngay +${policy.enrollmentBonusInterviewCredits} lượt Luyện phỏng vấn 1-1!`
-            : '';
-        const message = `Bạn hiện có ${profile.interviewCredits} lượt phỏng vấn AI (cần tối thiểu ${requiredCreditCost} lượt).${bonusHint}`;
-        res.status(402).json({
-          success: false,
-          status: 402,
-          code: 'NO_INTERVIEW_CREDITS',
-          message,
-          error: {
-            code: 'NO_INTERVIEW_CREDITS',
-            message,
-          },
-        });
-        return;
-      }
-      effectiveRemainingCredits = deducted.interviewCredits;
     }
 
     const rawCv = (profile.cvParsedData ?? {}) as Record<string, unknown>;
@@ -2007,7 +1957,7 @@ profileRouter.post('/interviews/:interviewId/start', requireAuth, async (req, re
     res.json({
       interviewId: String(updated?.id ?? interviewId),
       status: 'IN_PROGRESS',
-      creditDeducted: interview.status === 'CV_SCREENING' ? requiredCreditCost : 0,
+      creditDeducted: 0,
       remainingCredits: effectiveRemainingCredits,
       startedAt: new Date().toISOString(),
       turnIndex: 0,
@@ -2624,35 +2574,16 @@ profileRouter.delete('/interviews/:interviewId', requireAuth, async (req, res, n
       return;
     }
 
-    // Nếu phiên đã ở trạng thái `IN_PROGRESS`, lượt phỏng vấn đã được trừ nguyên tử tại bước
-    // `/start` — hủy giữa chừng (học viên bỏ ngang Vòng 2) phải HOÀN LẠI đúng số lượt đã trừ,
-    // tránh mất lượt oan khi học viên chưa hoàn tất buổi phỏng vấn.
-    const shouldRefundCredit = interview.status === 'IN_PROGRESS';
-    const policy = await getAcademicCompletionPolicy();
-    const refundAmount = shouldRefundCredit ? policy.interviewSessionCreditCost : 0;
-
-    await db.transaction(async (tx) => {
-      await tx.delete(mockInterviews).where(eq(mockInterviews.id, interviewId));
-      if (refundAmount > 0) {
-        await tx
-          .update(userProfiles)
-          .set({
-            interviewCredits: sql`${userProfiles.interviewCredits} + ${refundAmount}`,
-            updatedAt: new Date(),
-          })
-          .where(eq(userProfiles.accountId, accountId));
-      }
-    });
+    // Giới hạn lượt phỏng vấn đã bị bỏ (không còn trừ lượt ở `/start`), nên hủy phiên dở dang
+    // không cần hoàn lượt nữa.
+    await db.delete(mockInterviews).where(eq(mockInterviews.id, interviewId));
 
     res.json({
       interviewId: String(interviewId),
       deleted: true,
       creditDeducted: 0,
-      creditRefunded: refundAmount,
-      message:
-        refundAmount > 0
-          ? 'Đã hủy phiên phỏng vấn dở dang và hoàn lại lượt phỏng vấn đã trừ'
-          : 'Đã hủy phiên phỏng vấn chưa hoàn tất (không trừ lượt phỏng vấn)',
+      creditRefunded: 0,
+      message: 'Đã hủy phiên phỏng vấn chưa hoàn tất',
     });
   } catch (err) {
     next(err);

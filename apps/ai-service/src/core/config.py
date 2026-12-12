@@ -5,7 +5,7 @@ Vai trò trong kiến trúc 3 tầng (Frontend `apps/web` <-> Backend `apps/api`
   Gemini API Key, vLLM endpoint, Langfuse keys, cùng cấu hình phần cứng & tên model linh hoạt)
   theo thứ tự ưu tiên từ monorepo root đến thư mục service.
 - Cho phép chuyển đổi thiết bị thực thi (`AI_DEVICE=auto|cuda|cpu`) và nâng/hạ cấp từng model
-  (`PROCTOR_YOLO_MODEL`, `PROCTOR_INPUT_SIZE`, `WHISPER_MODEL_SIZE`, `EMBEDDING_MODEL_NAME`, `RERANKER_MODEL_NAME`)
+  (`PROCTOR_YOLO_MODEL`, `PROCTOR_INPUT_SIZE`, `WHISPER_MODEL_SIZE`, `WHISPER_VI_MODEL`, `EMBEDDING_MODEL_NAME`, `RERANKER_MODEL_NAME`)
   hoàn toàn qua biến môi trường mà không cần sửa mã nguồn nghiệp vụ.
 
 Liên kết chéo (Cross-layer):
@@ -161,6 +161,9 @@ try:
         PROCTOR_YOLO_MODEL: str = Field(default="auto")  # "auto" | "yolo11m.onnx" | "yolo11s.onnx" | "yolov8n.onnx"
         PROCTOR_INPUT_SIZE: int = Field(default=640, ge=160, le=1280)
         WHISPER_MODEL_SIZE: str = Field(default="auto")  # "auto" | "base" | "small" | "large-v3-turbo"
+        # Repo HF CTranslate2 chuyên biệt tiếng Việt (ví dụ "qbsmlabs/PhoWhisper-small"), dùng thay Whisper đa ngôn ngữ
+        # khi `language == "vi"`. Để trống thì giữ Whisper đa ngôn ngữ như cũ (không có nâng cấp nào xảy ra ngầm).
+        WHISPER_VI_MODEL: str = Field(default="")
         EMBEDDING_MODEL_NAME: str = Field(
             default="intfloat/multilingual-e5-large"
         )
@@ -218,6 +221,7 @@ except ImportError:
         PROCTOR_YOLO_MODEL: str = os.environ.get("PROCTOR_YOLO_MODEL", "auto")
         PROCTOR_INPUT_SIZE: int = int(os.environ.get("PROCTOR_INPUT_SIZE", "640"))
         WHISPER_MODEL_SIZE: str = os.environ.get("WHISPER_MODEL_SIZE", "auto")
+        WHISPER_VI_MODEL: str = os.environ.get("WHISPER_VI_MODEL", "")
         EMBEDDING_MODEL_NAME: str = os.environ.get(
             "EMBEDDING_MODEL_NAME",
             "intfloat/multilingual-e5-large",

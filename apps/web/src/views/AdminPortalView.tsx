@@ -120,6 +120,7 @@ export const AdminPortalView: React.FC = () => {
   const [editingSessionTitleVal, setEditingSessionTitleVal] = useState<string>('');
 
   const [showCreateCourseForm, setShowCreateCourseForm] = useState(false);
+  const [showCurriculumEditor, setShowCurriculumEditor] = useState(false);
   const [courseFormTitle, setCourseFormTitle] = useState('');
   const [courseFormCategory, setCourseFormCategory] = useState<CourseCategory>('Trí tuệ nhân tạo & AI');
   const [courseFormDesc, setCourseFormDesc] = useState('');
@@ -146,6 +147,8 @@ export const AdminPortalView: React.FC = () => {
     { dayOfWeek: 5, startTime: '16:30', endTime: '18:30' },
   ]);
   const [editingCohortScheduleId, setEditingCohortScheduleId] = useState<string | null>(null);
+  const [showCohortForm, setShowCohortForm] = useState(false);
+  const [showRecordingTool, setShowRecordingTool] = useState(false);
   const [newCohortInstructor, setNewCohortInstructor] = useState('TS. Lê Minh Khoa');
   const [cohortCreatedNotice, setCohortCreatedNotice] = useState<string | null>(null);
   const [selectedRecordingCohortId, setSelectedRecordingCohortId] = useState<string>('');
@@ -1024,7 +1027,7 @@ export const AdminPortalView: React.FC = () => {
                         : 'text-muted dark:text-muted-dark hover:text-ink dark:hover:text-white'
                     }`}
                   >
-                    1. Tăng trưởng &amp; Học phí
+                    Tăng trưởng &amp; học phí
                   </button>
                   <button
                     type="button"
@@ -1035,7 +1038,7 @@ export const AdminPortalView: React.FC = () => {
                         : 'text-muted dark:text-muted-dark hover:text-ink dark:hover:text-white'
                     }`}
                   >
-                    2. Chất lượng &amp; Hiệu quả Khóa học
+                    Chất lượng &amp; hiệu quả khóa học
                   </button>
                   <button
                     type="button"
@@ -1046,7 +1049,7 @@ export const AdminPortalView: React.FC = () => {
                         : 'text-muted dark:text-muted-dark hover:text-ink dark:hover:text-white'
                     }`}
                   >
-                    3. Phân tích Trợ lý AI &amp; Nhắc học
+                    Trợ lý AI &amp; nhắc học
                   </button>
                 </div>
               </div>
@@ -1580,18 +1583,26 @@ export const AdminPortalView: React.FC = () => {
 
               {/* Danh sách các Buổi học trong Phiên bản Đề cương đang chọn */}
               <div className="space-y-4 pt-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-base font-bold">
-                      Chi tiết Đề cương: {activeVersionObj.versionLabel} ({activeVersionObj.sessions.length} buổi)
-                    </h3>
-                    <p className="text-xs text-muted dark:text-muted-dark">
-                      {activeVersionObj.isLockedHistorical
-                        ? 'Phiên bản năm 2025 của Đợt K01 được khóa cố định để học viên cũ xem lại lịch sử học tập không bị xáo trộn.'
-                        : 'Bạn đang ở Phiên bản 2026 mới (Áp dụng cho Đợt K02, K03): Có thể sửa tên buổi học, đổi thứ tự buổi hoặc thêm buổi học mới hoàn toàn độc lập với Đợt K01.'}
-                    </p>
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowCurriculumEditor((v) => !v)}
+                  className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+                >
+                  <h3 className="text-base font-bold">
+                    Đề cương ({activeVersionObj.sessions.length} buổi)
+                  </h3>
+                  <span className="text-xs font-bold text-brand-hover dark:text-brand-bright shrink-0">
+                    {showCurriculumEditor ? 'Thu gọn' : 'Xem & chỉnh sửa'}
+                  </span>
+                </button>
+
+                {showCurriculumEditor && (
+                <>
+                {!activeVersionObj.isLockedHistorical && (
+                  <p className="text-xs text-muted dark:text-muted-dark -mt-2">
+                    Có thể sửa tên buổi học, đổi thứ tự hoặc thêm buổi mới, độc lập với Đợt K01.
+                  </p>
+                )}
 
                 <div className="space-y-2.5">
                   {activeVersionObj.sessions.map((item, idx) => (
@@ -1717,6 +1728,8 @@ export const AdminPortalView: React.FC = () => {
                     </div>
                   </form>
                 )}
+                </>
+                )}
               </div>
             </div>
           </div>
@@ -1727,13 +1740,21 @@ export const AdminPortalView: React.FC = () => {
            ========================================================= */}
         {adminSidebarTab === 'COHORTS' && (
           <div className="space-y-6">
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight">Mở lớp khai giảng theo Phiên bản Đề cương</h1>
-              <p className="text-sm text-muted dark:text-muted-dark mt-1">
-                Chọn phiên bản đề cương áp dụng cho mỗi đợt.
-              </p>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <h1 className="text-2xl font-bold tracking-tight">Mở lớp khai giảng</h1>
+              {!showCohortForm && !editingCohortScheduleId && (
+                <button
+                  type="button"
+                  onClick={() => setShowCohortForm(true)}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  Mở lớp mới
+                </button>
+              )}
             </div>
 
+            {(showCohortForm || editingCohortScheduleId) && (
             <form
               onSubmit={handleCreateCohort}
               className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-4"
@@ -2050,15 +2071,16 @@ export const AdminPortalView: React.FC = () => {
                 )}
 
                 <div className="flex items-center gap-2">
-                  {editingCohortScheduleId && (
-                    <button
-                      type="button"
-                      onClick={() => setEditingCohortScheduleId(null)}
-                      className="px-4 py-2.5 rounded-xl border border-line dark:border-line-dark text-xs font-bold cursor-pointer"
-                    >
-                      Hủy chỉnh sửa
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingCohortScheduleId(null);
+                      setShowCohortForm(false);
+                    }}
+                    className="px-4 py-2.5 rounded-xl border border-line dark:border-line-dark text-xs font-bold cursor-pointer"
+                  >
+                    {editingCohortScheduleId ? 'Hủy chỉnh sửa' : 'Hủy'}
+                  </button>
                   <button
                     type="submit"
                     className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer"
@@ -2070,6 +2092,7 @@ export const AdminPortalView: React.FC = () => {
                 </div>
               </div>
             </form>
+            )}
 
             {/* Danh sách các đợt mở lớp kèm Phiên bản Đề cương & Thẻ Ca Học */}
             <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-3">
@@ -2082,7 +2105,6 @@ export const AdminPortalView: React.FC = () => {
                   const mainInstructor =
                     c.staff.find((s) => s.role === 'INSTRUCTOR')?.fullName ?? 'TS. Lê Minh Khoa';
                   const versionBadge = c.curriculumVersion || 'v2026';
-                  const formattedSlotsText = formatScheduleSlots(c.scheduleSlots);
                   const toIsoDateInput = (raw: string) => {
                     const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(raw.trim());
                     return m ? `${m[3]}-${m[2]}-${m[1]}` : raw.slice(0, 10);
@@ -2120,9 +2142,6 @@ export const AdminPortalView: React.FC = () => {
                               </span>
                             </span>
                           ))}
-                          <span className="text-xs text-muted dark:text-muted-dark">
-                            ➔ <strong>{formattedSlotsText}</strong>
-                          </span>
                         </div>
 
                         <p className="text-xs text-muted dark:text-muted-dark">
@@ -2191,16 +2210,26 @@ export const AdminPortalView: React.FC = () => {
 
             {/* QUẢN LÝ BẢN GHI BUỔI HỌC (QUYỀN RIÊNG CỦA ADMIN: THU HỒI / ĐẶT LẠI BẢN GHI KHI CẦN KIỂM TRA HOẶC XỬ LÝ SỰ CỐ) */}
             <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-4">
+              <button
+                type="button"
+                onClick={() => setShowRecordingTool((v) => !v)}
+                className="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
+              >
+                <div className="flex items-center gap-2">
+                  <Video className="w-5 h-5 text-brand" />
+                  <h2 className="text-base font-bold">Quản lý bản ghi buổi học</h2>
+                </div>
+                <span className="text-xs font-bold text-brand-hover dark:text-brand-bright">
+                  {showRecordingTool ? 'Thu gọn' : 'Mở công cụ'}
+                </span>
+              </button>
+
+              {showRecordingTool && (
+              <>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <Video className="w-5 h-5 text-brand" />
-                    <h2 className="text-base font-bold">
-                      Quản lý Bản ghi Buổi học theo Lớp (Quyền thu hồi riêng cho Quản trị viên)
-                    </h2>
-                  </div>
                   <p className="text-xs text-muted dark:text-muted-dark">
-                    Bản ghi sau khi chốt được khóa cố định đối với Giảng viên. Quản trị viên có thể thu hồi &amp; đặt lại một buổi học về trạng thái chưa diễn ra (tự động dọn đồng bộ phụ đề &amp; dữ liệu bóc băng video cũ, giữ nguyên Slide và bài kiểm tra).
+                    Thu hồi &amp; đặt lại một buổi học về trạng thái chưa diễn ra khi cần kiểm tra hoặc xử lý sự cố (giữ nguyên Slide và bài kiểm tra).
                   </p>
                 </div>
 
@@ -2329,6 +2358,8 @@ export const AdminPortalView: React.FC = () => {
                   })
                 )}
               </div>
+              </>
+              )}
             </div>
           </div>
         )}
@@ -2777,7 +2808,7 @@ export const AdminPortalView: React.FC = () => {
                           <span
                             className={`text-[11px] font-bold px-2.5 py-0.5 rounded-md border ${badgeColor}`}
                           >
-                            {acc.roleDetail || acc.roleCategory}
+                            {acc.roleCategory}
                           </span>
                           {acc.locked && (
                             <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20">
@@ -2787,17 +2818,18 @@ export const AdminPortalView: React.FC = () => {
                         </div>
 
                         {/* Chi tiết chức danh chuyên môn hoặc mục tiêu */}
-                        {acc.instructorHeadline && (
-                          <p className="text-xs text-blue-600 dark:text-blue-400 font-medium">
-                            Chức danh: {acc.instructorHeadline}
+                        {isTeacher && acc.instructorHeadline ? (
+                          <p className="text-xs text-muted dark:text-muted-dark">
+                            {acc.instructorHeadline}
                             {acc.instructorOrganization ? ` · ${acc.instructorOrganization}` : ''}
                             {acc.instructorYearsOfExperience ? ` (${acc.instructorYearsOfExperience} năm KN)` : ''}
                           </p>
-                        )}
-                        {acc.careerGoal && (
-                          <p className="text-xs text-brand dark:text-brand-bright">
-                            Mục tiêu nghề nghiệp: {acc.careerGoal}
-                          </p>
+                        ) : (
+                          acc.roleDetail && (
+                            <p className="text-xs text-muted dark:text-muted-dark line-clamp-1">
+                              {acc.roleDetail}
+                            </p>
+                          )
                         )}
 
                         <p className="text-xs text-faint dark:text-muted-dark">

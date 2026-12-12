@@ -462,6 +462,33 @@ export const teachApi = {
     }),
 
   /**
+   * **Mục tiêu:** Xem chi tiết bài làm của học viên trong một ca thi cuối khóa (từng câu hỏi, đáp án đã chọn, đáp án đúng) để Giảng viên đối chiếu trước khi công nhận kết quả.
+   * **Liên kết luồng (Cross-layer):**
+   *   - Gọi từ: `InstructorPortalView.tsx`.
+   *   - Gọi tới: `GET /api/v1/teach/exam-reviews/:attemptId/answers` (`apps/api/src/modules/teach/teach.routes.ts`).
+   * **Đầu vào / Đầu ra (Input / Output):** Input: `attemptId`; Output: Danh sách câu hỏi kèm đáp án học viên & đáp án đúng.
+   */
+  getExamAttemptAnswers: (attemptId: string) =>
+    httpRequest<{
+      attemptId: string;
+      examTitle: string;
+      scorePct: number;
+      questions: Array<{
+        id: string;
+        number: number;
+        skillName: string;
+        prompt: string;
+        options: string[];
+        correctIndex: number;
+        selectedIndex: number | null;
+        isCorrect: boolean;
+        explanation: string;
+      }>;
+    }>(`/teach/exam-reviews/${encodeURIComponent(attemptId)}/answers`, {
+      method: 'GET',
+    }),
+
+  /**
    * **Mục tiêu:** Gửi thông báo nhắc học cá nhân hóa (`AI_STUDY_REMINDER`) tới học viên đang chậm tiến độ hoặc có mức rủi ro bỏ học cao (`dropoutRiskScore`).
    * **Liên kết luồng (Cross-layer):**
    *   - Gọi từ: `InstructorPortalView.tsx`.

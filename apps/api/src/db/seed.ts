@@ -3037,9 +3037,9 @@ export async function runSeed(db: typeof defaultDb = defaultDb) {
     isFinalExam: true,
     items: pyFinalItems,
     wrongIndices: [5], // 7/8 = 87.5% -> PASSED
-    totalRiskScore: '20.00',
+    totalRiskScore: '35.00',
     integrityStatus: 'CLEARED_BY_INSTRUCTOR',
-    verdictNote: 'Học viên chuyển tab 3 giây do thông báo hệ điều hành, camera khuôn mặt khớp 100% suốt bài thi.',
+    verdictNote: 'Học viên chuyển tab 3 giây do thông báo hệ điều hành và rời khung hình camera 6 giây để lấy nước uống — xem lại ảnh chụp cho thấy không có gian lận.',
     verdictBy: instKhoaAcc!.id,
     verdictAt: anPyGraduatedAt,
     startedAt: new Date('2026-01-24T13:00:00Z'),
@@ -3057,6 +3057,20 @@ export async function runSeed(db: typeof defaultDb = defaultDb) {
       confidence: 0.95,
       riskDelta: '20.00',
       details: { durationMs: 3100, note: 'Blur window focus briefly' },
+    },
+    {
+      attemptId: anFinalAttempt.id,
+      occurredAt: new Date('2026-01-24T13:24:40Z'),
+      videoOffsetSec: 1480,
+      tier: 'SERVER',
+      eventType: 'NO_FACE',
+      confidence: 0.88,
+      riskDelta: '15.00',
+      snapshotR2Key: '/assets/faces/evidence-no-face-demo.svg',
+      details: {
+        note: 'Không phát hiện khuôn mặt trong 6 giây liên tiếp',
+        evidenceUrl: '/assets/faces/evidence-no-face-demo.svg',
+      },
     },
   ]);
 
@@ -3539,7 +3553,7 @@ export async function runSeed(db: typeof defaultDb = defaultDb) {
       goalEmbedding: computeSemanticEmbedding1024(
         'Fresher AI Backend Engineer Hybrid RAG FastAPI TypeScript PostgreSQL pgvector'
       ),
-      faceReferenceR2Key: 'kyc/2026/stu-an-face-ref-v1.jpg',
+      faceReferenceR2Key: '/assets/faces/stu-an.svg',
       faceEmbedding: makeDeterministicVector(101, 512),
       cvParsedData: {
         fileName: 'NguyenVanAn_AI_Backend_CV_2026.pdf',
@@ -3600,7 +3614,7 @@ export async function runSeed(db: typeof defaultDb = defaultDb) {
       goalEmbedding: computeSemanticEmbedding1024(
         'Junior AI Data Engineer pgvector Apache Spark Kafka dbt Lakehouse'
       ),
-      faceReferenceR2Key: 'kyc/2026/stu-mai-face-ref-v1.jpg',
+      faceReferenceR2Key: '/assets/faces/stu-mai.svg',
       faceEmbedding: makeDeterministicVector(102, 512),
       cvParsedData: {
         fileName: 'LeHoangMai_Data_AI_CV_2026.pdf',
@@ -3684,7 +3698,7 @@ export async function runSeed(db: typeof defaultDb = defaultDb) {
       goalEmbedding: computeSemanticEmbedding1024(
         'Python AsyncIO PostgreSQL Window Functions Data Engineer AI Engineer Fresher'
       ),
-      faceReferenceR2Key: 'kyc/2026/stu-linh-face-ref-v1.jpg',
+      faceReferenceR2Key: '/assets/faces/stu-linh.svg',
       faceEmbedding: makeDeterministicVector(103, 512),
       cvParsedData: {
         fileName: 'TranKhanhLinh_Python_SQL_CV_2026.pdf',

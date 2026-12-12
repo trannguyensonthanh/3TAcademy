@@ -331,6 +331,7 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
   const [uploadedJdName, setUploadedJdName] = useState<string | null>(null);
   const [jdText, setJdText] = useState<string>(COMPANY_JD_PRESETS[0].jdDefaultText);
   const [isScreeningCv, setIsScreeningCv] = useState<boolean>(false);
+  const [isEnteringInterview, setIsEnteringInterview] = useState<boolean>(false);
   const [hasScreenedCv, setHasScreenedCv] = useState<boolean>(false);
   const [screeningResult, setScreeningResult] = useState<CvScreeningResult | null>(null);
 
@@ -772,6 +773,8 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
 
   // Bước vào Phòng phỏng vấn trực tiếp (Bước 2)
   const handleEnterRound2VoiceRoom = async () => {
+    if (isEnteringInterview) return;
+    setIsEnteringInterview(true);
     setInterviewError(null);
     try {
       const startRes = await profileAndInterviewApi.startVoiceInterview(activeInterviewId);
@@ -828,6 +831,8 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
           ? err.message
           : 'Không thể kết nối vào phòng phỏng vấn lúc này, vui lòng thử lại.'
       );
+    } finally {
+      setIsEnteringInterview(false);
     }
   };
 
@@ -1261,21 +1266,13 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
                 </p>
               </div>
             </div>
-            <div
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold ${
-                interviewCredits > 0
-                  ? 'bg-brand/10 text-brand-strong dark:text-brand-bright'
-                  : 'bg-rose-500/10 text-rose-600 dark:text-rose-300'
-              }`}
-            >
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-brand/10 text-brand-strong dark:text-brand-bright">
               <Award className="w-4 h-4" />
-              <span>
-                Còn <strong>{interviewCredits}</strong> lượt phỏng vấn
-              </span>
+              <span>Luyện phỏng vấn không giới hạn số lượt</span>
             </div>
           </div>
 
-          {interviewCredits > 0 && (
+          {(
             <nav
               aria-label="Tiến trình luyện phỏng vấn"
               className="px-4 sm:px-6 py-3 border-t border-line dark:border-line-dark bg-canvas/50 dark:bg-canvas-dark/40"
@@ -1336,42 +1333,7 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
         </div>
       )}
 
-      {/* TRƯỜNG HỢP 0 LƯỢT */}
-      {interviewCredits === 0 && stage !== 'STAGE_3_REPORT' ? (
-        <section className="rounded-2xl bg-white dark:bg-surface-dark border border-amber-500/50 p-8 sm:p-12 text-center space-y-5 max-w-3xl mx-auto">
-          <div className="w-14 h-14 rounded-2xl bg-amber-500/10 text-warning flex items-center justify-center mx-auto">
-            <Lock className="w-7 h-7" />
-          </div>
-          <div className="space-y-2">
-            <h2 className="text-xl sm:text-2xl font-bold text-ink dark:text-ink-dark">
-              Bạn hiện chưa có lượt phỏng vấn khả dụng
-            </h2>
-            <p className="text-xs sm:text-sm text-muted dark:text-muted-dark max-w-xl mx-auto leading-relaxed">
-              Khi đăng ký tham gia một khóa học chính thức tại 3T Academy, tài khoản của bạn sẽ được tặng ngay <strong>4 lượt luyện phỏng vấn 1-1</strong> kèm rà soát hồ sơ CV theo từng vị trí tuyển dụng.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-            <button
-              type="button"
-              onClick={() => navigate('/courses')}
-              className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-bold cursor-pointer"
-            >
-              Khám phá các khóa học
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setStudentSidebarTab('PROFILE_CV');
-                navigate('/app/profile-cv');
-              }}
-              className="px-4 py-2.5 rounded-xl border border-line dark:border-line-dark text-xs sm:text-sm font-semibold text-ink dark:text-ink-dark cursor-pointer"
-            >
-              Cập nhật trước Hồ sơ &amp; CV của tôi
-            </button>
-          </div>
-        </section>
-      ) : (
-        <>
+      <>
           {/* ====================================================================
               BƯỚC 1: SÀNG LỌC HỒ SƠ CV & ĐỐI CHIẾU YÊU CẦU TUYỂN DỤNG (JD)
              ==================================================================== */}
@@ -1725,17 +1687,24 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
 
                     <button
                       type="button"
-                      disabled={!canEnterInterview}
+                      disabled={!canEnterInterview || isEnteringInterview}
                       onClick={handleEnterRound2VoiceRoom}
                       className={`inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-bold transition-colors ${
-                        isStrongMatch
+                        isEnteringInterview
+                          ? 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 cursor-wait'
+                          : isStrongMatch
                           ? 'bg-brand hover:bg-brand-hover text-white cursor-pointer shadow-card'
                           : isStretchMatch
                           ? 'bg-amber-500 hover:bg-amber-600 text-white cursor-pointer shadow-card'
                           : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 cursor-not-allowed'
                       }`}
                     >
-                      {canEnterInterview ? (
+                      {isEnteringInterview ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span>Đang kết nối phòng phỏng vấn...</span>
+                        </>
+                      ) : canEnterInterview ? (
                         <>
                           <span>
                             {isStretchMatch ? 'Vào phỏng vấn thử sức' : 'Bắt đầu phỏng vấn'}
@@ -2294,7 +2263,6 @@ export const StudentVoiceInterviewWorkspace: React.FC = () => {
             </section>
           )}
         </>
-      )}
     </div>
   );
 };

@@ -1721,11 +1721,24 @@ export const StudentDashboardView: React.FC = () => {
                   <div className="rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-3.5">
                       {effectiveHasFace && effectiveFaceUrl ? (
-                        <img
-                          src={effectiveFaceUrl}
-                          alt="Ảnh khuôn mặt mẫu"
-                          className="w-12 h-12 rounded-xl object-cover ring-2 ring-brand shrink-0"
-                        />
+                        <>
+                          <img
+                            src={effectiveFaceUrl}
+                            alt="Ảnh khuôn mặt mẫu"
+                            className="w-12 h-12 rounded-xl object-cover ring-2 ring-brand shrink-0"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                              const fallback = e.currentTarget.nextElementSibling as HTMLElement | null;
+                              if (fallback) fallback.style.display = 'flex';
+                            }}
+                          />
+                          <div
+                            className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/30 items-center justify-center text-amber-600 dark:text-amber-400 shrink-0 hidden"
+                            title="Ảnh mẫu bị mất đồng bộ"
+                          >
+                            <ShieldCheck className="w-5 h-5" />
+                          </div>
+                        </>
                       ) : (
                         <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
                           <ShieldCheck className="w-5 h-5" />
@@ -1782,7 +1795,7 @@ export const StudentDashboardView: React.FC = () => {
                 {/* CỘT TRÁI: ĐỔI MẬT KHẨU ĐĂNG NHẬP */}
                 <section
                   aria-label="Đổi mật khẩu đăng nhập"
-                  className="lg:col-span-7 rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-6 space-y-5"
+                  className="lg:col-span-7 lg:self-start rounded-2xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-6 space-y-5"
                 >
                   <div className="flex items-start justify-between gap-3 border-b border-line dark:border-line-dark pb-4">
                     <div className="flex items-center gap-2.5">

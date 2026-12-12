@@ -30,6 +30,7 @@ import {
   Mic,
   Square,
   SlidersHorizontal,
+  Menu,
 } from 'lucide-react';
 import { useAcademy, InstructorSidebarTab } from '../context/AcademyContext';
 import { Enrollment, Notification, ChatMessage, ClassSession, CohortMaterial } from '../types/domain';
@@ -38,7 +39,7 @@ import {
   formatSessionDateTimeVi,
   formatCleanSummaryText,
 } from '../utils/academyLogic';
-import { AVATAR_MINH_KHOA, AvatarWithFallback } from '../components/BotanicalStickers';
+import { AvatarWithFallback } from '../components/BotanicalStickers';
 import { CoverArt } from '../components/ui';
 import {
   StackedBarChart,
@@ -76,6 +77,55 @@ interface BehindScheduleStudent {
   reminded: boolean;
 }
 
+function formatChatTimestamp(iso?: string | null): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Ho_Chi_Minh',
+  }).format(date);
+}
+
+function formatRelativeDayLabel(iso?: string | null): { chip: string; date: string } {
+  if (!iso) return { chip: '', date: '' };
+  const target = new Date(iso);
+  if (Number.isNaN(target.getTime())) return { chip: '', date: '' };
+  const now = new Date();
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diffDays = Math.round((startOfDay(target) - startOfDay(now)) / 86400000);
+  const date = new Intl.DateTimeFormat('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    timeZone: 'Asia/Ho_Chi_Minh',
+  }).format(target);
+  const time = new Intl.DateTimeFormat('vi-VN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Ho_Chi_Minh',
+  }).format(target);
+  if (diffDays === 0) return { chip: 'Hôm nay', date: time };
+  if (diffDays === 1) return { chip: 'Ngày mai', date: time };
+  if (diffDays > 1 && diffDays <= 6) return { chip: `Còn ${diffDays} ngày`, date: `${date} · ${time}` };
+  return { chip: date, date: time };
+}
+
+function formatProctoringEventLabel(eventType: string): string {
+  const upper = (eventType || '').toUpperCase();
+  if (upper === 'FACE_MISMATCH') return 'Không khớp khuôn mặt hồ sơ';
+  if (upper === 'PHONE_DETECTED') return 'Phát hiện thiết bị / tài liệu';
+  if (upper === 'MULTI_FACE') return 'Nhiều người trong khung hình';
+  if (upper === 'AUDIO_SPEECH_DETECTED') return 'Phát hiện hội thoại phòng thi';
+  if (upper === 'NO_FACE') return 'Rời khỏi khung hình Camera';
+  if (upper === 'FULLSCREEN_EXIT') return 'Thoát toàn màn hình';
+  if (upper === 'WINDOW_FOCUS_LOST') return 'Mất tiêu điểm cửa sổ';
+  if (upper === 'TAB_HIDDEN') return 'Chuyển sang tab khác';
+  return eventType || 'Cảnh báo giám sát';
+}
+
 export const InstructorPortalView: React.FC = () => {
   const {
     instructorSidebarTab,
@@ -101,6 +151,7 @@ export const InstructorPortalView: React.FC = () => {
     [currentUser?.id]
   );
   const [manageModeTab, setManageModeTab] = useState<'COHORTS' | 'COURSES'>('COHORTS');
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState<boolean>(false);
   const [showNewLessonForm, setShowNewLessonForm] = useState<boolean>(false);
   const [newLessonTitle, setNewLessonTitle] = useState<string>('');
   const [newLessonSummary, setNewLessonSummary] = useState<string>('');
@@ -310,6 +361,9 @@ export const InstructorPortalView: React.FC = () => {
     };
 
   // Cấp 2: Đề thi tốt nghiệp cuối khóa của lớp (25 câu A, B, C, D)
+  const [showAllCleanExamReviews, setShowAllCleanExamReviews] = useState<boolean>(false);
+  const [showFinalQuestionsPreview, setShowFinalQuestionsPreview] = useState<boolean>(false);
+  const [showSessionQuizPreview, setShowSessionQuizPreview] = useState<boolean>(false);
   const [showAllFinalQuestions, setShowAllFinalQuestions] = useState<boolean>(false);
   const [showAddFinalQForm, setShowAddFinalQForm] = useState<boolean>(false);
   const [finalExamAssessmentId, setFinalExamAssessmentId] = useState<string>('');
@@ -380,11 +434,49 @@ export const InstructorPortalView: React.FC = () => {
 
   // Tab 3: Hỏi đáp học viên (Lọc theo lớp)
   const [qaCohortFilter, setQaCohortFilter] = useState<string>('ALL');
+  const [qaStatusFilter, setQaStatusFilter] = useState<'ALL' | 'UNANSWERED' | 'ANSWERED'>(
+    'UNANSWERED'
+  );
+  const [expandedAnsweredThreadIds, setExpandedAnsweredThreadIds] = useState<string[]>([]);
   const [replyTexts, setReplyTexts] = useState<Record<string, string>>({});
   const [verifiedThreadIds, setVerifiedThreadIds] = useState<string[]>([]);
 
   // Tab 4: Xem lại ca thi cuối khóa
   const [examReviews, setExamReviews] = useState<ProctoredExamReviewItem[]>([]);
+  const [examAnswersModal, setExamAnswersModal] = useState<{
+    studentName: string;
+    examTitle: string;
+    scorePct: number;
+    questions: Array<{
+      id: string;
+      number: number;
+      skillName: string;
+      prompt: string;
+      options: string[];
+      correctIndex: number;
+      selectedIndex: number | null;
+      isCorrect: boolean;
+      explanation: string;
+    }>;
+  } | null>(null);
+  const [examAnswersLoading, setExamAnswersLoading] = useState<string | null>(null);
+
+  const handleViewExamAnswers = async (reviewId: string, studentName: string) => {
+    setExamAnswersLoading(reviewId);
+    try {
+      const data = await teachApi.getExamAttemptAnswers(reviewId);
+      setExamAnswersModal({
+        studentName,
+        examTitle: data.examTitle,
+        scorePct: data.scorePct,
+        questions: data.questions,
+      });
+    } catch {
+      // ignore — modal simply won't open
+    } finally {
+      setExamAnswersLoading(null);
+    }
+  };
 
   useEffect(() => {
     if (scheduleData) {
@@ -1390,17 +1482,32 @@ export const InstructorPortalView: React.FC = () => {
       <aside className="w-full lg:w-[272px] shrink-0 lg:h-screen lg:sticky lg:top-0 bg-white dark:bg-surface-dark border-b lg:border-b-0 lg:border-r border-line dark:border-line-dark p-5 flex flex-col justify-between gap-6">
         <div className="space-y-6">
           {/* Brand + Portal Title (Khóa chặt trong Cổng Giảng Viên) */}
-          <div className="pb-4 border-b border-line dark:border-line-dark">
-            <div className="text-lg font-bold tracking-tight text-ink dark:text-ink-dark">
-              3T Academy
+          <div className="pb-4 border-b border-line dark:border-line-dark flex items-center justify-between gap-3 lg:block">
+            <div>
+              <div className="text-lg font-bold tracking-tight text-ink dark:text-ink-dark">
+                3T Academy
+              </div>
+              <div className="text-[11px] font-bold text-brand mt-0.5">
+                Cổng Giảng Viên &amp; Trợ Giảng
+              </div>
             </div>
-            <div className="text-[11px] font-bold text-brand mt-0.5">
-              Cổng Giảng Viên &amp; Trợ Giảng
-            </div>
+            {/* Nút thu/mở menu — chỉ hiện trên mobile/tablet để tránh menu dọc dài tràn trang */}
+            <button
+              type="button"
+              onClick={() => setIsMobileNavOpen((prev) => !prev)}
+              aria-label={isMobileNavOpen ? 'Đóng menu' : 'Mở menu'}
+              aria-expanded={isMobileNavOpen}
+              className="lg:hidden shrink-0 w-9 h-9 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex items-center justify-center text-brand cursor-pointer"
+            >
+              {isMobileNavOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
           </div>
 
           {/* 6 Sidebar Menu Items */}
-          <nav className="space-y-1.5" aria-label="Menu Cổng Giảng Viên và Trợ Giảng">
+          <nav
+            className={`space-y-1.5 ${isMobileNavOpen ? '' : 'hidden'} lg:block`}
+            aria-label="Menu Cổng Giảng Viên và Trợ Giảng"
+          >
             {sidebarItems.map((item) => {
               const Icon = item.icon;
               const active =
@@ -1416,6 +1523,7 @@ export const InstructorPortalView: React.FC = () => {
                       setCohortFlowLevel('LEVEL_1_COHORTS');
                     }
                     navigate(item.path);
+                    setIsMobileNavOpen(false);
                   }}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                     active
@@ -1445,12 +1553,12 @@ export const InstructorPortalView: React.FC = () => {
         </div>
 
         {/* Instructor Profile Footer & Logout */}
-        <div className="pt-4 border-t border-line dark:border-line-dark space-y-3">
+        <div className={`pt-4 border-t border-line dark:border-line-dark space-y-3 ${isMobileNavOpen ? '' : 'hidden'} lg:block`}>
           <div className="flex items-center gap-3">
-            <img
-              src={currentUser?.avatarUrl || AVATAR_MINH_KHOA}
-              alt={currentUser?.fullName || 'Giảng viên'}
-              className="w-10 h-10 rounded-full object-cover border border-brand shrink-0"
+            <AvatarWithFallback
+              src={currentUser?.avatarUrl}
+              name={currentUser?.fullName || 'Giảng viên'}
+              className="w-10 h-10 rounded-full border border-brand shrink-0"
             />
             <div className="min-w-0 flex-1">
               <p className="text-xs font-bold truncate">
@@ -1497,16 +1605,12 @@ export const InstructorPortalView: React.FC = () => {
                   {nextScheduledSession ? (
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-bold">
                       <span className="w-2 h-2 rounded-full bg-amber-500" />
-                      <span>
-                        CA DẠY SẮP TỚI · {todaySessionCohort.code} · CHƯA DIỄN RA (CHƯA CÓ BẢN GHI)
-                      </span>
+                      <span>Ca dạy sắp tới · {todaySessionCohort.code}</span>
                     </div>
                   ) : (
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-brand-soft dark:bg-brand-strong/40 text-brand-strong dark:text-brand-bright text-xs font-bold">
                       <span className="w-2 h-2 rounded-full bg-brand" />
-                      <span>
-                        ĐÃ HOÀN THÀNH CÁC CA DẠY TRONG LỊCH · ĐÃ CÓ BẢN GHI VIDEO
-                      </span>
+                      <span>Đã hoàn thành các ca dạy trong lịch</span>
                     </div>
                   )}
                   <h2 className="text-lg sm:text-xl font-bold">
@@ -1542,63 +1646,74 @@ export const InstructorPortalView: React.FC = () => {
               <div className="pt-4 border-t border-line dark:border-line-dark space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="font-bold text-ink dark:text-ink-dark">
-                    Danh sách các buổi học sắp diễn ra (Chưa có bản ghi video):
+                    Các buổi học sắp diễn ra
                   </span>
                 </div>
 
                 {upcomingScheduledSessions.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {upcomingScheduledSessions.slice(0, 4).map((upcomingSess) => {
-                      const sessCohort =
-                        effectiveCohorts.find(
-                          (c) => String(c.id) === String(upcomingSess.cohortId)
-                        ) ??
-                        cohorts.find(
-                          (c) => String(c.id) === String(upcomingSess.cohortId)
-                        );
-                      return (
-                        <div
-                          key={upcomingSess.id}
-                          className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                        >
-                          <div className="space-y-1 text-xs min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="tabular-nums font-bold px-2 py-0.5 rounded bg-brand-soft dark:bg-brand-strong/40 text-brand-strong dark:text-brand-bright">
-                                {sessCohort?.code || 'LỚP HỌC'}
-                              </span>
-                              <span className="tabular-nums font-bold text-brand-hover dark:text-brand-bright">
-                                {formatSessionDateTimeVi(upcomingSess.scheduledStart)}
-                              </span>
-                            </div>
-                            <div className="font-bold text-sm text-ink dark:text-ink-dark">
-                              {sessCohort?.name || 'Lớp phụ trách'} — Buổi{' '}
-                              {upcomingSess.sessionOrder}
-                            </div>
-                            <div className="text-muted dark:text-muted-dark line-clamp-1">
-                              Chủ đề: {upcomingSess.title}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className="px-2.5 py-1 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[11px] font-bold">
-                              Chưa diễn ra
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setInstructorSidebarTab('MANAGE_COHORTS');
-                                void handleOpenSessionLevel3(
-                                  upcomingSess.id,
-                                  String(upcomingSess.cohortId)
-                                );
-                              }}
-                              className="px-3 py-1.5 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand text-xs font-bold text-brand-hover dark:text-brand-bright cursor-pointer"
+                  <div className="relative pl-1">
+                    <div className="absolute left-[27px] top-2 bottom-2 w-px bg-line dark:bg-line-dark" />
+                    <div className="space-y-4">
+                      {upcomingScheduledSessions.slice(0, 4).map((upcomingSess, idx) => {
+                        const sessCohort =
+                          effectiveCohorts.find(
+                            (c) => String(c.id) === String(upcomingSess.cohortId)
+                          ) ??
+                          cohorts.find(
+                            (c) => String(c.id) === String(upcomingSess.cohortId)
+                          );
+                        const rel = formatRelativeDayLabel(upcomingSess.scheduledStart);
+                        const isNext = idx === 0;
+                        return (
+                          <div key={upcomingSess.id} className="relative flex items-start gap-4">
+                            <div
+                              className={`relative z-10 shrink-0 w-[54px] h-[54px] rounded-full flex flex-col items-center justify-center text-[10px] font-bold leading-tight border-2 ${
+                                isNext
+                                  ? 'bg-brand text-white border-brand'
+                                  : 'bg-white dark:bg-surface-dark text-ink dark:text-ink-dark border-line dark:border-line-dark'
+                              }`}
                             >
-                              Chi tiết
-                            </button>
+                              <span className="tabular-nums">{rel.chip}</span>
+                              <span className="tabular-nums opacity-80">{rel.date}</span>
+                            </div>
+                            <div className="flex-1 min-w-0 p-3 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex items-center gap-3">
+                              <CoverArt
+                                seed={sessCohort?.code || sessCohort?.name || ''}
+                                className="w-10 h-10 shrink-0"
+                                iconClassName="w-5 h-5"
+                                rounded="rounded-lg"
+                              />
+                              <div className="flex-1 min-w-0 space-y-0.5 text-xs">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="tabular-nums font-bold px-2 py-0.5 rounded bg-brand-soft dark:bg-brand-strong/40 text-brand-strong dark:text-brand-bright">
+                                    {sessCohort?.code || 'LỚP HỌC'}
+                                  </span>
+                                  <span className="font-bold text-sm text-ink dark:text-ink-dark">
+                                    Buổi {upcomingSess.sessionOrder}
+                                  </span>
+                                </div>
+                                <div className="text-muted dark:text-muted-dark line-clamp-1">
+                                  {upcomingSess.title}
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setInstructorSidebarTab('MANAGE_COHORTS');
+                                  void handleOpenSessionLevel3(
+                                    upcomingSess.id,
+                                    String(upcomingSess.cohortId)
+                                  );
+                                }}
+                                className="px-3 py-1.5 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand text-xs font-bold text-brand-hover dark:text-brand-bright cursor-pointer shrink-0"
+                              >
+                                Chi tiết
+                              </button>
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                    </div>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1620,7 +1735,7 @@ export const InstructorPortalView: React.FC = () => {
                             </div>
                             <div className="font-bold text-sm">{c.name}</div>
                             <div className="text-muted dark:text-muted-dark">
-                              Đã hoàn thành {completedCount}/{cSessions.length || 6} buổi học · Có đầy đủ bản ghi video
+                              Đã hoàn thành {completedCount}/{cSessions.length || 6} buổi học
                             </div>
                           </div>
                           <span className="px-2.5 py-1 rounded bg-brand-soft dark:bg-brand-strong/40 text-brand-strong dark:text-brand-bright text-xs font-bold shrink-0">
@@ -1639,7 +1754,7 @@ export const InstructorPortalView: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h2 className="text-lg font-bold">
-                    Học viên đang chậm tiến độ (Chưa hoàn thành bài kiểm tra buổi trước)
+                    Học viên đang chậm tiến độ
                   </h2>
                 </div>
 
@@ -1780,11 +1895,6 @@ export const InstructorPortalView: React.FC = () => {
                     const scheduledCount = cohortSessList.filter(
                       (s) => s.status === 'SCHEDULED'
                     ).length;
-                    const instructorName =
-                      cohort.staff?.find((s) => s.role === 'INSTRUCTOR')?.fullName ??
-                      currentUser?.fullName ??
-                      'TS. Lê Minh Khoa';
-
                     const statusDisplay =
                       liveCount > 0
                         ? `● Đang mở phòng trực tuyến (${replayCount}/${countSessions} buổi có bản ghi)`
@@ -1831,10 +1941,6 @@ export const InstructorPortalView: React.FC = () => {
                               Khai giảng: <strong>{cohort.startDate}</strong> · Sĩ số:{' '}
                               <strong>{cohort.enrolledCount} học viên</strong> · Thời lượng:{' '}
                               <strong>{countSessions} buổi học</strong>
-                            </div>
-                            <div>
-                              Giảng viên phụ trách: <strong>{instructorName}</strong> · Hỗ trợ học viên:{' '}
-                              <strong>Trợ giảng AI 24/7</strong>
                             </div>
                           </div>
                         </div>
@@ -1923,7 +2029,7 @@ export const InstructorPortalView: React.FC = () => {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h2 className="text-lg font-bold">
-                        1. Danh sách các Buổi học của lớp ({displayCohortSessions.length} buổi)
+                        Danh sách buổi học ({displayCohortSessions.length} buổi)
                       </h2>
                     </div>
                     <button
@@ -2117,7 +2223,7 @@ export const InstructorPortalView: React.FC = () => {
                       <div className="flex flex-wrap items-center gap-2.5">
                         <Award className="w-5 h-5 text-brand" />
                         <h2 className="text-lg font-bold">
-                          2. Đề thi tốt nghiệp cuối khóa của lớp {selectedCohort.code} ({finalMcqList.length} câu trắc nghiệm A, B, C, D)
+                          Đề thi tốt nghiệp cuối khóa ({finalMcqList.length} câu)
                         </h2>
                         <span
                           className={`text-[11px] tabular-nums font-bold px-2.5 py-0.5 rounded-md ${
@@ -2279,53 +2385,79 @@ export const InstructorPortalView: React.FC = () => {
                     </form>
                   )}
 
-                  <div className="space-y-3">
-                    {(showAllFinalQuestions ? finalMcqList : finalMcqList.slice(0, 4)).map(
-                      (q, idx) => (
-                        <div
-                          key={q.number}
-                          className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-2.5"
-                        >
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="tabular-nums font-bold text-brand-hover dark:text-brand-bright">
-                              Câu {idx + 1}/{finalMcqList.length}
-                            </span>
-                            <span className="tabular-nums text-[11px] px-2 py-0.5 rounded bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright font-bold">
-                              Đáp án đúng: {['A', 'B', 'C', 'D'][q.correctIndex]}
-                            </span>
-                          </div>
-                          <p className="text-xs sm:text-sm font-bold">{q.prompt}</p>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                            {q.options.map((opt, oIdx) => (
-                              <div
-                                key={oIdx}
-                                className={`p-2.5 rounded-lg border ${
-                                  oIdx === q.correctIndex
-                                    ? 'bg-brand-soft/60 dark:bg-brand-soft-dark border-brand font-semibold'
-                                    : 'bg-white dark:bg-surface-dark border-line dark:border-line-dark'
-                                }`}
-                              >
-                                <span className="tabular-nums font-bold mr-1.5">
-                                  {['A', 'B', 'C', 'D'][oIdx]}.
+                  {showFinalQuestionsPreview ? (
+                    <>
+                      <div className="space-y-3">
+                        {(showAllFinalQuestions ? finalMcqList : finalMcqList.slice(0, 4)).map(
+                          (q, idx) => (
+                            <div
+                              key={q.number}
+                              className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-2.5"
+                            >
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="tabular-nums font-bold text-brand-hover dark:text-brand-bright">
+                                  Câu {idx + 1}/{finalMcqList.length}
                                 </span>
-                                <span>{opt}</span>
+                                <span className="tabular-nums text-[11px] px-2 py-0.5 rounded bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright font-bold">
+                                  Đáp án đúng: {['A', 'B', 'C', 'D'][q.correctIndex]}
+                                </span>
                               </div>
-                            ))}
-                          </div>
-                        </div>
-                      )
-                    )}
-                  </div>
+                              <p className="text-xs sm:text-sm font-bold">{q.prompt}</p>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                                {q.options.map((opt, oIdx) => (
+                                  <div
+                                    key={oIdx}
+                                    className={`p-2.5 rounded-lg border ${
+                                      oIdx === q.correctIndex
+                                        ? 'bg-brand-soft/60 dark:bg-brand-soft-dark border-brand font-semibold'
+                                        : 'bg-white dark:bg-surface-dark border-line dark:border-line-dark'
+                                    }`}
+                                  >
+                                    <span className="tabular-nums font-bold mr-1.5">
+                                      {['A', 'B', 'C', 'D'][oIdx]}.
+                                    </span>
+                                    <span>{opt}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )
+                        )}
+                      </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setShowAllFinalQuestions((prev) => !prev)}
-                    className="w-full py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-brand text-xs font-bold text-brand-hover dark:text-brand-bright cursor-pointer"
-                  >
-                    {showAllFinalQuestions
-                      ? 'Thu gọn danh sách câu hỏi đề thi cuối khóa'
-                      : `Xem toàn bộ ${finalMcqList.length} câu trắc nghiệm đề thi cuối khóa`}
-                  </button>
+                      <div className="flex flex-wrap gap-2">
+                        {finalMcqList.length > 4 && (
+                          <button
+                            type="button"
+                            onClick={() => setShowAllFinalQuestions((prev) => !prev)}
+                            className="flex-1 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-brand text-xs font-bold text-brand-hover dark:text-brand-bright cursor-pointer"
+                          >
+                            {showAllFinalQuestions
+                              ? 'Thu gọn danh sách'
+                              : `Xem thêm ${finalMcqList.length - 4} câu còn lại`}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowFinalQuestionsPreview(false);
+                            setShowAllFinalQuestions(false);
+                          }}
+                          className="flex-1 py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-brand text-xs font-bold text-muted dark:text-muted-dark cursor-pointer"
+                        >
+                          Ẩn đề thi
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowFinalQuestionsPreview(true)}
+                      className="w-full py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-brand text-xs font-bold text-brand-hover dark:text-brand-bright cursor-pointer"
+                    >
+                      Xem đề thi ({finalMcqList.length} câu)
+                    </button>
+                  )}
                 </div>
 
                 {/* PHẦN 3 (CẤP 2): BẢNG TIẾN ĐỘ & ĐIỂM SỐ CỦA HỌC VIÊN TRONG LỚP */}
@@ -2333,7 +2465,7 @@ export const InstructorPortalView: React.FC = () => {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h2 className="text-lg font-bold">
-                        3. Danh sách Học viên, Tiến độ &amp; Câu hỏi trong lớp ({selectedCohort.code})
+                        Học viên trong lớp ({selectedCohort.code})
                       </h2>
                     </div>
                     <button
@@ -2503,7 +2635,7 @@ export const InstructorPortalView: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <Video className="w-5 h-5 text-brand" />
                       <h2 className="text-lg font-bold">
-                        1. Video Bài giảng &amp; Bản ghi Buổi học
+                        Video bài giảng
                       </h2>
                     </div>
                     <span
@@ -2570,20 +2702,13 @@ export const InstructorPortalView: React.FC = () => {
                         emptyDescription="Bản ghi chính thức của buổi học đã được khóa cố định (chưa gắn đường dẫn phát trực tiếp trên trình duyệt)."
                       />
 
-                      <div className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex flex-wrap items-start justify-between gap-3 text-xs">
-                        <div className="space-y-1 max-w-3xl">
-                          <div className="inline-flex items-center gap-1.5 font-bold text-brand-strong dark:text-brand-bright">
-                            <Lock className="w-3.5 h-3.5 text-brand shrink-0" />
-                            <span>
-                              Bản ghi buổi học đã hoàn tất và được khóa cố định (Không chuyển ngược về LIVE / SCHEDULED)
-                            </span>
-                          </div>
-                          <p className="text-muted dark:text-muted-dark leading-relaxed">
-                            Buổi học đã kết thúc vào lịch trình{' '}
-                            <strong>{formatSessionDateTimeVi(activeSession.scheduledStart)}</strong> và đã lưu video bản ghi chính thức cho học viên ôn tập. Nếu giảng viên cần giải thích thêm, đính chính hoặc đăng{' '}
-                            <strong>Video hướng dẫn bổ sung</strong>, vui lòng thêm tại{' '}
-                            <strong>Mục 2 (Tài liệu, Ghi chú &amp; Video hướng dẫn bổ sung)</strong> ngay bên dưới.
-                          </p>
+                      <div className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex flex-wrap items-center justify-between gap-3 text-xs">
+                        <div className="inline-flex items-center gap-1.5 font-bold text-brand-strong dark:text-brand-bright">
+                          <Lock className="w-3.5 h-3.5 text-brand shrink-0" />
+                          <span>
+                            Bản ghi đã khóa · buổi học kết thúc{' '}
+                            {formatSessionDateTimeVi(activeSession.scheduledStart)}
+                          </span>
                         </div>
                         <span className="px-2.5 py-1 rounded-md bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright tabular-nums text-[11px] font-bold shrink-0">
                           Đã chốt bản ghi
@@ -2780,7 +2905,7 @@ export const InstructorPortalView: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <FileText className="w-5 h-5 text-brand" />
                       <h2 className="text-lg font-bold">
-                        2. Tài liệu, Ghi chú &amp; Video hướng dẫn bổ sung (Buổi {activeSession.sessionOrder})
+                        Tài liệu &amp; ghi chú bổ sung
                       </h2>
                     </div>
                   </div>
@@ -2997,7 +3122,7 @@ export const InstructorPortalView: React.FC = () => {
                     <div>
                       <div className="flex flex-wrap items-center gap-2.5">
                         <h2 className="text-lg font-bold">
-                          3. Bài kiểm tra cuối buổi học ({currentSessionQuestions.length} câu Trắc nghiệm A, B, C, D — Buổi {activeSession.sessionOrder})
+                          Bài kiểm tra cuối buổi ({currentSessionQuestions.length} câu)
                         </h2>
                         <span
                           className={`text-[11px] tabular-nums font-bold px-2.5 py-0.5 rounded-md ${
@@ -3014,6 +3139,11 @@ export const InstructorPortalView: React.FC = () => {
                       <p className="text-xs text-muted dark:text-muted-dark mt-0.5">
                         Giảng viên có thể tự thêm/sửa/xóa từng câu hỏi hoặc dùng trợ lý AI sinh đề theo số lượng, độ khó và định hướng riêng (hỗ trợ thu âm giọng nói bằng Whisper).
                       </p>
+                      {currentSessionQuizStatus !== 'PUBLISHED' && (
+                        <p className="text-xs text-muted dark:text-muted-dark mt-0.5">
+                          Rà soát rồi bấm <strong>Duyệt &amp; Xuất bản đề</strong> để mở cho học viên làm bài.
+                        </p>
+                      )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2.5">
@@ -3384,78 +3514,98 @@ export const InstructorPortalView: React.FC = () => {
                     </form>
                   )}
 
-                  {/* Danh sách câu hỏi trắc nghiệm của buổi học */}
-                  <div className="space-y-3">
-                    {currentSessionQuestions.map((q, idx) => (
-                      <div
-                        key={q.id ?? idx}
-                        className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-2.5"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="tabular-nums font-bold text-brand-hover dark:text-brand-bright">
-                              Câu {idx + 1}/{currentSessionQuestions.length} · Trắc nghiệm 4 đáp án (A, B, C, D)
-                            </span>
-                            {q.scenarioTag && (
-                              <span className="px-2 py-0.5 rounded bg-white dark:bg-surface-dark border border-line dark:border-line-dark text-[10px] font-semibold text-muted dark:text-muted-dark">
-                                {q.scenarioTag}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="tabular-nums text-[11px] px-2.5 py-0.5 rounded bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright font-bold">
-                              Đáp án đúng: {['A', 'B', 'C', 'D'][q.correctIndex]}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => openEditSessionQuestion(idx)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand text-[11px] font-semibold cursor-pointer"
-                            >
-                              <Edit3 className="w-3 h-3 text-brand" />
-                              <span>Sửa</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void handleDeleteSessionQuestion(idx)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-danger hover:text-danger text-[11px] font-semibold cursor-pointer"
-                            >
-                              <Trash2 className="w-3 h-3 text-danger" />
-                              <span>Xóa</span>
-                            </button>
-                          </div>
-                        </div>
-
-                        <p className="text-xs sm:text-sm font-bold text-ink dark:text-ink-dark">
-                          {q.prompt}
-                        </p>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                          {q.options.map((opt, oIdx) => {
-                            const isCorrect = oIdx === q.correctIndex;
-                            return (
-                              <div
-                                key={oIdx}
-                                className={`p-2.5 rounded-lg border ${
-                                  isCorrect
-                                    ? 'bg-brand-soft/60 dark:bg-brand-soft-dark border-brand font-semibold text-brand-strong dark:text-brand-bright'
-                                    : 'bg-white dark:bg-surface-dark border-line dark:border-line-dark'
-                                }`}
-                              >
-                                <span className="tabular-nums font-bold mr-1.5">
-                                  {['A', 'B', 'C', 'D'][oIdx]}.
+                  {/* Danh sách câu hỏi trắc nghiệm của buổi học — ẩn mặc định, bấm để xem */}
+                  {showSessionQuizPreview ? (
+                    <>
+                      <div className="space-y-3">
+                        {currentSessionQuestions.map((q, idx) => (
+                          <div
+                            key={q.id ?? idx}
+                            className="p-4 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark space-y-2.5"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="tabular-nums font-bold text-brand-hover dark:text-brand-bright">
+                                  Câu {idx + 1}/{currentSessionQuestions.length} · Trắc nghiệm 4 đáp án (A, B, C, D)
                                 </span>
-                                <span>{opt}</span>
+                                {q.scenarioTag && (
+                                  <span className="px-2 py-0.5 rounded bg-white dark:bg-surface-dark border border-line dark:border-line-dark text-[10px] font-semibold text-muted dark:text-muted-dark">
+                                    {q.scenarioTag}
+                                  </span>
+                                )}
                               </div>
-                            );
-                          })}
-                        </div>
+                              <div className="flex items-center gap-2">
+                                <span className="tabular-nums text-[11px] px-2.5 py-0.5 rounded bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright font-bold">
+                                  Đáp án đúng: {['A', 'B', 'C', 'D'][q.correctIndex]}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => openEditSessionQuestion(idx)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand text-[11px] font-semibold cursor-pointer"
+                                >
+                                  <Edit3 className="w-3 h-3 text-brand" />
+                                  <span>Sửa</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void handleDeleteSessionQuestion(idx)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-danger hover:text-danger text-[11px] font-semibold cursor-pointer"
+                                >
+                                  <Trash2 className="w-3 h-3 text-danger" />
+                                  <span>Xóa</span>
+                                </button>
+                              </div>
+                            </div>
 
-                        <div className="text-[11px] text-muted dark:text-muted-dark pt-1">
-                          <strong>Giải thích:</strong> {q.explanation}
-                        </div>
+                            <p className="text-xs sm:text-sm font-bold text-ink dark:text-ink-dark">
+                              {q.prompt}
+                            </p>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                              {q.options.map((opt, oIdx) => {
+                                const isCorrect = oIdx === q.correctIndex;
+                                return (
+                                  <div
+                                    key={oIdx}
+                                    className={`p-2.5 rounded-lg border ${
+                                      isCorrect
+                                        ? 'bg-brand-soft/60 dark:bg-brand-soft-dark border-brand font-semibold text-brand-strong dark:text-brand-bright'
+                                        : 'bg-white dark:bg-surface-dark border-line dark:border-line-dark'
+                                    }`}
+                                  >
+                                    <span className="tabular-nums font-bold mr-1.5">
+                                      {['A', 'B', 'C', 'D'][oIdx]}.
+                                    </span>
+                                    <span>{opt}</span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+
+                            <div className="text-[11px] text-muted dark:text-muted-dark pt-1">
+                              <strong>Giải thích:</strong> {q.explanation}
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setShowSessionQuizPreview(false)}
+                        className="w-full py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-brand text-xs font-bold text-muted dark:text-muted-dark cursor-pointer"
+                      >
+                        Ẩn bài kiểm tra
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowSessionQuizPreview(true)}
+                      className="w-full py-2.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-brand text-xs font-bold text-brand-hover dark:text-brand-bright cursor-pointer"
+                    >
+                      Xem bài kiểm tra ({currentSessionQuestions.length} câu)
+                    </button>
+                  )}
                 </div>
               </div>
             )}
@@ -3465,7 +3615,21 @@ export const InstructorPortalView: React.FC = () => {
         {/* ==================================================================
             3. HỎI ĐÁP HỌC VIÊN (/teach/discussions)
            ================================================================== */}
-        {instructorSidebarTab === 'STUDENT_QA' && (
+        {instructorSidebarTab === 'STUDENT_QA' && (() => {
+          const isThreadVerified = (thread: (typeof filteredDiscussions)[number]) =>
+            (thread.verifiedByStaff && !verifiedThreadIds.includes(`unverify:${thread.id}`)) ||
+            verifiedThreadIds.includes(thread.id);
+
+          const unansweredThreads = filteredDiscussions.filter((t) => !isThreadVerified(t));
+          const answeredThreads = filteredDiscussions.filter((t) => isThreadVerified(t));
+          const visibleThreads =
+            qaStatusFilter === 'UNANSWERED'
+              ? unansweredThreads
+              : qaStatusFilter === 'ANSWERED'
+                ? answeredThreads
+                : filteredDiscussions;
+
+          return (
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
@@ -3504,16 +3668,78 @@ export const InstructorPortalView: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-4">
-              {filteredDiscussions.length === 0 ? (
-                <div className="p-6 rounded-xl bg-canvas dark:bg-canvas-dark border border-dashed border-line dark:border-line-dark text-center text-xs text-muted dark:text-muted-dark">
-                  Chưa có câu hỏi thảo luận nào trong phạm vi lớp đang chọn.
+            {/* Thanh trạng thái: Chưa trả lời / Đã xác nhận / Tất cả */}
+            <div className="flex items-center gap-1 bg-white dark:bg-surface-dark p-1 rounded-xl border border-line dark:border-line-dark w-fit">
+              {(
+                [
+                  { id: 'UNANSWERED' as const, label: 'Chưa trả lời', count: unansweredThreads.length },
+                  { id: 'ANSWERED' as const, label: 'Đã xác nhận', count: answeredThreads.length },
+                  { id: 'ALL' as const, label: 'Tất cả', count: filteredDiscussions.length },
+                ]
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setQaStatusFilter(tab.id)}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer tabular-nums ${
+                    qaStatusFilter === tab.id
+                      ? 'bg-brand text-white'
+                      : 'text-muted dark:text-muted-dark hover:text-ink dark:hover:text-ink-dark'
+                  }`}
+                >
+                  {tab.label} ({tab.count})
+                </button>
+              ))}
+            </div>
+
+            <div className="space-y-3">
+              {visibleThreads.length === 0 ? (
+                <div className="p-6 rounded-xl bg-white dark:bg-surface-dark border border-dashed border-line dark:border-line-dark text-center text-xs text-muted dark:text-muted-dark">
+                  {qaStatusFilter === 'UNANSWERED'
+                    ? 'Không có câu hỏi nào đang chờ trả lời — làm tốt lắm!'
+                    : 'Chưa có câu hỏi thảo luận nào trong phạm vi lớp đang chọn.'}
                 </div>
               ) : null}
-              {filteredDiscussions.map((thread) => {
-                const isVerified =
-                  (thread.verifiedByStaff && !verifiedThreadIds.includes(`unverify:${thread.id}`)) ||
-                  verifiedThreadIds.includes(thread.id);
+
+              {visibleThreads.map((thread) => {
+                const isVerified = isThreadVerified(thread);
+                const realReplies = thread.replies.filter(
+                  (rep) =>
+                    !(
+                      rep.authorName === thread.authorName &&
+                      (rep.content === thread.questionBody ||
+                        rep.content === thread.questionTitle)
+                    )
+                );
+
+                // Thread đã xác nhận: thu gọn thành 1 dòng, bấm để mở rộng chi tiết
+                if (isVerified && !expandedAnsweredThreadIds.includes(thread.id)) {
+                  return (
+                    <button
+                      key={thread.id}
+                      type="button"
+                      onClick={() =>
+                        setExpandedAnsweredThreadIds((prev) => [...prev, thread.id])
+                      }
+                      className="w-full p-3.5 rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark hover:border-brand text-left cursor-pointer flex items-center justify-between gap-3"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0 text-xs">
+                        <CheckCircle2 className="w-4 h-4 text-brand shrink-0" />
+                        <span className="px-2 py-0.5 rounded bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright tabular-nums font-bold shrink-0">
+                          Buổi {thread.sessionOrder}
+                        </span>
+                        <span className="font-bold truncate">{thread.questionTitle}</span>
+                        <span className="text-muted dark:text-muted-dark shrink-0">
+                          · {thread.authorName}
+                        </span>
+                      </div>
+                      <span className="text-[11px] font-bold text-brand-hover dark:text-brand-bright shrink-0">
+                        Xem chi tiết
+                      </span>
+                    </button>
+                  );
+                }
+
                 return (
                   <div
                     key={thread.id}
@@ -3526,26 +3752,41 @@ export const InstructorPortalView: React.FC = () => {
                         </span>
                         <span className="font-bold">{thread.authorName}</span>
                         <span className="text-muted dark:text-muted-dark">
-                          · {thread.createdAt}
+                          · {formatChatTimestamp(thread.createdAt)}
                         </span>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => void handleToggleVerifyThread(thread.id, isVerified)}
-                        className={`inline-flex items-center gap-1 px-3 py-1 rounded-md font-bold cursor-pointer ${
-                          isVerified
-                            ? 'bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright'
-                            : 'bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand'
-                        }`}
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5 text-brand" />
-                        <span>
-                          {isVerified
-                            ? 'Đã xác nhận câu trả lời đúng'
-                            : 'Xác nhận câu trả lời đúng'}
-                        </span>
-                      </button>
+                      <div className="flex items-center gap-2">
+                        {isVerified && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedAnsweredThreadIds((prev) =>
+                                prev.filter((id) => id !== thread.id)
+                              )
+                            }
+                            className="px-2.5 py-1 rounded-md text-[11px] font-bold text-muted dark:text-muted-dark hover:text-ink dark:hover:text-ink-dark cursor-pointer"
+                          >
+                            Thu gọn
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleVerifyThread(thread.id, isVerified)}
+                          className={`inline-flex items-center gap-1 px-3 py-1 rounded-md font-bold cursor-pointer ${
+                            isVerified
+                              ? 'bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright'
+                              : 'bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card hover:border-brand'
+                          }`}
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5 text-brand" />
+                          <span>
+                            {isVerified
+                              ? 'Đã xác nhận câu trả lời đúng'
+                              : 'Xác nhận câu trả lời đúng'}
+                          </span>
+                        </button>
+                      </div>
                     </div>
 
                     <div>
@@ -3558,7 +3799,7 @@ export const InstructorPortalView: React.FC = () => {
                         )}
                     </div>
 
-                    {thread.replies.map((rep) => (
+                    {realReplies.map((rep) => (
                       <div
                         key={rep.id}
                         className="p-3.5 rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card text-xs space-y-1"
@@ -3568,7 +3809,7 @@ export const InstructorPortalView: React.FC = () => {
                             {rep.authorName}
                           </span>
                           <span className="text-[11px] text-muted dark:text-muted-dark">
-                            {rep.createdAt}
+                            {formatChatTimestamp(rep.createdAt)}
                           </span>
                         </div>
                         <p className="text-ink dark:text-ink-dark leading-relaxed">
@@ -3577,39 +3818,42 @@ export const InstructorPortalView: React.FC = () => {
                       </div>
                     ))}
 
-                    <div className="flex gap-2 pt-1">
-                      <input
-                        type="text"
-                        value={replyTexts[thread.id] ?? ''}
-                        onChange={(e) =>
-                          setReplyTexts((prev) => ({
-                            ...prev,
-                            [thread.id]: e.target.value,
-                          }))
-                        }
-                        placeholder="Nhập câu trả lời hướng dẫn cho học viên..."
-                        className="flex-1 px-3.5 py-2 rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card text-xs"
-                      />
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const txt = replyTexts[thread.id]?.trim();
-                          if (!txt) return;
-                          replyToDiscussionAsStaff(thread.id, txt);
-                          setReplyTexts((prev) => ({ ...prev, [thread.id]: '' }));
-                        }}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer"
-                      >
-                        <Send className="w-3.5 h-3.5" />
-                        <span>Trả lời &amp; Xác nhận</span>
-                      </button>
-                    </div>
+                    {!isVerified && (
+                      <div className="flex gap-2 pt-1">
+                        <input
+                          type="text"
+                          value={replyTexts[thread.id] ?? ''}
+                          onChange={(e) =>
+                            setReplyTexts((prev) => ({
+                              ...prev,
+                              [thread.id]: e.target.value,
+                            }))
+                          }
+                          placeholder="Nhập câu trả lời hướng dẫn cho học viên..."
+                          className="flex-1 px-3.5 py-2 rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card text-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const txt = replyTexts[thread.id]?.trim();
+                            if (!txt) return;
+                            replyToDiscussionAsStaff(thread.id, txt);
+                            setReplyTexts((prev) => ({ ...prev, [thread.id]: '' }));
+                          }}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          <span>Trả lời &amp; Xác nhận</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 );
               })}
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {/* ==================================================================
             2B. QUẢN LÝ HỌC VIÊN TOÀN DIỆN (/teach/students)
@@ -3651,10 +3895,6 @@ export const InstructorPortalView: React.FC = () => {
           const newEnrollmentsCount = cohortScopedAll.filter((e) => e.isNewEnrollment).length;
           const onTrackCount = cohortScopedAll.filter((e) => e.riskLevel === 'LOW').length;
           const behindCount = cohortScopedAll.filter((e) => e.riskLevel !== 'LOW').length;
-          const totalQuestionsAsked = cohortScopedAll.reduce(
-            (sum, e) => sum + (e.questionsCount ?? 0),
-            0
-          );
 
           return (
             <div className="space-y-6">
@@ -3662,17 +3902,12 @@ export const InstructorPortalView: React.FC = () => {
               <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="space-y-1">
-                    <h1 className="text-xl sm:text-2xl font-bold">
-                      Danh sách Học viên, Tiến độ học tập &amp; Lịch sử đặt câu hỏi
-                    </h1>
-                    <p className="text-xs sm:text-sm text-muted dark:text-muted-dark">
-                      Theo dõi ghi danh, tiến độ, điểm và câu hỏi của học viên.
-                    </p>
+                    <h1 className="text-xl sm:text-2xl font-bold">Quản lý học viên</h1>
                   </div>
                 </div>
 
-                {/* 5 Thẻ chỉ số tổng quan */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-2">
+                {/* 4 Thẻ chỉ số tổng quan */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                   <div className="p-3.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark">
                     <div className="text-[11px] font-semibold text-muted dark:text-muted-dark">
                       Tổng số học viên
@@ -3703,14 +3938,6 @@ export const InstructorPortalView: React.FC = () => {
                     </div>
                     <div className="text-xl font-bold tabular-nums text-warning mt-0.5">
                       {behindCount} HV
-                    </div>
-                  </div>
-                  <div className="p-3.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark">
-                    <div className="text-[11px] font-semibold text-muted dark:text-muted-dark">
-                      Tổng câu hỏi đã đặt
-                    </div>
-                    <div className="text-xl font-bold tabular-nums text-ink dark:text-white mt-0.5">
-                      {totalQuestionsAsked} câu
                     </div>
                   </div>
                 </div>
@@ -3815,7 +4042,7 @@ export const InstructorPortalView: React.FC = () => {
                       <thead>
                         <tr className="border-b border-line dark:border-line-dark text-muted dark:text-muted-dark">
                           <th className="py-3 px-3 font-semibold">Học viên &amp; Liên hệ</th>
-                          <th className="py-3 px-3 font-semibold">Lớp học &amp; Mã đơn học phí</th>
+                          <th className="py-3 px-3 font-semibold">Lớp học</th>
                           <th className="py-3 px-3 font-semibold">Thời gian đăng ký</th>
                           <th className="py-3 px-3 font-semibold">Tiến độ từng buổi</th>
                           <th className="py-3 px-3 font-semibold">Điểm TB</th>
@@ -3827,7 +4054,6 @@ export const InstructorPortalView: React.FC = () => {
                       <tbody className="divide-y divide-line dark:divide-line-dark">
                         {scopedEnrollments.map((enr) => {
                           const isReminded = Boolean(remindedEnrollmentIds[enr.id]);
-                          const progList = enr.sessionProgressList || [];
                           return (
                             <tr
                               key={enr.id}
@@ -3852,21 +4078,13 @@ export const InstructorPortalView: React.FC = () => {
                                     </div>
                                     <div className="text-[11px] text-muted dark:text-muted-dark">
                                       {enr.studentEmail}
-                                      {enr.phone ? ` · ${enr.phone}` : ''}
                                     </div>
                                   </div>
                                 </div>
                               </td>
 
-                              <td className="py-3.5 px-3">
-                                <div className="tabular-nums font-bold text-brand-hover dark:text-brand-bright">
-                                  {enr.cohortCode}
-                                </div>
-                                <div className="text-[11px] text-muted dark:text-muted-dark truncate max-w-[200px]">
-                                  {enr.orderCode
-                                    ? `Mã đơn: ${enr.orderCode}`
-                                    : enr.cohortName || 'Ghi danh chính thức'}
-                                </div>
+                              <td className="py-3.5 px-3 tabular-nums font-bold text-brand-hover dark:text-brand-bright">
+                                {enr.cohortCode}
                               </td>
 
                               <td className="py-3.5 px-3">
@@ -3889,31 +4107,6 @@ export const InstructorPortalView: React.FC = () => {
                                     )}
                                   %)
                                 </div>
-                                {progList.length > 0 && (
-                                  <div className="flex items-center gap-1 mt-1">
-                                    {progList.map((sp) => (
-                                      <span
-                                        key={sp.sessionId}
-                                        title={`Buổi ${sp.sessionOrder}: ${sp.title} — ${
-                                          sp.isCompleted
-                                            ? 'Đã hoàn thành'
-                                            : sp.isWatched
-                                              ? 'Đã xem video'
-                                              : 'Chưa học'
-                                        }`}
-                                        className={`w-5 h-4 rounded text-[9px] tabular-nums font-bold inline-flex items-center justify-center ${
-                                          sp.isCompleted
-                                            ? 'bg-brand text-white'
-                                            : sp.isWatched
-                                              ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
-                                              : 'bg-line dark:bg-line-dark text-muted dark:text-muted-dark'
-                                        }`}
-                                      >
-                                        B{sp.sessionOrder}
-                                      </span>
-                                    ))}
-                                  </div>
-                                )}
                               </td>
 
                               <td className="py-3.5 px-3 tabular-nums font-bold text-brand-hover dark:text-brand-bright">
@@ -3954,11 +4147,6 @@ export const InstructorPortalView: React.FC = () => {
                                           ? 'Cần lưu ý'
                                           : 'Cần hỗ trợ sớm'}
                                     </span>
-                                    {enr.riskLevel !== 'LOW' && (
-                                      <span className="tabular-nums text-[10px] opacity-85">
-                                        ({Math.round((enr.dropoutRiskScore || 0) * 100)}%)
-                                      </span>
-                                    )}
                                   </span>
                                   {enr.riskReasons && enr.riskReasons.length > 0 && (
                                     <div
@@ -4207,24 +4395,18 @@ export const InstructorPortalView: React.FC = () => {
               value: totalActedCount,
               countText: `${totalActedCount}/${totalSentCount} lượt (${actedRatePct}%)`,
               color: '#10B981',
-              description:
-                'Học viên đã mở thông báo, xem lại bài giảng và hoàn thành bài tập.',
             },
             {
               label: 'Đã xem thông báo',
               value: readOnlyNotActedCount,
               countText: `${readOnlyNotActedCount}/${totalSentCount} lượt`,
               color: '#0EA5E9',
-              description:
-                'Học viên đã xem thông báo nhưng chưa hoàn thành bài tập mở khóa.',
             },
             {
               label: 'Chưa mở thông báo',
               value: unreadCount,
               countText: `${unreadCount}/${totalSentCount} lượt`,
               color: '#F59E0B',
-              description:
-                'Thông báo vừa được gửi hoặc học viên chưa mở ứng dụng.',
             },
           ];
 
@@ -4260,12 +4442,7 @@ export const InstructorPortalView: React.FC = () => {
               <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 flex flex-col gap-4 w-full">
                 <div className="w-full flex flex-wrap items-start justify-between gap-4">
                   <div className="space-y-1">
-                    <h1 className="text-xl sm:text-2xl font-bold">
-                      Thống kê lớp học &amp; Chất lượng tiếp thu bài giảng
-                    </h1>
-                    <p className="text-xs sm:text-sm text-muted dark:text-muted-dark">
-                      Theo dõi tiến độ hoàn thành bài học, mức độ chuyên cần của học viên, phổ điểm kiểm tra và các chủ đề thảo luận thực tế trong lớp.
-                    </p>
+                    <h1 className="text-xl sm:text-2xl font-bold">Thống kê lớp học</h1>
                   </div>
                   <button
                     type="button"
@@ -4319,16 +4496,13 @@ export const InstructorPortalView: React.FC = () => {
                   <div className="space-y-4">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">
-                          1. TIẾN ĐỘ HỌC TẬP &amp; MỨC ĐỘ CHUYÊN CẦN ({currentAnalyticsCohort.code})
+                        <span className="text-sm font-bold text-ink dark:text-ink-dark">
+                          Tiến độ học tập &amp; chuyên cần
                         </span>
                         <span className="text-[11px] font-semibold text-muted dark:text-muted-dark">
-                          Tổng: {effectiveEnrollments.length} HV · Đúng hạn: {lowRiskCount} · Cần lưu ý: {mediumRiskCount} · Cần hỗ trợ: {highRiskCount}
+                          Đúng hạn: {lowRiskCount} · Cần lưu ý: {mediumRiskCount} · Cần hỗ trợ: {highRiskCount}
                         </span>
                       </div>
-                      <p className="text-xs text-muted dark:text-muted-dark">
-                        Thống kê tỷ lệ hoàn thành các buổi học và phân loại mức độ chuyên cần thực tế của học viên trong lớp.
-                      </p>
                     </div>
 
                     <StackedBarChart
@@ -4446,8 +4620,8 @@ export const InstructorPortalView: React.FC = () => {
                   <div className="space-y-4">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">
-                          2. PHỔ ĐIỂM SỐ &amp; HIỆU QUẢ KHÓA HỌC
+                        <span className="text-sm font-bold text-ink dark:text-ink-dark">
+                          Phổ điểm số
                         </span>
                         <span className="text-[11px] font-semibold text-brand-hover dark:text-brand-bright">
                           {effectiveEnrollments.length > 0
@@ -4455,9 +4629,6 @@ export const InstructorPortalView: React.FC = () => {
                             : 'Chưa có dữ liệu điểm kiểm tra'}
                         </span>
                       </div>
-                      <p className="text-xs text-muted dark:text-muted-dark">
-                        Thống kê kết quả các bài kiểm tra trắc nghiệm và tỷ lệ đạt chuẩn qua từng buổi học.
-                      </p>
                     </div>
 
                     <ScoreHistogramChart buckets={scoreBuckets} />
@@ -4495,16 +4666,13 @@ export const InstructorPortalView: React.FC = () => {
                 <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 flex flex-col justify-between space-y-4 min-w-0">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">
-                        3. CÁC CHỦ ĐỀ HỌC VIÊN HỎI NHIỀU NHẤT ({currentAnalyticsCohort.code})
+                      <span className="text-sm font-bold text-ink dark:text-ink-dark">
+                        Chủ đề học viên hỏi nhiều nhất
                       </span>
                       <span className="text-[11px] font-semibold text-brand-hover dark:text-brand-bright">
                         {cohortDiscussions.length} thảo luận · {cohortStudentChatMsgs.length} câu hỏi AI
                       </span>
                     </div>
-                    <p className="text-xs text-muted dark:text-muted-dark">
-                      Tổng hợp trực tiếp từ các câu hỏi thảo luận, lượt hỏi Trợ giảng AI và kết quả bài kiểm tra của học viên trong lớp {currentAnalyticsCohort.code}.
-                    </p>
                   </div>
 
                   <HorizontalTopicBarChart items={topicBottlenecks} />
@@ -4514,23 +4682,20 @@ export const InstructorPortalView: React.FC = () => {
                 <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 flex flex-col justify-between space-y-5 min-w-0">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">
-                        4. HIỆU QUẢ LỜI NHẮC ÔN TẬP
+                      <span className="text-sm font-bold text-ink dark:text-ink-dark">
+                        Hiệu quả lời nhắc ôn tập
                       </span>
                       <span className="text-[11px] font-semibold text-brand">
                         Tỷ lệ quay lại học: {actedRatePct}%
                       </span>
                     </div>
-                    <p className="text-xs text-muted dark:text-muted-dark">
-                      Thống kê mức độ tương tác của học viên khi nhận thông báo nhắc lịch học và ôn tập kiến thức.
-                    </p>
                   </div>
 
                   {/* Phễu 3 bước trực quan */}
                   <div className="grid grid-cols-3 gap-2.5">
                     <div className="p-3 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark">
                       <div className="text-[10px] font-semibold text-muted dark:text-muted-dark">
-                        1. Đã gửi lời nhắc
+                        Đã gửi lời nhắc
                       </div>
                       <div className="text-lg font-bold tabular-nums text-ink dark:text-white mt-0.5">
                         {totalSentCount} lượt
@@ -4542,7 +4707,7 @@ export const InstructorPortalView: React.FC = () => {
 
                     <div className="p-3 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark">
                       <div className="text-[10px] font-semibold text-muted dark:text-muted-dark">
-                        2. Đã xem thông báo
+                        Đã xem thông báo
                       </div>
                       <div className="text-lg font-bold tabular-nums text-sky-600 dark:text-sky-400 mt-0.5">
                         {totalReadCount} HV
@@ -4554,7 +4719,7 @@ export const InstructorPortalView: React.FC = () => {
 
                     <div className="p-3 rounded-xl bg-brand-soft/40 dark:bg-brand-strong/25 border border-brand/30">
                       <div className="text-[10px] font-semibold text-brand-strong dark:text-brand-bright">
-                        3. Đã vào học tiếp
+                        Đã vào học tiếp
                       </div>
                       <div className="text-lg font-bold tabular-nums text-brand mt-0.5">
                         {totalActedCount} HV
@@ -4584,7 +4749,122 @@ export const InstructorPortalView: React.FC = () => {
           <InstructorExamProctoringWorkbench
             examReviews={examReviews}
             onDecision={handleExamDecision}
+            onViewAnswers={handleViewExamAnswers}
+            viewAnswersLoadingId={examAnswersLoading}
           />
+        )}
+
+        {/* ==================================================================
+            MODAL XEM BÀI LÀM CHI TIẾT CỦA HỌC VIÊN (CA THI CUỐI KHÓA)
+           ================================================================== */}
+        {examAnswersModal && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+            onClick={() => setExamAnswersModal(null)}
+          >
+            <div
+              className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark max-w-3xl w-full max-h-[85vh] overflow-y-auto p-6 space-y-4 shadow-overlay"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3 border-b border-line dark:border-line-dark pb-3">
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold">
+                    Bài làm · {examAnswersModal.studentName}
+                  </h3>
+                  <p className="text-xs text-muted dark:text-muted-dark mt-0.5">
+                    {examAnswersModal.examTitle} · Điểm: {examAnswersModal.scorePct}%
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setExamAnswersModal(null)}
+                  className="px-3 py-1.5 rounded-lg bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark hover:border-brand text-xs font-semibold cursor-pointer shrink-0"
+                >
+                  Đóng
+                </button>
+              </div>
+
+              {examAnswersModal.questions.length === 0 ? (
+                <div className="p-6 rounded-xl bg-canvas dark:bg-canvas-dark border border-dashed border-line dark:border-line-dark text-center text-xs text-muted dark:text-muted-dark">
+                  Không có dữ liệu câu hỏi cho bài thi này.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {examAnswersModal.questions.map((q) => (
+                    <div
+                      key={q.id}
+                      className={`p-4 rounded-xl border space-y-2 ${
+                        q.isCorrect
+                          ? 'bg-brand-soft/30 dark:bg-brand-strong/10 border-brand/30'
+                          : 'bg-danger/5 border-danger/30'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <h4 className="text-xs font-bold">
+                          Câu {q.number}
+                          {q.skillName ? ` · ${q.skillName}` : ''}
+                        </h4>
+                        {q.isCorrect ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright text-[11px] font-bold shrink-0">
+                            <CheckCircle2 className="w-3 h-3" />
+                            Đúng
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-danger/15 text-danger text-[11px] font-bold shrink-0">
+                            <AlertTriangle className="w-3 h-3" />
+                            Sai
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-ink dark:text-ink-dark">{q.prompt}</p>
+                      <div className="space-y-1">
+                        {q.options.map((opt, oIdx) => {
+                          const isSelected = q.selectedIndex === oIdx;
+                          const isCorrectOpt = q.correctIndex === oIdx;
+                          return (
+                            <div
+                              key={oIdx}
+                              className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11px] ${
+                                isCorrectOpt
+                                  ? 'bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright font-bold'
+                                  : isSelected
+                                    ? 'bg-danger/10 text-danger font-bold'
+                                    : 'bg-canvas dark:bg-canvas-dark text-muted dark:text-muted-dark'
+                              }`}
+                            >
+                              <span>{opt}</span>
+                              {isSelected && (
+                                <span className="text-[10px] font-semibold opacity-80">
+                                  (Học viên chọn)
+                                </span>
+                              )}
+                              {isCorrectOpt && (
+                                <span className="text-[10px] font-semibold opacity-80">
+                                  (Đáp án đúng)
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                        {q.selectedIndex === null && (
+                          <p className="text-[11px] text-muted dark:text-muted-dark italic">
+                            Học viên không chọn đáp án nào.
+                          </p>
+                        )}
+                      </div>
+                      {q.explanation && (
+                        <p className="text-[11px] text-muted dark:text-muted-dark pt-1 border-t border-line dark:border-line-dark">
+                          {q.explanation}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         )}
 
         {/* ==================================================================

@@ -1117,11 +1117,21 @@ export const ProctoredExamRoomView: React.FC<{ assessmentId: string }> = ({ asse
                   <div className="p-3.5 rounded-xl bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       {profileFaceUrl ? (
-                        <img
-                          src={profileFaceUrl}
-                          alt="Ảnh mẫu hồ sơ"
-                          className="w-10 h-10 rounded-lg object-cover ring-1 ring-brand shrink-0"
-                        />
+                        <>
+                          <img
+                            src={profileFaceUrl}
+                            alt="Ảnh mẫu hồ sơ"
+                            className="w-10 h-10 rounded-lg object-cover ring-1 ring-brand shrink-0"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                              const fallback = e.currentTarget.nextElementSibling as HTMLElement | null;
+                              if (fallback) fallback.style.display = 'inline';
+                            }}
+                          />
+                          <span className="hidden shrink-0" title="Ảnh mẫu bị mất đồng bộ">
+                            <UserCheck className="w-5 h-5 text-brand" />
+                          </span>
+                        </>
                       ) : (
                         <UserCheck className="w-5 h-5 text-brand shrink-0" />
                       )}

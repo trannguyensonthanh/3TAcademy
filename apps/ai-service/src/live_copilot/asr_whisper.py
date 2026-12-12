@@ -179,6 +179,11 @@ def normalize_technical_transcript(text: str) -> str:
     return out
 
 
+def _hf_repo_slug(repo_id: str) -> str:
+    """Suy ra thư mục cache HF Hub cục bộ (`models--org--name`) từ một repo id chuẩn (`org/name`)."""
+    return "models--" + repo_id.strip().strip("/").replace("/", "--")
+
+
 def _is_whisper_size_cached(size_name: str) -> bool:
     slug = (
         "mobiuslabsgmbh--faster-whisper-large-v3-turbo"
@@ -186,6 +191,14 @@ def _is_whisper_size_cached(size_name: str) -> bool:
         else f"Systran--faster-whisper-{size_name}"
     )
     cand_dir = WHISPER_MODELS_DIR / f"models--{slug}" / "snapshots"
+    return cand_dir.exists() and any(p.name == "model.bin" for p in cand_dir.rglob("model.bin"))
+
+
+def _is_hf_repo_cached(repo_id: str) -> bool:
+    """Kiểm tra một repo CTranslate2 bất kỳ (ví dụ PhoWhisper) đã có trọng số `model.bin` trong cache cục bộ."""
+    if not repo_id.strip():
+        return False
+    cand_dir = WHISPER_MODELS_DIR / _hf_repo_slug(repo_id) / "snapshots"
     return cand_dir.exists() and any(p.name == "model.bin" for p in cand_dir.rglob("model.bin"))
 
 
@@ -207,17 +220,37 @@ def resolve_effective_whisper_size(
     return "base"
 
 
+def resolve_effective_whisper_model_id(
+    model_size_override: Optional[str] = None,
+    device: str = "cuda",
+    language: str = "vi",
+) -> str:
+    """Chọn model Whisper hiệu lực: ưu tiên repo CTranslate2 chuyên biệt tiếng Việt (`WHISPER_VI_MODEL`, ví dụ PhoWhisper)
+    khi ngôn ngữ là `vi` và không bị `model_size_override` ép buộc tường minh, nếu không thì rơi về Whisper đa ngôn ngữ như cũ.
+    """
+    vi_repo = (getattr(settings, "WHISPER_VI_MODEL", "") or "").strip()
+    is_vietnamese = (language or "").strip().lower() in ("vi", "vie", "vietnamese")
+    if vi_repo and is_vietnamese and not model_size_override:
+        return vi_repo
+    return resolve_effective_whisper_size(model_size_override, device=device)
+
+
 def _get_whisper_model(
-    model_size_override: Optional[str] = None, force_cpu: bool = False
+    model_size_override: Optional[str] = None, force_cpu: bool = False, language: str = "vi"
 ) -> Tuple[Any, str]:
-    """Khởi tạo lười `Faster-Whisper` theo `(model_size, device)`, tự động tối ưu `int8_float16` cho `large-v3-turbo` trên VRAM 4GB."""
+    """Khởi tạo lười `Faster-Whisper` theo `(model_size, device)`, tự động tối ưu `int8_float16` cho `large-v3-turbo` trên VRAM 4GB.
+
+    Khi `WHISPER_VI_MODEL` được cấu hình và `language == "vi"`, nạp repo CTranslate2 chuyên biệt tiếng Việt
+    (ví dụ PhoWhisper) thay cho Whisper đa ngôn ngữ gốc, vì Whisper đa ngôn ngữ nhận dạng tiếng Việt có dấu
+    (nói nhanh, pha trộn Anh-Việt) kém hơn đáng kể so với model được huấn luyện chuyên biệt (xem `evals/reports/asr_local_dataset_eval.md`).
+    """
     global _whisper_force_cpu
     if not has_package("faster_whisper"):
         return None, "unavailable"
 
     use_cpu = force_cpu or _whisper_force_cpu
     device = "cpu" if use_cpu else resolve_compute_device()
-    model_size = resolve_effective_whisper_size(model_size_override, device=device)
+    model_size = resolve_effective_whisper_model_id(model_size_override, device=device, language=language)
     cache_key = (model_size, device)
 
     if cache_key in _whisper_cache:
@@ -250,7 +283,17 @@ def _get_whisper_model(
             if device != "cpu":
                 logger.warning("CUDA Whisper init failed, retrying on CPU int8", error=str(exc))
                 _whisper_force_cpu = True
-                return _get_whisper_model(model_size_override=model_size_override, force_cpu=True)
+                return _get_whisper_model(
+                    model_size_override=model_size_override, force_cpu=True, language=language
+                )
+            if model_size == (getattr(settings, "WHISPER_VI_MODEL", "") or "").strip():
+                # Repo tiếng Việt chuyên biệt lỗi tải/khởi tạo (mạng, repo sai tên...) -> rơi về Whisper đa ngôn ngữ gốc.
+                logger.warning(
+                    "WHISPER_VI_MODEL init failed, falling back to multilingual Whisper",
+                    repo=model_size,
+                    error=str(exc),
+                )
+                return _get_whisper_model(model_size_override="auto", force_cpu=force_cpu, language="")
             logger.warning("Faster-Whisper initialization skipped", error=str(exc))
             return None, "unavailable"
 
@@ -523,7 +566,7 @@ def _run_faster_whisper_sync(
 
     for attempt_cpu in (False, True):
         model, active_dev = _get_whisper_model(
-            model_size_override=model_size_override, force_cpu=attempt_cpu
+            model_size_override=model_size_override, force_cpu=attempt_cpu, language=language
         )
         if model is None:
             return [], "UNAVAILABLE"
@@ -570,7 +613,10 @@ def _run_faster_whisper_sync(
                         "confidence": prob,
                     }
                 )
-            return parsed_segments, f"FASTER_WHISPER_{active_dev.upper()}"
+            vi_repo = (getattr(settings, "WHISPER_VI_MODEL", "") or "").strip()
+            is_vi_specialized = bool(vi_repo) and (language or "").strip().lower() in ("vi", "vie", "vietnamese")
+            engine_tag = "PHOWHISPER_VI" if is_vi_specialized else "FASTER_WHISPER"
+            return parsed_segments, f"{engine_tag}_{active_dev.upper()}"
         except Exception as exc:
             err_msg = str(exc).lower()
             if active_dev != "cpu" and any(

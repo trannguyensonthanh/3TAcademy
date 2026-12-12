@@ -158,7 +158,7 @@ export const AiAdvisorView: React.FC = () => {
 
       {/* Conversation Thread */}
       <div className="rounded-xl bg-white dark:bg-surface-dark border border-line dark:border-line-dark shadow-card p-6 space-y-6">
-        <div className="space-y-6 max-h-[540px] overflow-y-auto pr-1">
+        <div className="space-y-6">
           {messages.map((msg) => {
             const isAi = msg.sender === 'AI';
             const recCohorts = (msg.recommendedCohortCodes ?? [])

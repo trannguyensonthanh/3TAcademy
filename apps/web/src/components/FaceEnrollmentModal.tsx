@@ -40,6 +40,7 @@ export const FaceEnrollmentModal: React.FC<FaceEnrollmentModalProps> = ({
   const [previewDataUrl, setPreviewDataUrl] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [activePhotoFailed, setActivePhotoFailed] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const stopCamera = () => {
@@ -173,6 +174,11 @@ export const FaceEnrollmentModal: React.FC<FaceEnrollmentModalProps> = ({
 
   const activePhoto = previewDataUrl || currentFaceUrl || '';
 
+  // Reset cờ lỗi ảnh mỗi khi nguồn ảnh thay đổi (ví dụ vừa chụp ảnh mới hoặc mở lại modal)
+  useEffect(() => {
+    setActivePhotoFailed(false);
+  }, [activePhoto]);
+
   return (
     <div
       role="dialog"
@@ -230,12 +236,13 @@ export const FaceEnrollmentModal: React.FC<FaceEnrollmentModalProps> = ({
                   </span>
                 </div>
               </>
-            ) : activePhoto ? (
+            ) : activePhoto && !activePhotoFailed ? (
               <div className="relative w-full h-full flex items-center justify-center bg-slate-950">
                 <img
                   src={activePhoto}
                   alt="Ảnh khuôn mặt mẫu dự thi"
                   className="w-full h-full object-cover"
+                  onError={() => setActivePhotoFailed(true)}
                 />
                 <span className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-soft-dark border border-brand/50 text-[11px] font-semibold text-brand-bright">
                   <CheckCircle2 className="w-3.5 h-3.5 text-brand" />
@@ -248,7 +255,9 @@ export const FaceEnrollmentModal: React.FC<FaceEnrollmentModalProps> = ({
                   <Camera className="w-6 h-6" />
                 </div>
                 <div className="text-sm font-bold text-white">
-                  Chưa có ảnh khuôn mặt mẫu
+                  {activePhoto && activePhotoFailed
+                    ? 'Ảnh mẫu không tải được (có thể đã bị mất đồng bộ)'
+                    : 'Chưa có ảnh khuôn mặt mẫu'}
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed">
                   Bấm <strong>Mở Camera chụp trực tiếp</strong> bên dưới, ngồi nơi đủ ánh sáng và nhìn thẳng vào màn hình.

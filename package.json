@@ -16,6 +16,8 @@
     "dev:infra": "docker compose -f docker-compose.dev.yml up -d postgres redis",
     "dev:api": "npm --prefix apps/api run dev",
     "dev:web": "npm --prefix apps/web run dev",
+    "dev:all": "bash scripts/dev-up.sh",
+    "dev:all:down": "bash scripts/dev-down.sh",
     "build:api": "npm --prefix apps/api run build",
     "build:web": "npm --prefix apps/web run build",
     "build:all": "npm --prefix apps/api run build && npm --prefix apps/web run build",

@@ -136,14 +136,9 @@ export const InstructorProfileWorkspace: React.FC = () => {
     <div className="space-y-6">
       <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">
-            HỒ SƠ HỌC THUẬT &amp; THÔNG TIN GIẢNG VIÊN
-          </div>
-          <h1 className="text-xl sm:text-2xl font-bold">
-            Quản lý Thông tin Chuyên môn Giảng viên
-          </h1>
+          <h1 className="text-xl sm:text-2xl font-bold">Hồ sơ giảng viên</h1>
           <p className="text-xs sm:text-sm text-muted dark:text-muted-dark">
-            Thông tin học hàm/học vị, đơn vị công tác và tóm tắt chuyên môn được hiển thị trực tiếp trên trang chi tiết khóa học và chứng chỉ học viên.
+            Hiển thị trên trang khóa học và chứng chỉ của học viên.
           </p>
         </div>
       </div>
@@ -165,15 +160,11 @@ export const InstructorProfileWorkspace: React.FC = () => {
         {/* Cột trái: Danh thiếp học thuật xem trước (Live Preview) */}
         <div className="lg:col-span-5 bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 space-y-5">
           <div className="flex items-start gap-4">
-            {avatarUrl.trim() ? (
-              <img
-                src={avatarUrl.trim()}
-                alt={fullName}
-                className="w-16 h-16 rounded-2xl object-cover border border-brand/40 shrink-0"
-              />
-            ) : (
-              <AvatarWithFallback name={fullName || 'Giảng viên'} className="w-16 h-16 rounded-2xl shrink-0" />
-            )}
+            <AvatarWithFallback
+              src={avatarUrl.trim()}
+              name={fullName || 'Giảng viên'}
+              className="w-16 h-16 rounded-2xl shrink-0"
+            />
             <div className="space-y-1 min-w-0">
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand-soft dark:bg-brand-soft-dark text-brand-strong dark:text-brand-bright text-[10px] tabular-nums font-bold">
                 <GraduationCap className="w-3 h-3" />
@@ -593,14 +584,11 @@ export const InstructorCoursesManager: React.FC<{
     <div className="space-y-6">
       <div className="bg-white dark:bg-surface-dark rounded-2xl border border-line dark:border-line-dark p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="text-xs tabular-nums font-bold text-brand-hover dark:text-brand-bright">
-            QUẢN LÝ KHÓA HỌC &amp; ĐỀ CƯƠNG BÀI GIẢNG CHUYÊN MÔN
-          </div>
           <h2 className="text-lg sm:text-xl font-bold">
-            Khóa học đang phụ trách &amp; Biên soạn Chương / Bài học ({courses.length} khóa)
+            Khóa học đang phụ trách ({courses.length})
           </h2>
           <p className="text-xs text-muted dark:text-muted-dark">
-            Tạo khóa học mới hoặc biên tập cấu trúc bài học, kỹ năng chuẩn đầu ra (tự động đồng bộ Vector 1024 chiều cho AI Advisor &amp; Hệ thống Khuyến nghị).
+            Tạo khóa học mới hoặc biên tập cấu trúc bài học.
           </p>
         </div>
 
@@ -912,7 +900,7 @@ export const InstructorCoursesManager: React.FC<{
                         key={`${sk.code}-${sk.role}`}
                         className="px-2 py-0.5 rounded bg-canvas dark:bg-canvas-dark border border-line dark:border-line-dark tabular-nums text-[10px] font-semibold text-brand-hover dark:text-brand-bright"
                       >
-                        {sk.name} ({sk.code})
+                        {sk.name}
                       </span>
                     ))}
                   </div>
@@ -948,7 +936,7 @@ export const InstructorCoursesManager: React.FC<{
                   </span>
                   <span className="inline-flex items-center gap-1 font-semibold">
                     <Award className="w-3.5 h-3.5 text-brand" />
-                    <span>{cr.status}</span>
+                    <span>{cr.status === 'PUBLISHED' ? 'Đã xuất bản' : 'Bản nháp'}</span>
                   </span>
                 </div>
 

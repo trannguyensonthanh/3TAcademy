@@ -20,6 +20,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Camera,
+  AlertTriangle,
 } from 'lucide-react';
 import { useAcademy } from '../context/AcademyContext';
 import {
@@ -299,7 +300,7 @@ export function mapParsedCvToStudentResume(
 }
 
 export interface SmartSyncSelectionState {
-  syncFullName: boolean; // Mặc định false (không tích) để giữ tên thật cấp chứng chỉ
+  syncFullName: boolean; // Mặc định true (đã tích); học viên có thể bỏ tích để giữ tên hiện tại cấp chứng chỉ
   syncHeadline: boolean; // Mặc định true
   syncCareerObjective: boolean; // Mặc định true
   syncContactLinks?: boolean; // Mặc định true (cập nhật SĐT / GitHub / LinkedIn từ CV nếu tích)
@@ -406,6 +407,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
 
   const [resume, setResume] = useState<StudentResumeData>(EMPTY_RESUME_DATA);
   const [isLoadingProfile, setIsLoadingProfile] = useState<boolean>(true);
+  const [loadProfileError, setLoadProfileError] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [isUploading, setIsUploading] = useState<boolean>(false);
@@ -496,7 +498,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
   } | null>(null);
 
   const [syncSelection, setSyncSelection] = useState<SmartSyncSelectionState>({
-    syncFullName: false, // Mặc định KHÔNG tích để giữ tên thật cấp chứng chỉ
+    syncFullName: true, // Mặc định tích; học viên tự bỏ tích nếu muốn giữ tên hiện tại để in chứng chỉ
     syncHeadline: true,
     syncCareerObjective: true,
     syncContactLinks: true,
@@ -508,10 +510,13 @@ export const StudentProfileCvWorkspace: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // 1. NẠP DỮ LIỆU ĐỘNG TỪ API KHI MOUNT COMPONENT
+  // Tự động thử lại 1 lần nếu lần gọi đầu thất bại (lỗi mạng/token thoáng qua ngay sau khi điều
+  // hướng vào trang) — tránh tình trạng hồ sơ trống im lặng và học viên phải tự bấm lại trang.
   useEffect(() => {
     let active = true;
-    const loadProfileFromApi = async () => {
+    const loadProfileFromApi = async (attempt = 1): Promise<void> => {
       setIsLoadingProfile(true);
+      setLoadProfileError(null);
       try {
         const res = await profileAndInterviewApi.getMyProfileAndSkills();
         if (!active) return;
@@ -530,8 +535,18 @@ export const StudentProfileCvWorkspace: React.FC = () => {
             res.userProfile.latestCvUpdatedAt
           );
         }
-      } catch {
-        // Giữ dữ liệu khởi tạo an toàn nếu tạm thời chưa tải được hồ sơ
+      } catch (err) {
+        if (!active) return;
+        if (attempt < 2) {
+          await new Promise((r) => setTimeout(r, 600));
+          if (active) await loadProfileFromApi(attempt + 1);
+          return;
+        }
+        setLoadProfileError(
+          err instanceof Error
+            ? err.message
+            : 'Không thể tải hồ sơ năng lực lúc này, vui lòng thử lại.'
+        );
       } finally {
         if (active) {
           setIsLoadingProfile(false);
@@ -616,9 +631,9 @@ export const StudentProfileCvWorkspace: React.FC = () => {
       });
       const parsedResume = mapParsedCvToStudentResume(res.cvParsedData, resume);
 
-      // Reset lựa chọn mặc định: Họ tên [ ] (false), các mục còn lại [x] (true)
+      // Reset lựa chọn mặc định: tất cả các mục đều [x] (true), kể cả Họ tên
       setSyncSelection({
-        syncFullName: false,
+        syncFullName: true,
         syncHeadline: true,
         syncCareerObjective: true,
         syncContactLinks: true,
@@ -1047,6 +1062,21 @@ export const StudentProfileCvWorkspace: React.FC = () => {
           <p className="text-xs font-semibold text-muted dark:text-muted-dark">
             Đang tải hồ sơ năng lực từ hệ thống...
           </p>
+        </div>
+      ) : loadProfileError ? (
+        <div className="rounded-2xl bg-white dark:bg-surface-dark border border-rose-500/40 shadow-card p-10 text-center space-y-3">
+          <AlertTriangle className="w-6 h-6 text-rose-500 mx-auto" />
+          <p className="text-xs font-semibold text-rose-600 dark:text-rose-300">
+            {loadProfileError}
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Thử lại</span>
+          </button>
         </div>
       ) : (
         /* ========================================================================
@@ -2132,7 +2162,7 @@ export const StudentProfileCvWorkspace: React.FC = () => {
                     </span>
                     <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded">
                       <ShieldCheck className="w-3 h-3" />
-                      <span>Mặc định giữ tên hiện tại để in Chứng chỉ tốt nghiệp</span>
+                      <span>Bỏ tích nếu muốn giữ tên hiện tại để in Chứng chỉ tốt nghiệp</span>
                     </span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
